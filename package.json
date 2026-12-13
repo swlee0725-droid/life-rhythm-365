@@ -1,0 +1,19 @@
+{
+  "name": "life-rhythm-365",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Life Rhythm 365 — 생활시간표 & 습관 통합 관리 (Phase 2)",
+  "type": "module",
+  "scripts": {
+    "build:css": "node tools/build-css.mjs",
+    "icons": "node tools/make-icons.mjs",
+    "test": "node tests/run.mjs"
+  },
+  "devDependencies": {
+    "playwright": "1.63.0",
+    "tailwindcss": "3.4.19"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

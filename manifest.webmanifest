@@ -1,0 +1,17 @@
+{
+  "name": "Life Rhythm 365 - 생활시간표 & 습관 통합 관리",
+  "short_name": "LifeRhythm365",
+  "description": "생활시간표와 일·주·월 습관을 한 화면에서 기록하는 개인용 앱 (기록은 이 기기에만 저장)",
+  "lang": "ko",
+  "dir": "ltr",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#F1F5F9",
+  "theme_color": "#1B2A4A",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
