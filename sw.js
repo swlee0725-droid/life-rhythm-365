@@ -6,7 +6,7 @@
  * 기록 데이터는 여기서 다루지 않습니다 (IndexedDB에 따로 저장).
  * 이 파일의 동작이나 아래 목록을 바꿨다면 VERSION을 올리세요.
  */
-const VERSION = '2.0.0';
+const VERSION = '3.1.0';
 const APP_CACHE = `lr365-app-${VERSION}`;
 const FONT_CACHE = 'lr365-fonts-v1';
 const CORE = ['./index.html'];
