@@ -1,0 +1,659 @@
+{
+ "version": 4,
+ "settings": {
+  "darkMode": false,
+  "scheduleMode": "optimized",
+  "wedThuSwapped": true,
+  "coachOpen": true,
+  "competencyTags": [
+   "Python/자동화",
+   "직무/GMP",
+   "인문/역사",
+   "투자공부"
+  ]
+ },
+ "books": [
+  {
+   "id": "b1",
+   "title": "아주 작은 습관의 힘 (Atomic Habits)",
+   "currentPages": 235,
+   "totalPages": 360
+  },
+  {
+   "id": "b2",
+   "title": "다니엘스의 러닝 포뮬러",
+   "currentPages": 130,
+   "totalPages": 410
+  }
+ ],
+ "activeBookId": "b1",
+ "shoes": [
+  {
+   "id": "sh_nova5",
+   "name": "ASICS 노바블라스트 5",
+   "mileageKm": 214.5,
+   "maxKm": 600
+  },
+  {
+   "id": "sh_magic4",
+   "name": "ASICS 매직스피드 4",
+   "mileageKm": 136,
+   "maxKm": 600
+  },
+  {
+   "id": "sh_super",
+   "name": "ASICS 슈퍼블라스트",
+   "mileageKm": 348,
+   "maxKm": 600
+  }
+ ],
+ "weeklyPlan": {
+  "familyBlocks": [
+   {
+    "id": "fp1",
+    "slot": "평일 19:00",
+    "title": "퇴근 후 45분 스마트폰 OFF 가족 저녁 대화",
+    "done": false
+   },
+   {
+    "id": "fp2",
+    "slot": "토 09:30",
+    "title": "오전 LSD 완주 후 가족 브런치 & 주말 장보기",
+    "done": false
+   },
+   {
+    "id": "fp3",
+    "slot": "일 11:30",
+    "title": "24시간 단식 종료 가족 오찬 & 공원 산책",
+    "done": false
+   }
+  ],
+  "top3Work": [
+   {
+    "id": "w1",
+    "title": "핵심 업무 프로세스 Python 자동화 스크립트 고도화",
+    "done": true
+   },
+   {
+    "id": "w2",
+    "title": "주간 품질/GMP 문서 점검 및 차주 일정 블로킹",
+    "done": false
+   },
+   {
+    "id": "w3",
+    "title": "월말 포트폴리오 리밸런싱 기준표 정리",
+    "done": false
+   }
+  ],
+  "shopping": [
+   {
+    "id": "s1",
+    "text": "그릭요거트, 계란 1판, 블루베리, 닭가슴살 (아침·저녁 단식 식단)",
+    "done": false
+   },
+   {
+    "id": "s2",
+    "text": "토요 LSD용 에너지젤 & 전해질 파우더 보충",
+    "done": false
+   },
+   {
+    "id": "s3",
+    "text": "가족 주말 나들이 간식 & 생필품 일괄 구매",
+    "done": false
+   },
+   {
+    "id": "s_fixture",
+    "text": "닭가슴살 2kg",
+    "done": false
+   }
+  ]
+ },
+ "days": {
+  "2026-05-18": {
+   "wakeTime": "04:30",
+   "fastingPreset": "14:10_0730",
+   "fastingSuccess": true,
+   "meals": {
+    "breakfast": {
+     "text": "",
+     "photo": ""
+    },
+    "lunch": {
+     "text": "",
+     "photo": ""
+    },
+    "dinner": {
+     "text": "",
+     "photo": ""
+    }
+   },
+   "waterMl": 0,
+   "noLateSnack": null,
+   "sober": true,
+   "drinkKind": "소주/회식",
+   "drinkGlasses": 2,
+   "meditationDone": false,
+   "pagesReadToday": 0,
+   "readingManualDone": false,
+   "eveningReflection": "",
+   "competencyDone": false,
+   "competencyTag": "Python/자동화",
+   "workoutDone": true,
+   "slotChecks": {},
+   "run": {
+    "logged": false,
+    "type": "Easy",
+    "km": 0,
+    "durationSec": 0,
+    "hrZone": "Z2 유산소",
+    "avgHr": 0,
+    "cadence": 0,
+    "vo2": 0,
+    "rhr": 0,
+    "hrv": 0,
+    "rpe": 6,
+    "digestionBufferOk": false,
+    "postLsdFuelOk": false,
+    "shoeId": "",
+    "memo": "",
+    "appliedKm": 0,
+    "appliedShoeId": ""
+   },
+   "strengthChecks": {
+    "lower": false,
+    "core": false,
+    "plyo": false,
+    "bedStretch": false
+   },
+   "planMode": "original",
+   "planTargetWakeMin": 240,
+   "source": "excel",
+   "importNote": "엑셀 결과 시트(2026.05.18~05.23)에서 가져온 기록"
+  },
+  "2026-05-19": {
+   "wakeTime": "05:00",
+   "fastingPreset": "14:10_0730",
+   "fastingSuccess": true,
+   "meals": {
+    "breakfast": {
+     "text": "",
+     "photo": ""
+    },
+    "lunch": {
+     "text": "",
+     "photo": ""
+    },
+    "dinner": {
+     "text": "",
+     "photo": ""
+    }
+   },
+   "waterMl": 0,
+   "noLateSnack": null,
+   "sober": true,
+   "drinkKind": "소주/회식",
+   "drinkGlasses": 2,
+   "meditationDone": false,
+   "pagesReadToday": 0,
+   "readingManualDone": false,
+   "eveningReflection": "",
+   "competencyDone": false,
+   "competencyTag": "Python/자동화",
+   "workoutDone": true,
+   "slotChecks": {},
+   "run": {
+    "logged": false,
+    "type": "Easy",
+    "km": 0,
+    "durationSec": 0,
+    "hrZone": "Z2 유산소",
+    "avgHr": 0,
+    "cadence": 0,
+    "vo2": 0,
+    "rhr": 0,
+    "hrv": 0,
+    "rpe": 6,
+    "digestionBufferOk": false,
+    "postLsdFuelOk": false,
+    "shoeId": "",
+    "memo": "",
+    "appliedKm": 0,
+    "appliedShoeId": ""
+   },
+   "strengthChecks": {
+    "lower": false,
+    "core": false,
+    "plyo": false,
+    "bedStretch": false
+   },
+   "planMode": "original",
+   "planTargetWakeMin": 240,
+   "source": "excel",
+   "importNote": "엑셀 결과 시트(2026.05.18~05.23)에서 가져온 기록"
+  },
+  "2026-05-20": {
+   "wakeTime": "05:00",
+   "fastingPreset": "14:10_0730",
+   "fastingSuccess": true,
+   "meals": {
+    "breakfast": {
+     "text": "",
+     "photo": ""
+    },
+    "lunch": {
+     "text": "",
+     "photo": ""
+    },
+    "dinner": {
+     "text": "",
+     "photo": ""
+    }
+   },
+   "waterMl": 0,
+   "noLateSnack": null,
+   "sober": false,
+   "drinkKind": "소주/회식",
+   "drinkGlasses": 2,
+   "meditationDone": false,
+   "pagesReadToday": 0,
+   "readingManualDone": false,
+   "eveningReflection": "",
+   "competencyDone": false,
+   "competencyTag": "Python/자동화",
+   "workoutDone": false,
+   "slotChecks": {},
+   "run": {
+    "logged": false,
+    "type": "Easy",
+    "km": 0,
+    "durationSec": 0,
+    "hrZone": "Z2 유산소",
+    "avgHr": 0,
+    "cadence": 0,
+    "vo2": 0,
+    "rhr": 0,
+    "hrv": 0,
+    "rpe": 6,
+    "digestionBufferOk": false,
+    "postLsdFuelOk": false,
+    "shoeId": "",
+    "memo": "",
+    "appliedKm": 0,
+    "appliedShoeId": ""
+   },
+   "strengthChecks": {
+    "lower": false,
+    "core": false,
+    "plyo": false,
+    "bedStretch": false
+   },
+   "planMode": "original",
+   "planTargetWakeMin": 240,
+   "source": "excel",
+   "importNote": "엑셀 결과 시트(2026.05.18~05.23)에서 가져온 기록"
+  },
+  "2026-05-21": {
+   "wakeTime": "05:30",
+   "fastingPreset": "14:10_0730",
+   "fastingSuccess": true,
+   "meals": {
+    "breakfast": {
+     "text": "",
+     "photo": ""
+    },
+    "lunch": {
+     "text": "",
+     "photo": ""
+    },
+    "dinner": {
+     "text": "",
+     "photo": ""
+    }
+   },
+   "waterMl": 0,
+   "noLateSnack": null,
+   "sober": true,
+   "drinkKind": "소주/회식",
+   "drinkGlasses": 2,
+   "meditationDone": false,
+   "pagesReadToday": 0,
+   "readingManualDone": false,
+   "eveningReflection": "",
+   "competencyDone": false,
+   "competencyTag": "Python/자동화",
+   "workoutDone": false,
+   "slotChecks": {},
+   "run": {
+    "logged": false,
+    "type": "Easy",
+    "km": 0,
+    "durationSec": 0,
+    "hrZone": "Z2 유산소",
+    "avgHr": 0,
+    "cadence": 0,
+    "vo2": 0,
+    "rhr": 0,
+    "hrv": 0,
+    "rpe": 6,
+    "digestionBufferOk": false,
+    "postLsdFuelOk": false,
+    "shoeId": "",
+    "memo": "",
+    "appliedKm": 0,
+    "appliedShoeId": ""
+   },
+   "strengthChecks": {
+    "lower": false,
+    "core": false,
+    "plyo": false,
+    "bedStretch": false
+   },
+   "planMode": "original",
+   "planTargetWakeMin": 240,
+   "source": "excel",
+   "importNote": "엑셀 결과 시트(2026.05.18~05.23)에서 가져온 기록"
+  },
+  "2026-05-22": {
+   "wakeTime": "05:30",
+   "fastingPreset": "14:10_0730",
+   "fastingSuccess": true,
+   "meals": {
+    "breakfast": {
+     "text": "",
+     "photo": ""
+    },
+    "lunch": {
+     "text": "",
+     "photo": ""
+    },
+    "dinner": {
+     "text": "",
+     "photo": ""
+    }
+   },
+   "waterMl": 0,
+   "noLateSnack": null,
+   "sober": false,
+   "drinkKind": "소주/회식",
+   "drinkGlasses": 2,
+   "meditationDone": false,
+   "pagesReadToday": 0,
+   "readingManualDone": false,
+   "eveningReflection": "",
+   "competencyDone": false,
+   "competencyTag": "Python/자동화",
+   "workoutDone": true,
+   "slotChecks": {},
+   "run": {
+    "logged": false,
+    "type": "Easy",
+    "km": 0,
+    "durationSec": 0,
+    "hrZone": "Z2 유산소",
+    "avgHr": 0,
+    "cadence": 0,
+    "vo2": 0,
+    "rhr": 0,
+    "hrv": 0,
+    "rpe": 6,
+    "digestionBufferOk": false,
+    "postLsdFuelOk": false,
+    "shoeId": "",
+    "memo": "",
+    "appliedKm": 0,
+    "appliedShoeId": ""
+   },
+   "strengthChecks": {
+    "lower": false,
+    "core": false,
+    "plyo": false,
+    "bedStretch": false
+   },
+   "planMode": "original",
+   "planTargetWakeMin": 240,
+   "source": "excel",
+   "importNote": "엑셀 결과 시트(2026.05.18~05.23)에서 가져온 기록"
+  },
+  "2026-05-23": {
+   "wakeTime": "09:30",
+   "fastingPreset": "235h_1730",
+   "fastingSuccess": false,
+   "meals": {
+    "breakfast": {
+     "text": "",
+     "photo": ""
+    },
+    "lunch": {
+     "text": "",
+     "photo": ""
+    },
+    "dinner": {
+     "text": "",
+     "photo": ""
+    }
+   },
+   "waterMl": 0,
+   "noLateSnack": null,
+   "sober": false,
+   "drinkKind": "소주/회식",
+   "drinkGlasses": 2,
+   "meditationDone": false,
+   "pagesReadToday": 0,
+   "readingManualDone": false,
+   "eveningReflection": "",
+   "competencyDone": false,
+   "competencyTag": "Python/자동화",
+   "workoutDone": true,
+   "slotChecks": {},
+   "run": {
+    "logged": false,
+    "type": "LSD",
+    "km": 0,
+    "durationSec": 0,
+    "hrZone": "Z2 유산소",
+    "avgHr": 0,
+    "cadence": 0,
+    "vo2": 0,
+    "rhr": 0,
+    "hrv": 0,
+    "rpe": 6,
+    "digestionBufferOk": false,
+    "postLsdFuelOk": false,
+    "shoeId": "",
+    "memo": "",
+    "appliedKm": 0,
+    "appliedShoeId": ""
+   },
+   "strengthChecks": {
+    "lower": false,
+    "core": false,
+    "plyo": false,
+    "bedStretch": false
+   },
+   "planMode": "original",
+   "planTargetWakeMin": 240,
+   "source": "excel",
+   "importNote": "엑셀 결과 시트(2026.05.18~05.23)에서 가져온 기록"
+  },
+  "2026-12-07": {
+   "wakeTime": "05:05",
+   "fastingPreset": "14:10_0730",
+   "fastingSuccess": true,
+   "meals": {
+    "breakfast": {
+     "text": "",
+     "photo": ""
+    },
+    "lunch": {
+     "text": "",
+     "photo": ""
+    },
+    "dinner": {
+     "text": "",
+     "photo": ""
+    }
+   },
+   "waterMl": 0,
+   "noLateSnack": null,
+   "sober": true,
+   "drinkKind": "소주/회식",
+   "drinkGlasses": 2,
+   "meditationDone": null,
+   "pagesReadToday": 0,
+   "readingManualDone": null,
+   "eveningReflection": "",
+   "competencyDone": false,
+   "competencyTag": "Python/자동화",
+   "workoutDone": null,
+   "slotChecks": {},
+   "run": {
+    "logged": false,
+    "type": "Easy",
+    "km": 0,
+    "durationSec": 0,
+    "hrZone": "Z2 유산소",
+    "avgHr": 0,
+    "cadence": 0,
+    "vo2": 0,
+    "rhr": 0,
+    "hrv": 0,
+    "rpe": 6,
+    "digestionBufferOk": false,
+    "postLsdFuelOk": false,
+    "shoeId": "",
+    "memo": "",
+    "appliedKm": 0,
+    "appliedShoeId": ""
+   },
+   "strengthChecks": {
+    "lower": false,
+    "core": false,
+    "plyo": false,
+    "bedStretch": false
+   },
+   "planMode": "optimized",
+   "planTargetWakeMin": 300
+  },
+  "2026-12-10": {
+   "wakeTime": "05:20",
+   "fastingPreset": "14:10_0730",
+   "fastingSuccess": null,
+   "meals": {
+    "breakfast": {
+     "text": "",
+     "photo": ""
+    },
+    "lunch": {
+     "text": "",
+     "photo": ""
+    },
+    "dinner": {
+     "text": "",
+     "photo": ""
+    }
+   },
+   "waterMl": 0,
+   "noLateSnack": null,
+   "sober": null,
+   "drinkKind": "소주/회식",
+   "drinkGlasses": 2,
+   "meditationDone": null,
+   "pagesReadToday": 0,
+   "readingManualDone": null,
+   "eveningReflection": "",
+   "competencyDone": false,
+   "competencyTag": "Python/자동화",
+   "workoutDone": true,
+   "slotChecks": {},
+   "run": {
+    "logged": false,
+    "type": "Easy",
+    "km": 0,
+    "durationSec": 0,
+    "hrZone": "Z2 유산소",
+    "avgHr": 0,
+    "cadence": 0,
+    "vo2": 0,
+    "rhr": 0,
+    "hrv": 0,
+    "rpe": 6,
+    "digestionBufferOk": false,
+    "postLsdFuelOk": false,
+    "shoeId": "",
+    "memo": "",
+    "appliedKm": 0,
+    "appliedShoeId": ""
+   },
+   "strengthChecks": {
+    "lower": false,
+    "core": false,
+    "plyo": false,
+    "bedStretch": false
+   },
+   "planMode": "optimized",
+   "planTargetWakeMin": 300
+  },
+  "2026-12-12": {
+   "wakeTime": "",
+   "fastingPreset": "24h_1300",
+   "fastingSuccess": null,
+   "meals": {
+    "breakfast": {
+     "text": "오트밀 + 계란",
+     "photo": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/4gHYSUNDX1BST0ZJTEUAAQEAAAHIAAAAAAQwAABtbnRyUkdCIFhZWiAH4AABAAEAAAAAAABhY3NwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAA9tYAAQAAAADTLQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAlkZXNjAAAA8AAAACRyWFlaAAABFAAAABRnWFlaAAABKAAAABRiWFlaAAABPAAAABR3dHB0AAABUAAAABRyVFJDAAABZAAAAChnVFJDAAABZAAAAChiVFJDAAABZAAAAChjcHJ0AAABjAAAADxtbHVjAAAAAAAAAAEAAAAMZW5VUwAAAAgAAAAcAHMAUgBHAEJYWVogAAAAAAAAb6IAADj1AAADkFhZWiAAAAAAAABimQAAt4UAABjaWFlaIAAAAAAAACSgAAAPhAAAts9YWVogAAAAAAAA9tYAAQAAAADTLXBhcmEAAAAAAAQAAAACZmYAAPKnAAANWQAAE9AAAApbAAAAAAAAAABtbHVjAAAAAAAAAAEAAAAMZW5VUwAAACAAAAAcAEcAbwBvAGcAbABlACAASQBuAGMALgAgADIAMAAxADb/2wBDAAYEBQYFBAYGBQYHBwYIChAKCgkJChQODwwQFxQYGBcUFhYaHSUfGhsjHBYWICwgIyYnKSopGR8tMC0oMCUoKSj/2wBDAQcHBwoIChMKChMoGhYaKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCj/wAARCAAgADADASIAAhEBAxEB/8QAFwABAQEBAAAAAAAAAAAAAAAAAAUGBP/EACUQAQABAAcJAAAAAAAAAAAAAAARBAUSFWSi4QYTFCNCRILB0f/EABgBAAMBAQAAAAAAAAAAAAAAAAQFBgMH/8QAKBEAAQIEBgEEAwAAAAAAAAAAARESAAMEBQIGFCExURUTQWFxIiNC/9oADAMBAAIRAxEAPwDKA2iuzPmfwHpfqe939IiJ8FVWFllsvlX/AJtansqqvyOoxY2iLtH2/l6KbHnvy1dLotO1y7uVEBPDR13B1yyxoKbFUeq5qbNTkgdnuIoDoMSkFq/MPn0RQquljobszWy3NVNyEVF4I6EHUVyqaB2nxNci7A8fYPcWr8w+fRxVlTuN3fLsWJ6pmY+OICUOVrVb5+GpppTceFULsR5CHYkjgxvU3uuqpRkzpi4TyEH37CACghVH/9k="
+    },
+    "lunch": {
+     "text": "",
+     "photo": ""
+    },
+    "dinner": {
+     "text": "",
+     "photo": ""
+    }
+   },
+   "waterMl": 0,
+   "noLateSnack": null,
+   "sober": null,
+   "drinkKind": "소주/회식",
+   "drinkGlasses": 2,
+   "meditationDone": null,
+   "pagesReadToday": 25,
+   "readingManualDone": null,
+   "eveningReflection": "",
+   "competencyDone": false,
+   "competencyTag": "Python/자동화",
+   "workoutDone": null,
+   "slotChecks": {
+    "o_2": true
+   },
+   "run": {
+    "logged": false,
+    "type": "LSD",
+    "km": 0,
+    "durationSec": 0,
+    "hrZone": "Z2 유산소",
+    "avgHr": 0,
+    "cadence": 0,
+    "vo2": 0,
+    "rhr": 0,
+    "hrv": 0,
+    "rpe": 6,
+    "digestionBufferOk": false,
+    "postLsdFuelOk": false,
+    "shoeId": "",
+    "memo": "",
+    "appliedKm": 0,
+    "appliedShoeId": ""
+   },
+   "strengthChecks": {
+    "lower": false,
+    "core": false,
+    "plyo": false,
+    "bedStretch": false
+   },
+   "planMode": "optimized",
+   "planTargetWakeMin": 315
+  }
+ },
+ "months": {}
+}
