@@ -84,7 +84,7 @@ const thumbSrc = async p => {
 };
 async function importFile(p, name, text, { expectToast = true } = {}) {
   await clearToast(p);
-  await p.setInputFiles('input[type=file][accept=".json"]', { name, mimeType: 'application/json', buffer: Buffer.from(text) });
+  await p.setInputFiles('input[type=file][onchange*="importJsonBackup"]', { name, mimeType: 'application/json', buffer: Buffer.from(text) });
   if (expectToast) await waitToast(p, 8000); else await wait(p, 600);
   await p.evaluate(() => saveChain);
 }
@@ -243,7 +243,7 @@ async function main() {
     const lines = csv.replace(/^﻿/, '').split('\r\n');
     const row13 = lines.find(l => l.startsWith('2026-12-13'));
     const row10 = lines.find(l => l.startsWith('2026-12-10'));
-    check('N1', "CSV: Phase 2 열은 그대로(미기록 빈칸 · 목표기상), 뒤에 마라톤 열 15개 덧붙임 (12/10 목 = MP 11km 처방일이라 운동 칸은 미기록)", lines[0].includes(',목표기상(판정기준),훈련일차,훈련주차,훈련처방구분,목표거리(km),수행상태,거리달성률(%),트레드밀,RPE,AI코칭등급,러닝메모,본훈련,아침RHR,아침HRV,통증,훈련부하(RPE×분)') && lines[0].split(',').length === 34 && row10 === '2026-12-10,,,,,,0,,안마심,,,,0,,0,,,,05:00,D-015,W03,마라톤페이스(MP),11,,,,,,,,,,,' && row13.startsWith('2026-12-13,05:30,15,,,,0,,안마심') && row13.includes(',05:15,D-018,W03,장거리주(LSD/특화),20,'), { head: lines[0].slice(-60), cols: lines[0].split(',').length, row10, row13 });
+    check('N1', "CSV: Phase 2 열은 그대로(미기록 빈칸 · 목표기상), 뒤에 마라톤 열 15개 + 처음 계획 비교 열 4개 + 하루 평가 열 4개 덧붙임 (12/10 목 = MP 11km 처방일이라 운동 칸은 미기록)", lines[0].includes(',목표기상(판정기준),훈련일차,훈련주차,훈련처방구분,목표거리(km),수행상태,거리달성률(%),트레드밀,RPE,AI코칭등급,러닝메모,본훈련,아침RHR,아침HRV,통증,훈련부하(RPE×분),처음계획구분,처음계획거리(km),처음계획대비(%),계획조정,하루실천율(%),내평가(1~5),잘한것,바꿀것') && lines[0].split(',').length === 42 && row10 === '2026-12-10,,,,,,0,,안마심,,,,0,,0,,,,05:00,D-015,W03,마라톤페이스(MP),11,,,,,,,,,,,,마라톤페이스(MP),11,,,,,,' && row13.startsWith('2026-12-13,05:30,15,,,,0,,안마심') && row13.includes(',05:15,D-018,W03,장거리주(LSD/특화),20,'), { head: lines[0].slice(-60), cols: lines[0].split(',').length, row10, row13 });
   });
 
   // ===== D. 실시간 배너 · 단식 (실제 요일) =====
@@ -272,9 +272,9 @@ async function main() {
     await page.evaluate(() => switchTab('workout')); await wait(page);
     const selPill = () => page.$eval('#sessionTypePills button.bg-navy', b => b.getAttribute('onclick'));
     check('E1', '월요일 기본 세션 = Easy', (await selPill()).includes("'Easy'"), await selPill());
-    await page.fill('#runKmInput', '15'); await page.fill('#runMinInput', '70');
+    await page.fill('#runKmInput', '15'); await page.fill('#runTimeInput', '70');
     await page.click('#sessionTypePills button[onclick*="Recovery"]'); await wait(page, 80);
-    await page.click('#hrZonePills button:nth-child(1)'); await wait(page, 80);
+    await page.click('#p44More > summary'); await page.click('#hrZonePills button:nth-child(1)'); await wait(page, 80);
     check('E2', '세션·심박 알약 눌러도 입력한 15km/70분 유지', (await page.inputValue('#runKmInput')) === '15' && (await page.inputValue('#runMinInput')) === '70' && (await selPill()).includes('Recovery'), [await page.inputValue('#runKmInput'), await page.inputValue('#runMinInput')]);
     await page.click('button[onclick="saveWorkoutSession()"]'); await wait(page, 80);
     let st = await stored(page);
@@ -500,10 +500,10 @@ async function main() {
     const thu = (P.days[4] || []).find(s => s.id === 'o_11');
     const tue = (P.days[2] || []).find(s => s.id === 'o_11');
     check('Q10', '월~금 함께 적용: 바꾼 칸(아침 식사)·기상만 평일 전체로, 요일별 저녁 일정은 그대로', titles.every(t => t === '아침 식사 (단백질 30g)') && thu && !thu.link && thu.title.startsWith('주간 생각') && tue && tue.link === 'workout' && [1, 2, 3, 4, 5].every(d => P.wake[d] === '05:10') && P.wake[6] === '06:00' && !P.wake[0] && (await toast(page)) === '월~금 계획을 저장했어요. 오늘부터 적용돼요.', { titles, wake: P.wake, thu, tue: tue && tue.title });
-    const lab = [await T(page, '#headerModeChip'), await T(page, '#btnModeOptimized')];
+    const lab = [await T(page, '#headerModeChip')];
     await page.evaluate(() => switchTab('today')); await wait(page, 80);
     const lab2 = [await T(page, '#pillOptMode'), await T(page, '#wakeDeviationBadge'), await T(page, '#liveCurrentSlotTitle')];
-    check('Q11', '평일 기상 05:10 → 헤더·배너·모드 버튼·목표 표시 모두 05:10, 실시간 배너도 새 제목', lab[0] === '05:10 최적화' && lab[1] === '추천 최적화안 (05:10 기상)' && lab2[0] === '최적화(05:10)' && lab2[1] === '목표 05:10 · 기상 시각 미기록' && lab2[2] === '07:30~08:00 · 아침 식사 (단백질 30g)', { lab, lab2 });
+    check('Q11', '평일 기상 05:10 → 헤더·배너·목표 표시 모두 05:10, 실시간 배너도 새 제목', lab[0] === '05:10 최적화' && lab2[0] === '최적화(05:10)' && lab2[1] === '목표 05:10 · 기상 시각 미기록' && lab2[2] === '07:30~08:00 · 아침 식사 (단백질 30g)', { lab, lab2 });
     await page.evaluate(() => { switchTab('timetable'); selectTimetableWeekday(0, '2026-12-14'); });
     await page.click('button[onclick="openPlanEditor()"]'); await wait(page, 80);
     await slot(10).locator('.pe-link').selectOption('');
@@ -670,11 +670,11 @@ async function main() {
     const shoe = async () => (await stored(page))?.shoes?.find(s => s.id === document.getElementById('runShoeSelect')?.value) || null;
     const sid = await page.inputValue('#runShoeSelect');
     const km0 = await page.evaluate(id => state.shoes.find(s => s.id === id).mileageKm, sid);
-    await page.selectOption('#ms3PlanStatusSel', '미수행');
+    await page.click('#p44More > summary'); await page.selectOption('#ms3PlanStatusSel', '미수행');
     await page.click('button[onclick="saveWorkoutSession()"]'); await wait(page, 100);
     let d = (await stored(page)).days['2026-12-19'];
     check('M10', '빈 폼에서 미수행 저장 → 미수행·운동 X로 기록', d.run.planStatus === '미수행' && d.run.logged === false && d.workoutDone === false, d.run);
-    await page.fill('#runKmInput', '21'); await page.fill('#runMinInput', '105');
+    await page.fill('#runKmInput', '21'); await page.fill('#runTimeInput', '105');
     const flipped = await page.inputValue('#ms3PlanStatusSel');
     await page.click('button[onclick="saveWorkoutSession()"]'); await wait(page, 120);
     d = (await stored(page)).days['2026-12-19'];
@@ -691,7 +691,7 @@ async function main() {
     await page.evaluate(() => switchTab('monthly')); await wait(page);
     await page.evaluate(() => { onPickDate('2026-12-20'); });
     await page.evaluate(() => switchTab('workout')); await wait(page);
-    await page.fill('#runKmInput', '9'); await page.fill('#runMinInput', '50');
+    await page.fill('#runKmInput', '9'); await page.fill('#runTimeInput', '50');
     await page.click('button[onclick="saveWorkoutSession()"]'); await wait(page, 120);
     const [dl] = await Promise.all([page.waitForEvent('download'), page.evaluate(() => exportExcelResultCSV())]);
     const lines = readFileSync(await dl.path(), 'utf8').replace(/^﻿/, '').split('\r\n');
@@ -765,7 +765,7 @@ async function main() {
     const { page } = await open({ now: '2026-12-19T20:00:00+09:00', ignore: /잘렸어요|AbortError|signal is aborted/ });
     const logRun = async (date, km, min, extra) => {
       await page.evaluate(d => { onPickDate(d); switchTab('workout'); }, date); await wait(page);
-      await page.fill('#runKmInput', String(km)); await page.fill('#runMinInput', String(min)); await page.fill('#runSecInput', '0');
+      await page.fill('#runKmInput', String(km)); await page.fill('#runTimeInput', String(min));
       if (extra) await extra();
       await page.click('button[onclick="saveWorkoutSession()"]'); await wait(page, 120);
     };
@@ -916,7 +916,7 @@ async function main() {
     await page.evaluate(() => { ms3CloseRoadmapModal(); onPickDate('2027-02-25'); switchTab('today'); }); await wait(page);
     const gAl = await page.$$eval('#ms3CondAlerts .ms3-alert', ds => ds.map(d => d.innerText));
     await page.evaluate(() => { onPickDate('2027-03-21'); switchTab('workout'); }); await wait(page);
-    await page.fill('#runKmInput', '42.2'); await page.fill('#runMinInput', '198'); await page.fill('#runSecInput', '30');
+    await page.fill('#runKmInput', '42.2'); await page.fill('#runTimeInput', '198:30');
     await page.click('button[onclick="saveWorkoutSession()"]'); await wait(page, 120);
     const g2 = await page.$$eval('#ms3LoadCard .ms3-badge', bs => bs.map(b => b.innerText));
     check('M36', 'Gate 1 기록 1:37:10 → 기준 미달 + 춘계 3:25 하향 제안 (다음 Gate 전까지 알림) · Gate 2는 그날 러닝 기록(3:18:30)으로 자동 판정', gTxt.includes('1:37:10') && gTxt.includes('3:25') && gAl.some(t => t.includes('Gate 1') && t.includes('기준 미달')) && g2.includes('Gate 1 1:37:10') && g2.includes('Gate 2 3:18:30'), { gTxt: gTxt.slice(-80), gAl, g2 });
@@ -1150,7 +1150,7 @@ async function main() {
         for (const k of await caches.keys()) out[k] = (await (await caches.open(k)).keys()).map(r => new URL(r.url).pathname).sort();
         return out;
       });
-      check('X4', '서비스 워커 설치 → 앱 파일(화면·아이콘·매니페스트)을 기기에 보관', ctl && JSON.stringify(cached['lr365-app-4.0.0']) === JSON.stringify(['/icons/apple-touch-icon.png', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/maskable-512.png', '/index.html', '/manifest.webmanifest']), { ctl, cached });
+      check('X4', '서비스 워커 설치 → 앱 파일(화면·아이콘·매니페스트)을 기기에 보관', ctl && JSON.stringify(cached['lr365-app-4.6.0']) === JSON.stringify(['/icons/apple-touch-icon.png', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/maskable-512.png', '/index.html', '/manifest.webmanifest']), { ctl, cached });
       await page.evaluate(() => onWakeTimeChange('05:12'));
       await page.evaluate(() => saveChain);
       await srv2.stop();
@@ -1181,7 +1181,7 @@ async function main() {
       return { tiny, noName, noLabel };
     }, scope);
     for (const t of ['today', 'timetable', 'workout', 'monthly']) {
-      await page.evaluate(x => switchTab(x), t); await wait(page, 100);
+      await page.evaluate(x => { switchTab(x); document.querySelectorAll('details').forEach(d => { d.open = true; }); }, t); await wait(page, 100);
       const r = await audit('body');
       small.push(...r.tiny.map(x => t + ' ' + x)); unnamed.push(...r.noName.map(x => t + ' ' + x)); unlabeled.push(...r.noLabel.map(x => t + ' ' + x));
     }
@@ -1193,21 +1193,18 @@ async function main() {
     check('Y3', '보이는 버튼·입력칸 모두 이름이 있음 (화면 읽기 프로그램용)', unnamed.length === 0 && unlabeled.length === 0, { unnamed: unnamed.slice(0, 8), unlabeled: unlabeled.slice(0, 8) });
     await page.evaluate(() => switchTab('workout')); await wait(page);
     const wt = await page.evaluate(() => document.getElementById('tab-workout').innerText);
-    check('Y4', "운동 탭 '금주'(이번 주) → '이번 주'로", wt.includes('이번 주 누적 주행거리') && wt.includes('이번 주 평균 페이스') && !/금주 (누적|평균)/.test(wt), wt.match(/(이번 주|금주)[^\n]{0,12}/g));
-    await page.evaluate(() => { switchTab('timetable'); if (!state.settings.coachOpen) toggleCoachAccordion(); }); await wait(page, 80);
-    const coach = await T(page, '#coachAccordionBody');
-    check('Y5', '코칭 문구: 5월 기록 사실대로 (04:00은 하루만 · 명상 효과는 기록 후 확인)', coach.includes('04:00 목표는 하루(04:30') && coach.includes('2주쯤 기록한 뒤') && !coach.includes('해결했습니다'), coach.slice(0, 160));
+    check('Y4', "운동 탭 '금주'(이번 주) → '이번 주'로", wt.includes('이번 주 거리') && wt.includes('이번 주 평균 페이스') && !/금주 (누적|평균)/.test(wt), wt.match(/(이번 주|금주)[^\n]{0,12}/g));
     await page.evaluate(() => { if (!state.settings.darkMode) toggleTheme(); switchTab('workout'); }); await wait(page, 80);
-    await page.fill('#runKmInput', '10'); await page.fill('#runMinInput', '55');
+    await page.fill('#runKmInput', '10'); await page.fill('#runTimeInput', '55');
     await page.click('button[onclick="saveWorkoutSession()"]'); await wait(page, 100);
-    const runFills = await page.$$eval('#tab-workout svg rect', rs => rs.map(r => r.getAttribute('fill')));
+    const zoneFills = await page.evaluate(() => { state.settings.hrZones = { max: 188 }; renderAll(); return [...document.querySelectorAll('.p44-zones .p44-z')].map(e => getComputedStyle(e).backgroundColor); });
     await page.evaluate(() => { switchTab('monthly'); shiftMonth(-1); }); await wait(page, 80);
     await page.fill('#astSafe', '4000'); await wait(page, 80);
     await page.evaluate(() => shiftMonth(1)); await wait(page, 80);
     await page.fill('#astSafe', '5000'); await wait(page, 80);
     const nwFills = await page.$$eval('#svgNetWorthTrend text', ts => ts.map(t => t.getAttribute('fill')));
     const dark = await page.evaluate(() => document.documentElement.classList.contains('dark'));
-    check('Y6', '다크 모드 차트 색 (선택한 날 막대 #38BDF8 · 자산 값 #CBD5E1)', dark && runFills.includes('#38BDF8') && nwFills.includes('#CBD5E1'), { dark, runFills: [...new Set(runFills)], nwFills: [...new Set(nwFills)] });
+    check('Y6', '다크 모드 색 (심박 존 5색이 모두 다르고 어두운 배경용 · 자산 값 #CBD5E1)', dark && new Set(zoneFills).size === 5 && zoneFills[4] === 'rgb(219, 234, 254)' && nwFills.includes('#CBD5E1'), { dark, zoneFills, nwFills: [...new Set(nwFills)] });
     await page.evaluate(() => { toggleTheme(); switchTab('timetable'); goToday(); }); await wait(page, 80);
     await page.locator('#dailyTimelineList [role="checkbox"]').nth(2).focus();
     await page.keyboard.press('Enter'); await wait(page, 80);
@@ -1308,11 +1305,11 @@ async function main() {
     const a2b = await page.evaluate(() => !document.getElementById('v6Body-diet').classList.contains('is-closed'));
     check('P4-A2', '섹션 열기 → 이 기기 화면 설정에만 저장 (기록 데이터는 안 바뀜) · 새로고침해도 유지', a2[0] === false && a2[1] === true && a2[2] && before === after && !JSON.parse(after).todayPanels && a2b, { a2, same: before === after, a2b });
     await page.evaluate(() => switchTab('timetable')); await wait(page);
-    const a3 = await page.evaluate(() => ({ closed: document.getElementById('v6Body-weekplan').classList.contains('is-closed'), sum: document.getElementById('v6Sum-weekplan').textContent, tableVisible: !!document.getElementById('excelResultWeeklyTbody').offsetParent, timeline: !!document.getElementById('dailyTimelineList').offsetParent, modeBtnsHidden: document.getElementById('btnModeOriginal').parentElement.classList.contains('hidden') }));
+    const a3 = await page.evaluate(() => ({ closed: document.getElementById('v6Body-weekplan').classList.contains('is-closed'), sum: document.getElementById('v6Sum-weekplan').textContent, tableVisible: !!document.getElementById('excelResultWeeklyTbody').offsetParent, timeline: !!document.getElementById('dailyTimelineList').offsetParent, modeBtnsHidden: !document.getElementById('btnModeOriginal'), _x: document.body.classList.contains('hidden') }));
     check('P4-A3', '시간표 탭: 가족·Top3·장보기는 한 섹션으로 접힘(요약 칩) · 타임라인과 주간 기록표는 바로 보임 · 원본안 버튼 숨김', a3.closed && /가족 .* · Top3 \d\/\d/.test(a3.sum) && a3.tableVisible && a3.timeline && a3.modeBtnsHidden, a3);
-    await page.evaluate(() => switchTab('workout')); await wait(page);
-    const a4 = await page.evaluate(() => Object.fromEntries(['wksum', 'log', 'load', 'coach', 'strength'].map(k => [k, document.getElementById(`v6Body-${k}`) ? !document.getElementById(`v6Body-${k}`).classList.contains('is-closed') : 'missing']).concat([['presc', !!document.getElementById('ms3DailyPrescriptionCard').offsetParent], ['week7', !!document.getElementById('ms3Weekly7Grid').offsetParent], ['chart', !!document.getElementById('svgWeeklyRunChart').offsetParent], ['logSum', document.getElementById('v6Sum-log').textContent]])));
-    check('P4-A4', '운동 탭: 처방·주간 7일·추이 차트는 바로 보임 · 기록 입력만 펼침 · 부하/코칭/근력/주간누적은 접힘', a4.log === true && a4.wksum === false && a4.load === false && a4.coach === false && a4.strength === false && a4.presc && a4.week7 && a4.chart && a4.logSum === '미기록', a4);
+    await page.evaluate(() => { switchTab('workout'); }); await wait(page);
+    const a4 = await page.evaluate(() => Object.fromEntries(['log', 'load', 'coach', 'strength'].map(k => [k, document.getElementById(`v6Body-${k}`) ? !document.getElementById(`v6Body-${k}`).classList.contains('is-closed') : 'missing']).concat([['presc', !!document.getElementById('ms3DailyPrescriptionCard').offsetParent], ['week7', !!document.getElementById('ms3Weekly7Grid').offsetParent], ['chart', !!document.getElementById('svgWeeklyRunChart').offsetParent], ['zone', !!document.getElementById('p44ZoneCard').offsetParent], ['nav', [...document.querySelectorAll('#p44Nav [aria-pressed="true"]')].map(e => e.textContent).join()], ['logSum', document.getElementById('v6Sum-log').textContent]])));
+    check('P4-A4', '운동 탭: 오늘 훈련 화면으로 열림 · 처방·주간 7일·심박 존은 바로 보임 · 기록 입력만 펼침 · 부하/코칭/근력은 접힘 · 현황 표는 다른 화면', a4.log === true && a4.nav === '오늘 훈련' && a4.zone && a4.load === false && a4.coach === false && a4.strength === false && a4.presc && a4.week7 && !a4.chart && a4.logSum === '미기록', a4);
     await page.evaluate(() => switchTab('monthly')); await wait(page);
     const a5 = await page.evaluate(() => Object.fromEntries(['pattern', 'daily', 'cash', 'nw', 'backup'].map(k => [k, document.getElementById(`v6Body-${k}`) ? !document.getElementById(`v6Body-${k}`).classList.contains('is-closed') : 'missing']).concat([['analytics', !!document.getElementById('analyticsDaysLogged').offsetParent]])));
     check('P4-A5', '월간 탭: 습관 통계·생활 패턴은 펼침 · 일별 기록표/현금흐름/순자산/백업은 접힘', a5.pattern === true && a5.daily === false && a5.cash === false && a5.nw === false && a5.backup === false && a5.analytics, a5);
@@ -1435,7 +1432,7 @@ async function main() {
     await page.check('#v6AiAutoChk'); await wait(page, 500);
     const txt = body && body.json.contents[0].parts[0].text;
     const sent = txt ? JSON.parse(txt) : {};
-    check('P4-D7', "자동 분석을 켜면 오늘 1번 호출 · 키는 헤더로만 · 요일 패턴·독서 속도 함께 보냄 · 결과 표시('AI 분석')", calls === 1 && body.key === 'K-TEST' && !txt.includes('K-TEST') && sent.patterns && sent.patterns.weekdayPct && sent.readingPace && sent.readingPace.etaText === '1/9' && body.json.generationConfig.maxOutputTokens === 8192 && (await T(page, '#v6AiSourceChip')) === 'AI 분석' && (await T(page, '#v6AiHubBody')).includes('AI 제안 한 줄'), { calls, keys: Object.keys(sent) });
+    check('P4-D7', "자동 분석을 켜면 오늘 1번 호출 · 키는 헤더로만 · 요일 패턴·독서 속도 함께 보냄 · 결과 표시('AI 분석')", calls === 1 && body.key === 'K-TEST' && !txt.includes('K-TEST') && sent.patterns && sent.patterns.weekdayPct && sent.readingPace && sent.readingPace.etaText === '1/9' && body.json.generationConfig.maxOutputTokens === 32768 && (await T(page, '#v6AiSourceChip')) === 'AI 분석' && (await T(page, '#v6AiHubBody')).includes('AI 제안 한 줄'), { calls, keys: Object.keys(sent) });
     await page.evaluate(() => renderAll()); await wait(page, 200);
     check('P4-D8', '같은 날 다시 그려도 추가 호출 없음', calls === 1, { calls });
     finish = 'MAX_TOKENS'; await clearToast(page);
@@ -1451,6 +1448,922 @@ async function main() {
     const nb = await page.evaluate(() => Object.keys(state.dailyBriefings).length);   // 불러올 때 정리 (다음 저장 때 반영)
     check('P4-D10', 'AI 브리핑 보관은 최근 30일만', nb === 30, nb);
   });
+
+
+
+
+  // ===== P5. Phase 4.1: 처음 계획 대비 진척 · 추세 · 확률 · 강도 판단 =====
+  // 계획대로 뛴 기록 채우기 (skip: 미수행 날짜)
+  const fillRuns = (page, from, to, o = {}) => page.evaluate(([from, to, o]) => {
+    for (let d = from, k = 0; d <= to; d = addDaysYmd(d, 1), k++) {
+      const q = ms3PlanFor(d); if (!q || q.km <= 0) continue;
+      const r = ensureDayRecord(d);
+      if ((o.skip || []).includes(d)) { r.workoutDone = false; r.run.planStatus = '미수행'; continue; }
+      const c = q.cat, type = /인터벌/.test(c) ? 'Interval' : /역치/.test(c) ? 'Tempo' : /MP/.test(c) ? 'MP' : /언덕/.test(c) ? 'Hill' : /LSD/.test(c) ? 'LSD' : 'Easy';
+      const easy = type === 'Easy' || type === 'LSD';
+      Object.assign(r.run, { logged: true, type, km: q.km, durationSec: Math.round(q.km * (easy ? 335 - k : 290)), avgHr: easy ? 150 - Math.round(k / 5) : 172, rpe: easy ? 4 : 7, planStatus: '완료' });
+      if (type === 'Tempo') r.run.mainSet = { reps: 3, repM: 2000, paceSec: 262, recovery: '조깅' };
+      if (type === 'Interval') r.run.mainSet = { reps: 6, repM: 1000, paceSec: 236, recovery: '조깅' };
+      r.workoutDone = true;
+    }
+    saveState(); renderAll();
+  }, [from, to, o]);
+  // Gemini 가짜 응답: reply(본문) → 응답 객체, 요청 기록은 calls에
+  const mockAi = async (page, calls, reply) => page.route('https://generativelanguage.googleapis.com/**', r => {
+    const body = r.request().postDataJSON(), kind = body.generationConfig.responseSchema.properties.springPct ? 'prob' : body.generationConfig.responseSchema.properties.stance ? 'judge' : 'other';
+    calls.push({ kind, url: r.request().url(), key: r.request().headers()['x-goog-api-key'], payload: body.contents[0].parts[0].text });
+    const x = reply(kind);
+    return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ candidates: [{ finishReason: x.finish || 'STOP', content: { parts: [{ text: JSON.stringify(x.json) }] } }] }) });
+  });
+  const PROB_OK = { springPct: 61, springTime: '3:12~3:20', autumnPct: 27, autumnTime: '2:59~3:12', confidence: 'medium', summary: '총평 <b>x</b>', reasons: ['근거1'], levers: ['행동1'] };
+  const KEY = { init: () => { try { localStorage.setItem('lifeRhythm365_gemini_key_v1', 'SECRET-KEY'); } catch (e) {} } };
+
+  await scenario('P5-A', async open => {
+    const { page } = await open({ now: '2026-12-22T06:00:00+09:00' });
+    const e = await page.evaluate(() => { const x = p41Debug(); return { pct: x.progress.all.pct, prob: x.prob.ok, today: (switchTab('workout'), p44View('stats'), document.getElementById('p41WorkoutDash').innerText), first: document.getElementById('p44View-stats').firstElementChild.id }; });
+    check('P5-A1', '기록이 없으면 확률을 지어내지 않고 "기록 부족" · 진척 카드는 운동 정밀 현황 분석 맨 위', e.pct === 0 && !e.prob && (e.today.match(/확률 — 기록 부족/g) || []).length === 2 && !/확률 \d/.test(e.today) && e.first === 'p41WorkoutDash', e);
+    await fillRuns(page, '2026-11-26', '2026-12-21');
+    const a = await page.evaluate(() => { const p = p41Debug().progress; let hand = 0, spring = 0; for (let d = '2026-11-26'; d <= '2027-03-21'; d = addDaysYmd(d, 1)) { const k = ms3PlanFor(d)?.km || 0; spring += k; if (d <= '2026-12-21') hand += k; } return { cut: p.cut, pct: p.all.pct, act: p.all.act, hand: Math.round(hand * 10) / 10, springInit: p.races[0].a.init, spring: Math.round(spring * 10) / 10, week: p.week.pct, gap: p.gap, month: p.month.pct, autumn: p.races[1].a.init, total: p.all.init }; });
+    check('P5-A2', '계획을 100% 지킨 다음 날 아침: 전체 100%·차이 0km (오늘 아직 안 뛴 거리는 밀린 걸로 세지 않음) · 거리 합계가 계획표와 같음', a.cut === '2026-12-21' && a.pct === 100 && a.month === 100 && a.gap === 0 && a.week === null && a.act === a.hand && a.springInit === a.spring && a.total === 2880.4, a);
+    const b = await page.evaluate(() => { const q = () => { const p = p41Debug().progress; return [p.cut, p.all.pct, p.gap]; }; onPickDate('2027-01-20'); const f = q(); onPickDate(TODAY_STR); const r = ensureDayRecord(TODAY_STR); r.workoutDone = false; r.run.planStatus = '미수행'; saveState(); renderAll(); return { f, miss: q(), wk: p41Debug().progress.week }; });
+    check('P5-A3', '다른 날짜를 골라도 진척률은 오늘 기준 그대로 · 오늘을 미수행으로 적으면 그때부터 반영', JSON.stringify(b.f) === JSON.stringify(['2026-12-21', 100, 0]) && b.miss[0] === '2026-12-22' && b.miss[1] < 100 && b.miss[2] < 0 && b.wk.pct === 0, b);
+    await page.evaluate(() => { switchTab('workout'); p41Ui('rows', 'month'); }); await wait(page);
+    const c = await page.evaluate(() => ({ rows: [...document.querySelectorAll('#p41TrajBody > table tbody tr')].map(r => r.innerText.replace(/\s+/g, ' ')), top: [...document.getElementById('p44View-stats').children].slice(0, 3).map(e => e.id).join() }));
+    check('P5-A4', '월별 표: 11월~9월 11줄, 지난 달 100%, 앞으로는 예정 · 현황 분석의 첫 카드 묶음(진척·머리·한눈에) 순서', c.rows.length === 11 && /^11월 .*100%$/.test(c.rows[0]) && /예정$/.test(c.rows[2]) && c.top === 'p41WorkoutDash,p44Hero,p44Tiles', c);
+    const v = await page.evaluate(() => { const x = p41Debug(); return [50, 48, 54].map(k => x.marathonSec(k)); });
+    check('P5-A5', 'VDOT→풀코스 환산이 Daniels 표와 1분 안쪽 (50=3:10:49, 48=3:17:29, 54=2:58:47)', Math.abs(v[0] - 11449) < 60 && Math.abs(v[1] - 11849) < 60 && Math.abs(v[2] - 10727) < 60, v);
+  });
+
+  await scenario('P5-B', async open => {
+    const { page } = await open({ now: '2026-12-25T07:40:00+09:00' });
+    await fillRuns(page, '2026-11-26', '2026-12-24');
+    const a = await page.evaluate(async () => {
+      const init = () => [p41Debug().initialPlan('2026-12-26').km, p41Debug().progress.all.init, p41Debug().progress.all.now];
+      const s0 = init(); state.marathonOverrides['2026-12-26'] = { cat: '이지/회복주', km: 5, pace: '', prog: '', reason: 't' }; saveState(); renderAll();
+      const s1 = init();
+      const c = {}; ms3PlanDates().forEach(d => { const p = LR_MS3.planSourceFor(d); c[d] = { ...p, km: p.km > 0 ? p.km + 1 : 0 }; }); state.customMasterPlan = c; saveState(); renderAll(); await saveChain;
+      return { s0, s1, s2: init(), size: JSON.stringify(state.initialMasterBaseline).length };
+    });
+    check('P5-B1', '하루 조정·엑셀 교체를 해도 처음 계획은 그대로, 지금 계획만 바뀜 (저장 크기 40KB 이하)', a.s0[0] === a.s1[0] && a.s1[0] === a.s2[0] && a.s0[1] === a.s2[1] && a.s1[2] < a.s0[2] && a.s2[2] > a.s0[2] && a.size < 40000, a);
+    await page.reload(); await ready(page); await wait(page);
+    const b = await page.evaluate(() => { switchTab('workout'); return { km: p41Debug().initialPlan('2026-12-26').km, notice: /처음 계획과 \d+일 달라요/.test(document.getElementById('p41TrajBody').textContent) }; });
+    check('P5-B2', '새로고침해도 처음 계획 유지 · 계획표가 달라졌다고 안내', b.km === a.s0[0] && b.notice, b);
+    const c = await page.evaluate(() => { p41Rebase(); const x = p41Debug().initialPlan('2026-12-26').km; p41UndoRebase(); return [x, p41Debug().initialPlan('2026-12-26').km]; });
+    check('P5-B3', "'지금 계획표를 처음 계획으로' → 새 기준(조정은 제외) · 이전 기준으로 되돌리기", c[0] === a.s0[0] + 1 && c[1] === a.s0[0], c);
+    const backup = await rawState(page);
+    await page.evaluate(() => { const v7 = {}; for (let d = '2026-11-26'; d < '2027-01-10'; d = addDaysYmd(d, 1)) v7[d] = { cat: '이지/회복주<img src=x onerror=window.__x=1>', km: 7, pace: 'p', prog: '긴 글' }; state.initialMasterBaseline = v7; state.goalProb = 'x'; state.rxJudge = { a: 1 }; saveState(); });
+    await page.reload(); await ready(page); await wait(page);
+    const d = await page.evaluate(() => { switchTab('workout'); return { k: Object.keys(state.initialMasterBaseline).sort(), day: state.initialMasterBaseline.days['2026-12-01'], x: window.__x, j: state.rxJudge }; });
+    check('P5-B4', 'Gemini V7이 저장한 기준선 형식도 읽어서 정리 · 이상한 값·HTML은 실행되지 않음', d.k.join() === 'days,frozenAt,source' && d.day.km === 7 && !('prog' in d.day) && !d.x && d.j === null, d);
+    await importFile(page, 'b.json', backup); await wait(page, 200);
+    const f = await page.evaluate(() => p41Debug().initialPlan('2026-12-26').km);
+    check('P5-B5', 'JSON 백업을 복원하면 처음 계획도 함께 돌아옴', f === a.s0[0], f);
+  });
+
+  await scenario('P5-C', async open => {
+    const { page } = await open({ now: '2026-12-25T07:40:00+09:00' });
+    await fillRuns(page, '2026-11-26', '2026-12-24');
+    await page.evaluate(() => { ensureDayRecord('2026-12-20').condition = { rhr: 48, hrv: 0, painArea: '', painScore: null }; saveState(); switchTab('workout'); }); await wait(page);
+    const a = await page.evaluate(() => { const t = p41Debug().trends; const x = id => [...document.querySelectorAll(`#${id} circle`)].map(c => +c.getAttribute('cx')); const same = t.hr.map(p => p.d).join() === t.eff.map(p => p.d).join(); return { n: t.hr.length, hard: t.hr.some(p => p.y >= 170), hrX: x('p41HrSvg'), effX: x('p41EffSvg'), same, fHr: t.fHr, fEff: t.fEff, txt: document.getElementById('p41TrendBody').innerText }; });
+    check('P5-C1', '심박·환산 페이스는 이지/LSD만 사용(고강도 제외), 같은 날짜는 같은 가로 위치, 개선 추세를 읽음', a.n > 8 && !a.hard && a.same && JSON.stringify(a.hrX) === JSON.stringify(a.effX) && a.fHr.sig && a.fHr.per4w < 0 && a.fEff.per4w < 0 && /좋아지는 중/.test(a.txt), { ...a, txt: a.txt.slice(0, 200) });
+    const p = await page.evaluate(() => { const L = p41Debug().prob; return { ok: L.ok, s: L.spring, a: L.autumn, vdot: L.vdot }; });
+    check('P5-C2', '기록이 쌓이면 앱 추정 확률: 춘계 > 추계, 3~97% 사이', p.ok && p.s.pct > p.a.pct && p.s.pct <= 97 && p.a.pct >= 3 && p.vdot > 44 && p.vdot < 54, p);
+    const w = await page.evaluate(() => { const r0 = p41Debug().prob.autumn.pct; for (let d = '2026-12-01'; d <= '2026-12-24'; d = addDaysYmd(d, 2)) { const r = state.days[d]; if (r?.run?.logged && r.run.type !== 'Tempo' && r.run.type !== 'Interval') { r.run.logged = false; } } saveState(); renderAll(); return [r0, p41Debug().prob.autumn?.pct]; });
+    check('P5-C3', '달성률이 떨어지면 확률도 내려감', w[1] < w[0], w);
+    await page.locator('#p41AchSvg').scrollIntoViewIfNeeded(); await page.focus('#p41AchSvg'); await page.keyboard.press('ArrowLeft'); await page.keyboard.press('ArrowLeft');
+    const h = await page.evaluate(() => [document.getElementById('p41AchSvg-read').textContent, document.querySelector('#p41AchSvg .p41-x').getAttribute('visibility')]);
+    check('P5-C4', '차트 값 읽기: 키보드(←→)로 날짜별 값 표시', /주간 \d+%/.test(h[0]) && h[1] === 'visible', h);
+  });
+
+  await scenario('P5-D', async open => {
+    const { page } = await open({ now: '2026-12-25T07:40:00+09:00', ...KEY, ignore: /goal-prob/ });
+    const calls = []; let out = { json: { summary: '확률 없음' } }; await mockAi(page, calls, () => out);
+    await fillRuns(page, '2026-11-26', '2026-12-24');
+    await page.evaluate(() => { const r = ensureDayRecord('2026-12-23'); r.gratitude = 'PRIVATE-DIARY'; r.run.memo = 'PRIVATE-MEMO'; saveState(); switchTab('workout'); });
+    await wait(page); check('P5-D0', '자동 실행은 기본 꺼짐 → 누르기 전에는 전송 0건', calls.length === 0 && await page.evaluate(() => state.settings.autoGoalAi === false && !document.getElementById('p41AutoChk').checked), calls.length);
+    await clearToast(page); await page.evaluate(() => p41RunProbability()); const t1 = await toast(page);
+    const s1 = await page.evaluate(() => state.goalProb);
+    out = { json: { ...PROB_OK, autumnPct: 140 } }; await page.evaluate(() => p41RunProbability()); const t2 = await toast(page);
+    out = { json: PROB_OK, finish: 'MAX_TOKENS' }; await page.evaluate(() => p41RunProbability()); const t3 = await toast(page);
+    check('P5-D1', '확률이 빠지거나 범위를 벗어나거나 잘린 응답 → 숫자를 채우지 않고 실패 안내, 저장 안 함', s1 === null && /값이 없거나/.test(t1) && /값이 없거나/.test(t2) && /잘렸/.test(t3) && await page.evaluate(() => state.goalProb === null), { s1, t1, t2, t3 });
+    out = { json: PROB_OK }; await page.evaluate(() => p41RunProbability()); await wait(page);
+    const s = await page.evaluate(() => ({ dash: document.getElementById('p41WorkoutDash').innerText, box: document.getElementById('p41ProbBox').innerText, html: document.getElementById('p41ProbBox').innerHTML.includes('총평 <b>') }));
+    const last = calls[calls.length - 1];
+    check('P5-D2', 'AI 확률 표시(대시보드·카드) + 앱 추정도 나란히 · 키는 헤더로만 · 일기/메모는 안 보냄', /확률 61% AI/.test(s.dash) && /확률 27% AI/.test(s.dash) && /앱 추정 \d+%/.test(s.box) && !s.html && last.key === 'SECRET-KEY' && !last.url.includes('SECRET') && !/PRIVATE|SECRET/.test(last.payload), { s, url: last.url });
+    await page.evaluate(() => { const q = ms3PlanFor('2026-12-25'), r = ensureDayRecord('2026-12-25'); Object.assign(r.run, { logged: true, type: 'Easy', km: 5, durationSec: 1650, avgHr: 140 }); saveState(); renderAll(); });
+    const st = await page.evaluate(() => [document.getElementById('p41ProbBox').innerText, document.getElementById('p41WorkoutDash').innerText]);
+    check('P5-D3', '새 러닝을 기록하면 예전 AI 확률은 "새 기록 미반영"으로 표시, 대시보드는 앱 추정으로 바꿔 보여 줌', /새 기록이 반영되지 않았어요/.test(st[0]) && /앱 추정/.test(st[1]) && !/ AI/.test(st[1]), st);
+  });
+
+  await scenario('P5-E', async open => {
+    const { page } = await open({ now: '2026-12-22T06:00:00+09:00', ...KEY, ignore: /rx-judge/ });
+    const calls = []; let out = null; await mockAi(page, calls, () => out);
+    await fillRuns(page, '2026-11-26', '2026-12-21'); await page.evaluate(() => switchTab('workout'));
+    const P = (date, newCategory, newKm, o = {}) => ({ date, newCategory, newKm, newPace: '5:20/km | Z2', newProgram: '프로그램', reason: '이유', ...o });
+    out = { json: { stance: 'AGGRESSIVE', headline: '좋아요', reasons: ['근거'], proposals: [P('2026-12-23', '트랙 인터벌', 34), P('2026-12-27', '장거리주(LSD/특화)', 12), P('2027-02-21', '휴식/회복', 0), P('2026-12-20', '이지/회복주', 5), P('2026-12-24', '이지/회복주', 6), P('2026-12-26', '장거리주(LSD/특화)', 17)] } };
+    await page.evaluate(() => p41RunJudge()); await wait(page);
+    const a = await page.evaluate(() => ({ g: p41Debug().guard, j: state.rxJudge, ov: Object.keys(state.marathonOverrides).length }));
+    check('P5-E1', '위험한 제안(34km 인터벌·단식 일요일 LSD·Gate·지난 날짜)은 빼고, 안전한 것만 컨펌 대기 · 누르기 전에는 계획 변화 없음', a.j.proposals.map(p => p.date).join() === '2026-12-24,2026-12-26' && a.j.rejected.length === 4 && a.ov === 0 && a.g.allowPush, a);
+    const plan0 = await page.evaluate(() => [ms3PlanFor('2026-12-24').km, ms3PlanFor('2026-12-24').cat]);
+    await page.click('[data-prop="0"] button:has-text("컨펌")'); await wait(page);
+    const b = await page.evaluate(() => ({ now: ms3PlanFor('2026-12-24').km, init: p41Debug().initialPlan('2026-12-24').km, other: ms3PlanFor('2026-12-26').isOverridden, ov: state.marathonOverrides['2026-12-24'] }));
+    check('P5-E2', '컨펌한 날만 계획이 바뀌고 처음 계획은 그대로 (컨펌 날짜 기록)', b.now === 6 && b.init === plan0[0] && !b.other && b.ov.confirmedAt === '2026-12-22', b);
+    await page.evaluate(() => p41Undo(0)); await wait(page);
+    const c = await page.evaluate(() => [ms3PlanFor('2026-12-24').km, ms3PlanFor('2026-12-24').cat, state.rxJudge.proposals[0].status]);
+    check('P5-E3', '되돌리기 → 원래 계획으로, 다시 컨펌 대기', c[0] === plan0[0] && c[1] === plan0[1] && c[2] === 'pending', c);
+    // 통증 경고가 있으면 강화 금지
+    await page.evaluate(() => { ensureDayRecord('2026-12-21').condition = { rhr: 0, hrv: 0, painArea: '무릎', painScore: 4 }; ensureDayRecord(TODAY_STR).condition = { rhr: 0, hrv: 0, painArea: '무릎', painScore: 5 }; saveState(); renderAll(); });
+    await page.evaluate(() => p41RunJudge()); await wait(page);
+    const d = await page.evaluate(() => ({ g: p41Debug().guard.stance, st: state.rxJudge.stance, low: state.rxJudge.lowered, dates: state.rxJudge.proposals.map(p => p.date + p.dir).join(), log: state.rxJudgeLog.length, note: /낮췄어요/.test(document.getElementById('p41JudgeBody').innerText) }));
+    check('P5-E4', "통증 이틀째: 앱 규칙은 완화 · AI의 '더 세게'는 계획대로로 낮추고 거리 늘리는 제안은 버림 · 하루 한 줄만 기록", d.g === 'EASE' && d.st === 'MAINTAIN' && d.low && d.dates === '2026-12-24down' && d.log === 1 && d.note, d);
+    await page.evaluate(() => { p41AppEase(); }); await wait(page);
+    const e = await page.evaluate(() => state.rxJudge.proposals.map(p => [p.date, p.newCategory, p.newKm, p.dir, p.status]));
+    check('P5-E5', 'AI 없이도 앱 규칙 완화안(앞으로 3일, 고강도→이지·거리 80%)을 제안, 역시 컨펌 대기', e.length >= 2 && e.every(x => x[3] === 'down' && x[4] === 'pending' && x[1] !== '트랙 인터벌'), e);
+    await page.evaluate(async () => { saveState(); await saveChain; });
+    await page.clock.setFixedTime(new Date('2026-12-30T06:00:00+09:00')); await page.reload(); await ready(page); await wait(page);
+    const f = await page.evaluate(() => { switchTab('workout'); p41ConfirmAll(); return { today: TODAY_STR, ov: Object.keys(state.marathonOverrides), btns: [...document.querySelectorAll('#p41JudgeBody button')].filter(b => /컨펌/.test(b.textContent)).length }; });
+    check('P5-E6', '며칠 뒤 예전 제안은 컨펌해도 반영되지 않음 (지난 날짜는 버튼도 없음)', f.today === '2026-12-30' && f.ov.length === 0 && f.btns === 0, f);
+  });
+
+  await scenario('P5-F', async open => {
+    const { page } = await open({ now: '2026-12-25T07:40:00+09:00', init: () => { window.P41_AUTO_DELAY_MS = 60; try { localStorage.setItem('lifeRhythm365_gemini_key_v1', 'K'); } catch (e) {} } });
+    const calls = []; await mockAi(page, calls, k => ({ json: k === 'prob' ? PROB_OK : { stance: 'MAINTAIN', headline: 'h', reasons: ['r'], proposals: [{ date: '2026-12-26', newCategory: '이지/회복주', newKm: 5, reason: 'x' }] } }));
+    await fillRuns(page, '2026-11-26', '2026-12-24'); await wait(page, 400);
+    const n0 = calls.length;
+    await page.evaluate(() => p41SetAuto(true)); await wait(page, 700);
+    const k1 = calls.map(c => c.kind).join();
+    await page.evaluate(() => { state.days['2026-12-24'].gratitude = 'x'; saveState(); }); await wait(page, 400);
+    const n1 = calls.length;
+    await page.evaluate(() => { const r = ensureDayRecord(TODAY_STR); Object.assign(r.run, { logged: true, type: 'Easy', km: 5, durationSec: 1650, avgHr: 141 }); saveState(); }); await wait(page, 500);
+    const k2 = calls.slice(n1).map(c => c.kind).join();
+    const ov = await page.evaluate(() => Object.keys(state.marathonOverrides).length);
+    check('P5-F1', '자동을 켜면 강도 판단 하루 1번 + 확률 1번, 다른 기록 저장에는 안 부르고 러닝을 저장하면 확률만 갱신 · 계획은 자동으로 안 바뀜', n0 === 0 && k1 === 'judge,prob' && n1 === 2 && k2 === 'prob' && ov === 0, { n0, k1, n1, k2, ov });
+    await page.evaluate(async () => { await saveChain; }); await page.reload(); await ready(page); await wait(page, 500);
+    check('P5-F2', '같은 날 앱을 다시 열어도 다시 부르지 않음', calls.length === 3, calls.length);
+    await page.clock.setFixedTime(new Date('2026-12-26T07:40:00+09:00')); await page.reload(); await ready(page); await wait(page, 500);
+    check('P5-F3', '다음 날 처음 열면 강도 판단만 새로', calls.slice(3).map(c => c.kind).join() === 'judge', calls.slice(3).map(c => c.kind));
+  });
+
+  await scenario('P5-G', async open => {
+    const { page } = await open({ now: '2026-12-25T07:40:00+09:00' });
+    await fillRuns(page, '2026-11-26', '2026-12-24', { skip: ['2026-12-02', '2026-12-17'] });
+    const over = [], tiny = [];
+    for (const w of [360, 320]) {
+      await page.setViewportSize({ width: w, height: 800 }); await wait(page, 250);
+      for (const t of ['today', 'workout']) {
+        await page.evaluate(x => switchTab(x), t); await wait(page, 100);
+        const r = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, svg: [...document.querySelectorAll('svg[data-p41]')].filter(s => s.getClientRects().length).map(s => s.getBoundingClientRect().width / s.viewBox.baseVal.width) }));
+        if (r.sw > w) over.push(`${w} ${t} ${r.sw}`); if (r.svg.some(k => k < 0.98)) tiny.push(`${w} ${t} ${r.svg.map(k => k.toFixed(2))}`);
+      }
+    }
+    check('P5-G1', '320·360px에서 새 카드가 넘치지 않고, 차트 글자가 11px 아래로 줄지 않음', over.length === 0 && tiny.length === 0, { over, tiny });
+  });
+  await scenario('P5-H', async open => {
+    const { page } = await open({ now: '2026-12-25T07:40:00+09:00', panelsDefault: true });
+    await page.evaluate(() => switchTab('workout')); await wait(page);
+    const a = await page.evaluate(() => Object.fromEntries(['rx', 'traj', 'trend'].map(k => [k, [!document.getElementById(`v6Body-${k}`).classList.contains('is-closed'), document.getElementById(`v6Sum-${k}`).textContent]])));
+    await page.evaluate(() => p41Goto('trend')); await wait(page);
+    const b = await page.evaluate(() => { const s = document.getElementById('p41AchSvg'); return [!document.getElementById('v6Body-trend').classList.contains('is-closed'), s ? s.getBoundingClientRect().width / s.viewBox.baseVal.width : 1]; });
+    check('P5-H1', '기본 보기: 강도 판단·내 위치는 펼침, 추세·확률은 접힘(칩에 요약) · 대시보드에서 바로 열기', a.rx[0] && a.traj[0] && !a.trend[0] && a.trend[1] === '기록 부족' && a.rx[1] && b[0] && b[1] > 0.98, { a, b });
+    await page.evaluate(() => { switchTab('monthly'); }); await wait(page);
+    await page.evaluate(() => { enterDemoMode(); }).catch(() => {}); await wait(page, 200);
+    const d = await page.evaluate(async () => { switchTab('workout'); const n = document.getElementById('p41WorkoutDash').innerText.length; await p41RunProbability(); return [demoMode, n > 20, document.getElementById('toastMsg').textContent]; });
+    check('P5-H2', '데모 보기에서도 화면은 정상, AI는 부르지 않음', d[1] && (!d[0] || /데모/.test(d[2])), d);
+  });
+  /* P5-END */
+
+  // ===== P6. Phase 4.2: 워치 기록 가져오기 (시험용 파일은 모두 여기서 직접 만듦) =====
+  // 작은 FIT 만들기: { at:'2026-12-22T06:10:00+09:00', off:분(null=시간대 없음), sport, sub, sec, m, hr, laps:[{m,sec,hr,int}], big, dev, cut }
+  const mkFit = a => {
+    const out = [], big = !!a.big, t0 = Math.round(Date.parse(a.at) / 1000) - 631065600, dev = !!a.dev;
+    const put = (n, v) => { for (let i = 0; i < n; i++) out.push(Math.floor(v / 2 ** (8 * (big ? n - 1 - i : i))) & 255); };
+    const T = { 0: 1, 2: 1, 132: 2, 134: 4 }, defs = {};
+    const def = (l, g, f, d) => { defs[l] = f; out.push(0x40 | (d ? 0x20 : 0) | l, 0, big ? 1 : 0); put(2, g); out.push(f.length); f.forEach(([id, t]) => out.push(id, T[t], t)); if (d) out.push(1, 0, 3, 0); defs[l].dev = d; };
+    const msg = (l, vals) => { out.push(l); defs[l].forEach(([, t], i) => put(T[t], vals[i] ?? (2 ** (8 * T[t]) - 1))); if (defs[l].dev) out.push(9, 9, 9); };
+    const sec = a.sec ?? a.laps.reduce((s, l) => s + l.sec, 0), m = a.m ?? a.laps.reduce((s, l) => s + l.m, 0), end = t0 + Math.round(a.elapsed || sec);
+    def(0, 20, [[253, 134], [3, 2], [4, 2], [5, 134]], dev);
+    const n = Math.min(400, Math.floor(sec / 10)); for (let i = 0; i <= n; i++) msg(0, [t0 + i * 10, a.hr || undefined, 90, Math.round(m * 100 * i / n)]);
+    if (!a.cut) {
+      def(1, 19, [[253, 134], [2, 134], [7, 134], [8, 134], [9, 134], [15, 2], [23, 0]]); let t = t0;
+      (a.laps || []).forEach(l => { msg(1, [t + l.sec, t, l.sec * 1000, l.sec * 1000, Math.round(l.m * 100), l.hr, l.int]); t += l.sec; });
+      if (a.vo2) { def(2, 140, [[7, 134]]); msg(2, [Math.round(a.vo2 / 3.5 * 65536)]); }
+      def(3, 18, [[253, 134], [2, 134], [5, 0], [6, 0], [7, 134], [8, 134], [9, 134], [16, 2], [17, 2], [18, 2], [22, 132], [193, 2]]);
+      msg(3, [end, t0, a.sport ?? 1, a.sub ?? 0, (a.elapsed || sec) * 1000, sec * 1000, Math.round(m * 100), a.hr || undefined, a.maxHr, 90, a.asc, a.rpe ? a.rpe * 10 : undefined]);
+      def(4, 34, [[253, 134], [5, 134]]); msg(4, [end, a.off === null ? undefined : end + (a.off ?? 540) * 60]);
+    } else { def(3, 12, [[0, 0], [1, 0]]); msg(3, [1, 0]); }
+    const h = Buffer.alloc(14); h[0] = 14; h[1] = 0x20; h.writeUInt16LE(2100, 2); h.writeUInt32LE(a.cut ? out.length + 5000 : out.length, 4); h.write('.FIT', 8, 'latin1');
+    return Buffer.concat([h, Buffer.from(out), Buffer.alloc(a.cut ? 0 : 2)]);
+  };
+  const zlib = require('node:zlib');
+  const mkZip = files => {
+    const parts = [], dir = []; let at = 0;
+    files.forEach(([name, buf, store]) => {
+      const n = Buffer.from(name), c = store ? buf : zlib.deflateRawSync(buf), h = Buffer.alloc(30), d = Buffer.alloc(46);
+      h.writeUInt32LE(0x04034b50, 0); h.writeUInt16LE(store ? 0 : 8, 8); h.writeUInt32LE(c.length, 18); h.writeUInt32LE(buf.length, 22); h.writeUInt16LE(n.length, 26);
+      d.writeUInt32LE(0x02014b50, 0); d.writeUInt16LE(store ? 0 : 8, 10); d.writeUInt32LE(c.length, 20); d.writeUInt32LE(buf.length, 24); d.writeUInt16LE(n.length, 28); d.writeUInt32LE(at, 42);
+      parts.push(h, n, c); dir.push(d, n); at += 30 + n.length + c.length;
+    });
+    const e = Buffer.alloc(22), dl = dir.reduce((s, b) => s + b.length, 0); e.writeUInt32LE(0x06054b50, 0); e.writeUInt16LE(files.length, 8); e.writeUInt16LE(files.length, 10); e.writeUInt32LE(dl, 12); e.writeUInt32LE(at, 16);
+    return Buffer.concat([...parts, ...dir, e]);
+  };
+  const mkTcx = (iso, laps, sport = 'Running') => Buffer.from(`<?xml version="1.0"?><TrainingCenterDatabase xmlns="http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2"><Activities><Activity Sport="${sport}"><Id>${iso}</Id>${laps.map(l => `<Lap StartTime="${iso}"><TotalTimeSeconds>${l.sec}</TotalTimeSeconds><DistanceMeters>${l.m}</DistanceMeters><AverageHeartRateBpm><Value>${l.hr}</Value></AverageHeartRateBpm><MaximumHeartRateBpm><Value>${l.hr + 9}</Value></MaximumHeartRateBpm><Intensity>${l.int ? 'Resting' : 'Active'}</Intensity></Lap>`).join('')}</Activity></Activities></TrainingCenterDatabase>`);
+  // 정북으로 일정하게 달린 GPX: 위도 1도 = 111.195km
+  const mkGpx = (iso, km, spk, hr) => { const n = 60, t = Date.parse(iso); return Buffer.from(`<?xml version="1.0"?><gpx xmlns="http://www.topografix.com/GPX/1/1" xmlns:g="http://www.garmin.com/xmlschemas/TrackPointExtension/v1"><trk><name>x</name><type>running</type><trkseg>${Array.from({ length: n + 1 }, (_, i) => `<trkpt lat="${37 + km / 111.19493 * i / n}" lon="127"><time>${new Date(t + km * spk * 1000 * i / n).toISOString()}</time><extensions><g:TrackPointExtension><g:hr>${hr}</g:hr><g:cad>88</g:cad></g:TrackPointExtension></extensions></trkpt>`).join('')}</trkseg></trk></gpx>`); };
+  const F = (name, buffer) => ({ name, mimeType: 'application/octet-stream', buffer });
+  const toLog = async page => { await page.evaluate(() => { switchTab('workout'); p4ToggleAll(true); }); await wait(page); };
+  const pick = async (page, files) => { await page.setInputFiles('#p42File', files); await page.waitForSelector('#p42Modal.is-open', { timeout: 15000 }); await wait(page, 60); };
+  const list = page => page.evaluate(() => [...document.querySelectorAll('#p42List [data-day]')].map(r => ({ d: r.dataset.day, on: r.querySelector('input').checked, dis: r.querySelector('input').disabled, tag: r.querySelector('.ms3-badge').innerText, t: r.querySelector('label').innerText.replace(/\s+/g, ' ') })));
+  const run = (page, d) => page.evaluate(d => { const r = state.days[d]; return r ? { ...r.run, done: r.workoutDone, slots: Object.values(r.slotChecks).filter(Boolean).length } : null; }, d);
+  const shoeKm = page => page.evaluate(() => state.shoes.map(s => s.mileageKm));
+  const save = async page => { await page.click('#p42BtnSave'); await wait(page, 120); };
+  const KM = (n, spk, hr, int) => Array.from({ length: n }, () => ({ m: 1000, sec: spk, hr, int }));
+  const INTV = [{ m: 2000, sec: 660, hr: 135, int: 2 }, ...Array.from({ length: 5 }, () => [{ m: 1000, sec: 238, hr: 172, int: 5 }, { m: 400, sec: 170, hr: 150, int: 4 }]).flat(), { m: 1000, sec: 345, hr: 140, int: 3 }];
+  const FIT_INT = { at: '2026-12-22T06:10:00+09:00', laps: INTV, hr: 158, maxHr: 181, vo2: 57, asc: 24, elapsed: 3100 };
+  const NOW6 = { now: '2026-12-25T09:00:00+09:00' };
+
+  await scenario('P6-A', async open => {
+    const { page, o } = await open(NOW6);
+    await page.evaluate(() => { const r = ensureDayRecord('2026-12-20'); r.run.logged = true; r.run.type = 'Easy'; r.run.km = 5; r.run.shoeId = r.run.appliedShoeId = state.shoes[0].id; r.run.appliedKm = 5; saveState(); });
+    await toLog(page); const s0 = await shoeKm(page), n0 = o.requests.length;
+    await pick(page, F('123456.zip', mkZip([['123456_ACTIVITY.fit', mkFit(FIT_INT)]])));
+    const l = await list(page);
+    check('P6-A1', '가민 원본 zip(FIT) → 날짜·거리·시간·심박·본훈련 5×1000m을 읽어 미리보기 (저장 전에는 기록 그대로)', l.length === 1 && l[0].d === '2026-12-22' && l[0].on && l[0].tag === '새 기록' && /트랙 인터벌/.test(l[0].t) && /10\.00km · 50:45 · 5:05\/km/.test(l[0].t) && /심박 158/.test(l[0].t) && /케이던스 180/.test(l[0].t) && /본훈련 5×1000m @3:58/.test(l[0].t) && /VO₂max 57/.test(l[0].t) && !(await run(page, '2026-12-22'))?.logged, l);
+    await save(page);
+    const r = await run(page, '2026-12-22'), s1 = await shoeKm(page), db = await stored(page);
+    check('P6-A2', '저장: 거리·움직인 시간·심박·케이던스·본훈련·완료 표시, 시간표 운동 칸과 저장소까지 반영', r.logged && r.km === 10 && r.durationSec === 3045 && r.avgHr === 158 && r.cadence === 180 && r.vo2 === 57 && r.type === 'Interval' && r.planStatus === '완료' && r.done === true && JSON.stringify(r.mainSet) === JSON.stringify({ reps: 5, repM: 1000, paceSec: 238, recovery: '조깅' }) && db.days['2026-12-22'].run.km === 10 && r.watch.maxHr === 181 && r.watch.asc === 24, r);
+    check('P6-A3', '러닝화: 최근에 신은 신발에 10km를 한 번만 더함', Math.round((s1[0] - s0[0]) * 10) === 100 && r.appliedKm === 10 && r.appliedShoeId === r.shoeId, { s0, s1 });
+    const ev = await page.evaluate(() => JSON.stringify(p41Debug()));
+    check('P6-A4', '가져온 본훈련·VO₂max가 달성 확률 근거로 쓰임 · 파일 내용은 밖으로 보내지 않음(요청 0건) · 좌표 저장 안 함', /인터벌 5×1000m/.test(ev) && /워치 VO₂max 57/.test(ev) && o.requests.length === n0 && !/"lat"|"lon"/.test(JSON.stringify(db)), o.requests.slice(n0));
+  });
+
+  await scenario('P6-B', async open => {
+    const { page } = await open(NOW6); await toLog(page);
+    const lsd = [...KM(22, 322, 146, 0)], iso = '2026-12-18T21:00:00Z';
+    await pick(page, [
+      F('a.tcx', mkTcx(iso, lsd)), F('a.fit', mkFit({ at: iso, laps: lsd, hr: 146, big: true, dev: true })), F('b.gpx', mkGpx('2026-12-19T22:00:00Z', 9, 345, 138)),
+      F('all.zip', mkZip([['x/ride.fit', mkFit({ at: '2026-12-21T07:00:00+09:00', sport: 2, sec: 3600, m: 30000, laps: [] })], ['x/tread.fit.gz', zlib.gzipSync(mkFit({ at: '2026-12-23T06:00:00+09:00', sub: 1, laps: KM(7, 340, 135, 0), hr: 135, rpe: 3 })), true], ['x/memo.txt', Buffer.from('hello')], ['x/bad.fit', Buffer.from('not a fit file at all')]]))
+    ]);
+    const l = await list(page), t = await T(page, '#p42List');
+    check('P6-B1', 'FIT·TCX·GPX·zip·gz를 한 번에: 같은 활동은 하나로, 자전거는 빼고, 깨진 파일은 이름과 이유를 알림', l.map(x => x.d).join() === '2026-12-23,2026-12-20,2026-12-19' && /러닝이 아닌 활동 1개/.test(t) && /읽지 못한 파일 1개: bad\.fit/.test(t) && !/memo/.test(t), { l, t: t.slice(0, 300) });
+    check('P6-B2', 'GPX 거리 계산(하버사인)이 1% 안쪽 · 이지런 1km 자동 랩은 인터벌로 오해하지 않음 · 트레드밀 표시', /9\.00km · 51:45 · 5:45\/km · 심박 138 · 케이던스 176/.test(l[1].t) && /22\.00km · 1:58:04 · 5:22\/km/.test(l[2].t) && !/본훈련/.test(l[2].t) && /트레드밀/.test(l[0].t), l);
+    await save(page);
+    const a = await run(page, '2026-12-19'), b = await run(page, '2026-12-23');
+    check('P6-B3', '빅엔디언·추가 칸이 있는 FIT도 정확 · 워치에 적은 RPE와 트레드밀 여부 저장 · 처방 종류(LSD) 따름', a.km === 22 && a.type === 'LSD' && a.watch.src === 'FIT' && a.watch.parts.length === 1 && b.isTreadmill === true && b.rpe === 3 && b.type === 'Easy' && a.rpe === 5, { a, b });
+  });
+
+  await scenario('P6-C', async open => {
+    const { page } = await open(NOW6); await toLog(page);
+    const en = '\uFEFFActivity Type,Date,Favorite,Title,Distance,Calories,Time,Avg HR,Max HR,Avg Run Cadence,Avg Pace,Total Ascent\n'
+      + 'Running,2026-12-20 07:12:33,false,"서울, 러닝","9.02","610","00:51:45","138","152","176","5:44","1,012"\nTrack Running,2026-12-22 06:10:00,false,"Track","10,000","700","00:50:45","158","181","180","5:05","--"\n'
+      + 'Cycling,2026-12-21 08:00:00,false,"Ride","30.00","500","01:00:00","120","140","--","--","--"\nRunning,2026-05-10 07:00:00,false,"옛날","10.00","600","00:55:00","--","--","--","5:30","--"\n';
+    await pick(page, F('Activities.csv', Buffer.from(en)));
+    const l = await list(page), t = await T(page, '#p42List');
+    check('P6-C1', '활동 목록 CSV(영어): 트랙의 10,000m는 10km로, 자전거는 제외, 빈 심박(--)은 없음으로', l.length === 3 && /9\.02km · 51:45/.test(l[1].t) && /10\.00km · 50:45/.test(l[0].t) && /심박 없음/.test(l[2].t) && /러닝이 아닌 활동 1개/.test(t), l);
+    check('P6-C2', '마라톤 계획 시작 전 기록은 꺼 두고 알림 (원하면 켤 수 있음)', l[2].d === '2026-05-10' && !l[2].on && !l[2].dis && /전 1일은 꺼 두었어요/.test(t) && /2일 저장/.test(await T(page, '#p42BtnSave')), t.slice(0, 200));
+    await page.evaluate(() => p42Close());
+    const heads = await page.evaluate(async () => {
+      const go = async s => { const r = await p42Parse('x.csv', new TextEncoder().encode(s)); return r.out.map(o => [o.start, o.run, Math.round(o.m), o.sec, o.hr, o.cad]); };
+      return [await go('활동 종류,날짜,즐겨찾기,제목,거리,칼로리,시간,평균 심박,최대 심박,평균 달리기 케이던스\n러닝,2026-12-20 07:12,false,a,9.02,610,00:51:45,138,152,176\n'),
+        await go('활동 유형;일자;거리(km);시간;평균 심박수 (bpm)\n트레일 러닝;2026. 12. 20. 오후 7:12;9,02;51:45;138\n'), await go('Date\tDistance\tTime\n2026/12/20 7:12 PM\t9.02\t51:45\n')];
+    });
+    check('P6-C3', '한국어 머리글·세미콜론·탭·오전/오후·쉼표 소수점도 읽음', JSON.stringify(heads) === JSON.stringify([[['2026-12-20T07:12', true, 9020, 3105, 138, 176]], [['2026-12-20T19:12', true, 9020, 3105, 138, 0]], [['2026-12-20T19:12', true, 9020, 3105, 0, 0]]]), heads);
+    await pick(page, F('etc.csv', Buffer.from('이름,값\n가,1\n')));
+    check('P6-C4', '활동 목록이 아닌 CSV는 첫 줄을 보여 주고 저장 버튼을 막음', /날짜·거리 열을 찾지 못했어요 \(첫 줄: 이름, 값\)/.test(await T(page, '#p42List')) && await page.isDisabled('#p42BtnSave'));
+  });
+
+  await scenario('P6-D', async open => {
+    const { page } = await open(NOW6);
+    await page.evaluate(() => {
+      const put = (d, o) => { const r = ensureDayRecord(d); Object.assign(r.run, { logged: true, type: 'Easy', shoeId: state.shoes[0].id, appliedShoeId: state.shoes[0].id, appliedKm: o.km, rpe: 7, memo: '직접 쓴 메모' }, o); r.workoutDone = true; };
+      put('2026-12-22', { type: 'Interval', km: 9.8 }); put('2026-12-20', { km: 5 }); const s = ensureDayRecord('2026-12-23'); s.workoutDone = false; s.run.planStatus = '미수행'; s.run.memo = '미수행'; saveState(); renderAll();
+    });
+    await toLog(page); const s0 = await shoeKm(page);
+    await pick(page, [F('i.fit', mkFit(FIT_INT)), F('e.fit', mkFit({ at: '2026-12-20T07:00:00+09:00', laps: KM(9, 345, 138, 0), hr: 138 })), F('r.fit', mkFit({ at: '2026-12-23T07:00:00+09:00', laps: KM(4, 345, 138, 0), hr: 138 }))]);
+    const l = await list(page), near = await page.evaluate(() => document.querySelector('[data-day="2026-12-22"]').innerText.includes('달라요'));
+    check('P6-D1', '이미 적은 날은 "빈칸 채우기"가 기본 · 거리가 많이 다르면(5km↔9km) 꺼 두고 알림', l[1].tag === '빈칸 채우기' && l[1].on && l[2].tag === '빈칸 채우기' && !l[2].on && /적어 둔 5km와 달라요/.test(l[2].t) && !near && l[0].tag === '새 기록' && l[0].on, l);
+    await page.evaluate(() => document.querySelectorAll('#p42List details').forEach(d => { d.open = true; }));
+    await page.selectOption('[aria-label="12/20 기존 기록 처리"]', 'replace'); await wait(page, 60); await save(page);
+    const a = await run(page, '2026-12-22'), b = await run(page, '2026-12-20'), c = await run(page, '2026-12-23'), s1 = await shoeKm(page);
+    check('P6-D2', '빈칸 채우기: 적어 둔 거리·RPE·메모는 그대로, 시간·심박·본훈련만 채움', a.km === 9.8 && a.rpe === 7 && a.memo === '직접 쓴 메모' && a.durationSec === 3045 && a.avgHr === 158 && a.mainSet.reps === 5 && a.appliedKm === 9.8, a);
+    check('P6-D3', '워치 값으로 교체: 거리·심박은 워치 값, 메모는 유지 · 미수행 날은 부분완료로 바뀌고 "미수행" 메모 삭제', b.km === 9 && b.avgHr === 138 && b.memo === '직접 쓴 메모' && c.km === 4 && c.planStatus === '부분완료' && c.done === true && c.memo === '', { b, c });
+    check('P6-D4', '러닝화 거리: 5→9km 차이(+4)와 새 기록(+4)만 더해짐', Math.round((s1[0] - s0[0]) * 10) === 80, { s0, s1 });
+  });
+
+  await scenario('P6-E', async open => {
+    const { page } = await open(NOW6); await toLog(page);
+    await page.evaluate(() => { const r = ensureDayRecord('2026-12-16'); Object.assign(r.run, { logged: true, type: 'Easy', km: 8, shoeId: state.shoes[1].id, appliedShoeId: state.shoes[1].id, appliedKm: 8 }); saveState(); });
+    const am = mkFit({ at: '2026-12-20T06:00:00+09:00', laps: KM(6, 340, 140, 0), hr: 140 }), pm = mkFit({ at: '2026-12-20T18:00:00+09:00', laps: KM(3, 360, 130, 0), hr: 130 });
+    await pick(page, F('am.fit', am)); await save(page);
+    await pick(page, F('am.fit', am)); const l1 = await list(page);
+    check('P6-E1', '같은 파일을 다시 고르면 "이미 가져옴" — 거리가 두 번 더해지지 않음', l1[0].tag === '이미 가져옴' && l1[0].dis && await page.isDisabled('#p42BtnSave'), l1);
+    await page.evaluate(() => p42Close());
+    await pick(page, [F('am.fit', am), F('pm.fit', pm)]); const l2 = await list(page); await save(page);
+    const r = await run(page, '2026-12-20'), s = await shoeKm(page);
+    check('P6-E2', '같은 날 저녁 러닝만 더함: 6+3=9km, 심박은 시간 비중 평균(137)', l2[0].tag === '거리 더하기' && l2[0].t.includes('👟') && /3\.00km/.test(l2[0].t) && r.km === 9 && r.durationSec === 3120 && r.avgHr === 137 && r.appliedKm === 9 && r.watch.parts.length === 2 && r.planStatus === '완료', { l2, r, s });
+    await pick(page, F('Activities.csv', Buffer.from('Activity Type,Date,Distance,Time\nRunning,2026-12-22 06:10:20,10.00,00:50:45\n'))); await save(page);
+    await pick(page, F('i.fit', mkFit(FIT_INT))); const l3 = await list(page); await save(page); const q = await run(page, '2026-12-22');
+    check('P6-E3', 'CSV로 먼저 넣은 날에 원본 FIT을 넣으면 빠진 심박·본훈련만 채움 (거리·신발은 그대로)', l3[0].tag === '빈칸 채우기' && q.km === 10 && q.avgHr === 158 && q.mainSet?.reps === 5 && q.appliedKm === (q.shoeId ? 10 : 0) && q.watch.parts.length === 1, { l3, q });
+    const both = await (async () => { await page.evaluate(() => { state.days['2026-12-23'] && delete state.days['2026-12-23']; }); await pick(page, [F('1.fit', mkFit({ at: '2026-12-23T06:00:00+09:00', laps: KM(4, 345, 138, 0), hr: 138 })), F('2.fit', mkFit({ at: '2026-12-23T19:00:00+09:00', laps: KM(3, 345, 138, 0), hr: 138 }))]); return list(page); })();
+    check('P6-E4', '하루 두 번 뛴 파일을 함께 고르면 한 줄로 합침', both.length === 1 && /7\.00km/.test(both[0].t) && /활동 2개 합침/.test(both[0].t), both);
+  });
+
+  await scenario('P6-F', async open => {
+    const { page, ctx, o } = await open(NOW6);
+    await page.evaluate(() => { const r = ensureDayRecord('2026-12-20'); Object.assign(r.run, { logged: true, type: 'Easy', km: 5, shoeId: state.shoes[0].id, appliedShoeId: state.shoes[0].id, appliedKm: 5, memo: '원래' }); r.workoutDone = true; saveState(); renderAll(); });
+    await toLog(page); const s0 = await shoeKm(page), d0 = await page.evaluate(() => JSON.stringify(state.days['2026-12-20'].run)), had22 = await page.evaluate(() => !!state.days['2026-12-22']);
+    await pick(page, [F('i.fit', mkFit(FIT_INT)), F('e.fit', mkFit({ at: '2026-12-20T07:00:00+09:00', laps: KM(9, 345, 138, 0), hr: 138 })), F('r.fit', mkFit({ at: '2026-12-23T07:00:00+09:00', laps: KM(7, 345, 138, 0), hr: 138 }))]);
+    await page.evaluate(() => { document.querySelectorAll('#p42List details').forEach(d => { d.open = true; }); }); await page.selectOption('[aria-label="12/20 기존 기록 처리"]', 'replace'); await wait(page, 60); await save(page); await page.evaluate(() => saveChain);
+    await page.reload(); await ready(page); await wait(page); await toLog(page);
+    await page.evaluate(() => { state.days['2026-12-23'].run.memo = '가져온 뒤 고침'; saveState(); });
+    o.dialogs.length = 0; await page.click('text=가져오기 되돌리기'); await wait(page, 150);
+    const s1 = await shoeKm(page), x = await page.evaluate(() => ({ a: state.days['2026-12-20'].run, has22: !!state.days['2026-12-22'], l22: !!state.days['2026-12-22']?.run.logged, c: state.days['2026-12-23'].run.km, last: state.watchImportLast, btn: document.getElementById('p42Box').innerText.includes('되돌리기') })), t = await toast(page);
+    const same = ['logged', 'type', 'km', 'durationSec', 'avgHr', 'memo', 'appliedKm', 'appliedShoeId', 'rpe'].every(k => JSON.parse(d0)[k] === x.a[k]) && !x.a.watch;
+    check('P6-F1', '새로고침 뒤에도 되돌리기: 이전 기록·러닝화 거리 복원, 없던 날은 삭제, 그 뒤 고친 날은 유지', same && !x.l22 && x.has22 === had22 && x.c === 7 && Math.round((s1[0] - s0[0]) * 10) === 70 && !x.last && !x.btn && /2일을 가져오기 전으로/.test(t) && /고친 1일은 그대로/.test(t) && o.dialogs.length === 1, { x, s0, s1, t });
+  });
+
+  await scenario('P6-G', async open => {
+    const { page } = await open(NOW6);
+    const r = await page.evaluate(() => {
+      const L = (m, sec, int) => ({ m, sec, hr: 150, int }), rep = (n, f) => Array.from({ length: n }, f).flat(), D = p42DetectMain;
+      return {
+        autoEasy: D(rep(10, (_, i) => L(1000, 330 + (i % 3) * 14, 0)), 'Easy'), autoLsd: D([...rep(18, () => L(1000, 325, 0)), ...rep(4, () => L(1000, 285, 0))], 'LSD'),
+        plain: D([L(2000, 660, 0), ...rep(10, () => [L(400, 96, 0), L(200, 90, 0)]), L(1500, 520, 0)], 'Interval'),
+        stand: D([L(2000, 660, 0), ...rep(6, () => [L(1000, 236, 0), L(5, 60, 0)]), L(1500, 520, 0)], 'Interval'),
+        tempoAuto: D([L(1000, 330, 0), L(1000, 325, 0), ...rep(8, (_, i) => L(1000, 262 + i % 3, 0)), L(1000, 335, 0), L(1000, 340, 0)], 'Tempo'),
+        cruise: D([L(2000, 660, 2), ...rep(3, () => [L(2000, 526, 0), L(400, 170, 4)]), L(1000, 345, 3)], 'Tempo'),
+        tempoFlag: D([L(2000, 660, 2), L(8000, 2112, 0), L(1000, 345, 3)], 'Tempo'), mp: D([L(1000, 330, 0), L(1000, 326, 0), ...rep(8, () => L(1000, 281, 0)), L(1000, 335, 0)], 'MP'),
+        even: D(rep(10, (_, i) => L(1000, 300 + i % 2 * 3, 0)), 'Tempo'), none: D([], 'Interval')
+      };
+    });
+    const f = x => x && `${x.reps}x${x.repM}@${x.paceSec}${x.recovery}`;
+    check('P6-G1', '이지런·LSD의 1km 자동 랩은 본훈련으로 보지 않음 · 페이스가 고른 달리기도 억지로 만들지 않음', !r.autoEasy && !r.autoLsd && !r.even && !r.none, r);
+    check('P6-G2', '표시 없는 랩도 빠른/느린 구간으로 반복 횟수·거리·페이스를 찾음 (10×400m, 제자리 휴식 6×1000m)', f(r.plain) === '10x400@240조깅' && f(r.stand) === '6x1000@236정지', [f(r.plain), f(r.stand)]);
+    check('P6-G3', '템포·MP: 이어 달린 구간은 1×8km로, 크루즈는 3×2km로', f(r.tempoAuto) === '1x8000@263' && f(r.cruise) === '3x2000@263조깅' && f(r.tempoFlag) === '1x8000@264' && f(r.mp) === '1x8000@281', [f(r.tempoAuto), f(r.cruise), f(r.tempoFlag), f(r.mp)]);
+  });
+
+  await scenario('P6-H', async open => {
+    const { page } = await open(NOW6); await toLog(page);
+    const bin = b => b.toString('base64'), parse = (n, b) => page.evaluate(async ([n, s]) => { try { return await p42Parse(n, Uint8Array.from(atob(s), c => c.charCodeAt(0))); } catch (e) { return { err: e.message }; } }, [n, bin(b)]);
+    const fit = mkFit({ at: '2026-12-23T06:00:00+09:00', laps: KM(7, 340, 135, 0), hr: 135 }), cut = await parse('c.fit', mkFit({ at: '2026-12-23T06:00:00+09:00', laps: KM(7, 340, 135, 0), hr: 135, cut: true }));
+    check('P6-H1', '배터리가 나가 요약 없이 끊긴 FIT은 초 단위 기록으로 거리·시간·심박을 되살림', cut.out?.length === 1 && cut.out[0].run && Math.abs(cut.out[0].m - 7000) < 1 && cut.out[0].sec === 2380 && cut.out[0].hr === 135, cut);
+    let crash = 0, hang = 0; for (let i = 0; i < 60; i++) { const b = Buffer.from(fit); for (let k = 0; k < 12; k++) b[14 + (i * 7919 + k * 104729) % (b.length - 14)] = (i * 31 + k * 17) & 255; const t = Date.now(), r = await parse('f.fit', i % 2 ? b : b.subarray(0, 40 + i * 37)); if (r.err && !/[가-힣]/.test(r.err)) crash++; if (Date.now() - t > 2000) hang++; }
+    check('P6-H2', '깨진 FIT 60가지를 넣어도 멈추거나 알 수 없는 오류가 나지 않음', !crash && !hang, { crash, hang });
+    const away = await parse('n.fit', mkFit({ at: '2026-12-22T22:30:00-05:00', off: -300, laps: KM(5, 340, 135, 0), hr: 135 })), notz = await parse('z.fit', mkFit({ at: '2026-12-23T00:20:00+09:00', off: null, laps: KM(5, 340, 135, 0), hr: 135 }));
+    check('P6-H3', '해외에서 뛴 기록은 현지 날짜로 · 시간대가 없는 파일은 이 기기 시간대로', away.out[0].start === '2026-12-22T22:30' && notz.out[0].start === '2026-12-23T00:20', [away.out[0].start, notz.out[0].start]);
+    await pick(page, [F('<img src=x onerror=window.__x=1>.fit', Buffer.from('zzzzzzzzzzzzzzzz')), F('plan.xlsx', mkZip([['xl/workbook.xml', Buffer.from('<x/>')]])), F('future.fit', mkFit({ at: '2026-12-27T06:00:00+09:00', laps: KM(5, 340, 135, 0), hr: 135 })), F('t.zip', mkZip([['a.fit', fit]]).subarray(0, 200))]);
+    const l = await list(page), t = await T(page, '#p42List');
+    check('P6-H4', '이상한 이름·엑셀 계획표·끊긴 zip은 이유를 알림(태그 실행 없음) · 미래 날짜는 저장 못 함', !(await page.evaluate(() => window.__x)) && /엑셀 파일이에요/.test(t) && /끝까지 받아지지/.test(t) && l.length === 1 && l[0].dis && /미래 날짜/.test(l[0].t), t.slice(0, 400));
+    await page.evaluate(() => p42Close());
+    await page.evaluate(() => { demoMode = true; }); await page.setInputFiles('#p42File', F('a.fit', fit)); await wait(page, 200);
+    check('P6-H5', '데모 보기 중에는 가져오지 않음', /데모 보기 중/.test(await toast(page)) && !(await page.evaluate(() => document.getElementById('p42Modal')?.classList.contains('is-open'))));
+    await page.evaluate(() => { demoMode = false; });
+  });
+
+  await scenario('P6-I', async open => {
+    const { page } = await open({ ...NOW6, device: { ...devices['iPhone SE'], viewport: { width: 320, height: 640 } } });
+    await page.setViewportSize({ width: 320, height: 640 }); await toLog(page);
+    await page.evaluate(() => { state.shoes[0].name = '아주 긴 이름의 러닝화 프로 맥스 울트라 에디션 2026 네이비'; renderAll(); });
+    await pick(page, [F('i.fit', mkFit(FIT_INT)), F('l.fit', mkFit({ at: '2026-12-19T06:00:00+09:00', laps: KM(22, 322, 146, 0), hr: 146 })), ...Array.from({ length: 6 }, (_, i) => F(`d${i}.fit`, mkFit({ at: `2026-12-0${i + 2}T06:00:00+09:00`, laps: KM(8, 335, 140, 0), hr: 140 })))]);
+    await page.evaluate(() => document.querySelectorAll('#p42List details').forEach(d => { d.open = true; })); await wait(page, 80);
+    const u = await page.evaluate(() => { const m = document.getElementById('p42Modal'), sheet = m.firstElementChild, li = document.getElementById('p42List'), box = document.getElementById('p42Box'); const vis = e => e.getClientRects().length; const all = [...m.querySelectorAll('*'), ...box.querySelectorAll('*')].filter(vis);
+      return { page: document.documentElement.scrollWidth, list: li.scrollWidth - li.clientWidth, scroll: li.scrollHeight > li.clientHeight, foot: document.getElementById('p42BtnSave').getBoundingClientRect().bottom <= innerHeight, sheet: sheet.getBoundingClientRect().width, small: all.filter(e => [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()) && parseFloat(getComputedStyle(e).fontSize) < 11).length, noname: [...m.querySelectorAll('input,select,button')].filter(e => !e.getAttribute('aria-label') && !e.innerText?.trim()).length }; });
+    check('P6-I1', '320px 화면: 옆으로 넘치지 않고 목록만 스크롤, 저장 버튼은 항상 보임 · 11px 미만 글자·이름 없는 칸 없음', u.page <= 320 && u.list <= 0 && u.scroll && u.foot && !u.small && !u.noname, u);
+    const f = await page.evaluate(() => { const s = document.querySelector('[aria-label="12/22 체감 강도 RPE"]'); s.focus(); s.value = '9'; s.dispatchEvent(new Event('change')); return document.activeElement.getAttribute('aria-label'); });
+    await page.selectOption('[aria-label="12/19 훈련 종류"]', 'MP'); await wait(page, 50);
+    const c0 = await T(page, '#p42BtnSave'); await page.click('text=모두 해제'); const c1 = await T(page, '#p42BtnSave'); await page.click('text=모두 선택'); await page.uncheck('[aria-label="12/2 기록 저장"]'); const c2 = await T(page, '#p42BtnSave');
+    await save(page); const a = await run(page, '2026-12-22'), b = await run(page, '2026-12-19'), no = await run(page, '2026-12-02');
+    check('P6-I2', '고른 RPE·훈련 종류가 저장되고, 끈 날은 저장하지 않음 · 바꾼 칸의 포커스 유지', f === '12/22 체감 강도 RPE' && c0 === '8일 저장' && c1 === '저장할 기록 없음' && c2 === '7일 저장' && a.rpe === 9 && b.type === 'MP' && b.rpe === 6 && !no?.logged, { c0, c1, c2, f });
+    await pick(page, F('i.fit', mkFit(FIT_INT))); await page.keyboard.press('Escape'); const closed = await page.evaluate(() => !document.getElementById('p42Modal').classList.contains('is-open'));
+    await page.evaluate(() => { onPickDate('2026-12-22'); switchTab('workout'); }); await wait(page, 100);
+    const shown = await page.evaluate(() => document.getElementById('p42Box').innerText.replace(/\s+/g, ' ')); await page.evaluate(() => saveWorkoutSession()); await wait(page, 120); const again = await run(page, '2026-12-22');
+    check('P6-I3', 'Esc로 닫힘 · 가져온 날에 출처 표시 · 입력칸에서 다시 저장해도 거리·본훈련·출처가 유지', closed && /워치 기록이에요 \(FIT\) · 최대 심박 181 · 상승 24m/.test(shown) && again.km === 10 && again.durationSec === 3045 && again.mainSet?.reps === 5 && again.watch?.parts?.length === 1 && again.appliedKm === (again.shoeId ? 10 : 0), { shown: shown.slice(0, 160), again });
+  });
+  /* P6-END */
+
+  // ===== P7. Phase 4.3: 주간 리뷰 =====
+  const SUN7 = { now: '2026-12-27T20:00:00+09:00' };
+  // 12/14~12/27 두 주의 습관을 정해진 값으로 채움 (월~일 7글자: o=O, x=X, -=안 적음)
+  const fillHabits = (page, mon, o) => page.evaluate(([mon, o]) => {
+    for (let i = 0; i < 7; i++) {
+      const d = addDaysYmd(mon, i), r = ensureDayRecord(d), t = (k, on, off) => { const c = (o[k] || '-------')[i]; return c === 'o' ? on : c === 'x' ? off : null; };
+      const w = t('wake', '05:00', '06:30'); if (w) r.wakeTime = w; r.fastingSuccess = t('fasting', true, false); r.sober = t('sober', true, false); r.meditationDone = t('meditation', true, false);
+      const p = t('reading', 20, 5); r.pagesReadToday = p === null ? 0 : p;
+    }
+    saveState(); renderAll();
+  }, [mon, o]);
+  const goReview = async (page, mon) => { await page.evaluate(m => p43Goto(m), mon); await wait(page, 120); };
+  const rv = (page, mon) => page.evaluate(m => { const x = p43Debug(m); return { pct: x.stats.pct, ok: x.stats.ok, tot: x.stats.tot, none: x.stats.none, h: Object.fromEntries(Object.entries(x.stats.h).map(([k, c]) => [k, `${c.ok}/${c.ok + c.bad}`])), run: x.stats.run, pages: x.stats.pages, high: x.high.map(y => y[1]), props: x.run.props.map(p => [p.date.slice(5), p.newCategory, p.newKm]), after: x.run.after, note: x.run.note, reasons: x.run.reasons, stance: x.run.stance, can: x.canPlan, review: x.review }; }, mon);
+  const H1 = { wake: 'oooxooo', fasting: 'ooooooo', sober: 'ooooooo', reading: 'oooxooo', meditation: 'oxoxoxo' }, H0 = { wake: 'xxooooo', fasting: 'oxoxoxo', sober: 'ooooxoo', reading: 'ooooooo', meditation: 'ooooooo' };
+
+  await scenario('P7-A', async open => {
+    const { page } = await open(SUN7);
+    await fillRuns(page, '2026-11-26', '2026-12-27'); await fillHabits(page, '2026-12-21', H1); await fillHabits(page, '2026-12-14', H0);
+    const today = await page.evaluate(() => document.getElementById('p43Prompt')?.innerText || ''); await page.click('#p43Prompt'); await wait(page, 150);
+    const v = await rv(page, '2026-12-21'), t = await T(page, '#p43Body'), where = await page.evaluate(() => ({ tab: activeTab, open: !document.getElementById('v6Body-review').classList.contains('is-closed'), next: document.getElementById('v6Acc-review').nextElementSibling.id }));
+    check('P7-A1', '일요일 오늘 탭 안내 → 누르면 시간표·주간 탭의 주간 리뷰(주간 계획 바로 위)가 열림', /이번 주 돌아보고/.test(today) && where.tab === 'timetable' && where.open && where.next === 'v6Acc-weekplan', { today, where });
+    const hand = await page.evaluate(() => { let ok = 0, tot = 0, km = 0, plan = 0; for (let i = 0; i < 7; i++) { const d = addDaysYmd('2026-12-21', i), e = evaluateExcelVerdicts(d, state.days[d]); ['wake', 'fasting', 'workout', 'reading', 'meditation', 'sober'].forEach(k => { if (e[k] === 'ok') ok++; if (e[k] === 'ok' || e[k] === 'bad') tot++; }); km += state.days[d].run.logged ? state.days[d].run.km : 0; plan += ms3PlanFor(d).km; } return { ok, tot, km, plan }; });
+    check('P7-A2', '습관 달성·러닝 합계가 6대 판정·계획표를 직접 더한 값과 같음 · 지난주와 비교', v.ok === hand.ok && v.tot === hand.tot && v.run.act === hand.km && v.run.init === hand.plan && v.h.meditation === '4/7' && v.h.wake === '6/7' && /지난주보다 [▲▼]\d+%p/.test(t) && t.includes(`${v.pct}%`) && /핵심 3\/3회/.test(t), { v, hand });
+    check('P7-A3', '눈에 띄는 점: 모두 지킨 습관 · 가장 약한 습관과 놓친 요일', v.high.some(x => /단식 · 운동 · 금주/.test(x)) && v.high.some(x => x === '명상이 가장 약했어요 (4/7). 놓친 날: 화 · 목 · 토'), v.high);
+    check('P7-A4', '잘 지킨 주에는 러닝 완화안 없이 "계획대로" · 늘리는 제안도 하지 않음 · 집중 습관은 명상 6일 추천', v.stance !== 'EASE' && v.props.length === 0 && /● 계획대로/.test(t) && /명상 \(추천\)/.test(t) && await page.inputValue('[aria-label="목표 일수"]') === '6', { st: v.stance, r: v.reasons });
+    const marks = await page.evaluate(() => { document.querySelectorAll('#p43Body details').forEach(d => { d.open = true; }); return [...document.querySelectorAll('#p43Body tbody tr')].map(r => r.innerText.replace(/\s+/g, ' ').trim()); });
+    check('P7-A5', '습관별 표: 요일별 O/X와 이번 주·지난주 횟수', marks.length === 6 && marks[4] === '명상 O X O X O X O 4/7 7/7' && marks[1] === '단식 O O O O O O O 7/7 4/7', marks);
+  });
+
+  await scenario('P7-B', async open => {
+    const { page, ctx } = await open(SUN7);
+    await fillRuns(page, '2026-11-26', '2026-12-27'); await fillHabits(page, '2026-12-21', H1);
+    await page.evaluate(() => {
+      const w = ensureWeekPlan('2026-12-21'); w.top3Work = [{ id: 'a1', title: '보고서', done: true }, { id: 'a2', title: '교육 자료', done: false }, { id: 'a3', title: '점검표', done: false }];
+      w.familyBlocks = [{ id: 'f1', slot: '수 19:00', title: '저녁 식사', done: true }]; w.shopping = [{ id: 's1', text: '우유', done: true }, { id: 's2', text: '에너지젤', done: false }];
+      const n = ensureWeekPlan('2026-12-28'); n.top3Work[0].title = '교육 자료'; n.top3Work[1].title = '이미 적은 일'; saveState(); renderAll();
+    });
+    await goReview(page, '2026-12-21'); const ov0 = await page.evaluate(() => JSON.stringify([state.marathonOverrides, state.weeks['2026-12-28']]));
+    const t = await T(page, '#p43Body');
+    check('P7-B1', '못 끝낸 업무·가족 시간·남은 장보기를 제안 (끝낸 일과 다음 주에 이미 있는 일은 뺌) · 누르기 전에는 다음 주 그대로', /못 끝낸 업무 1개 넘기기 점검표/.test(t.replace(/\s+/g, ' ')) && /남은 장보기 1개 넘기기 에너지젤/.test(t.replace(/\s+/g, ' ')) && ov0 === await page.evaluate(() => JSON.stringify([state.marathonOverrides, state.weeks['2026-12-28']])), t.slice(-600));
+    await page.uncheck('#p43Body label:has-text("남은 장보기") input'); await page.selectOption('#p43FocusSel', 'reading'); await wait(page, 60); await page.selectOption('[aria-label="목표 일수"]', '4');
+    const still = await page.isChecked('#p43Body label:has-text("남은 장보기") input'); await page.click('#p43BtnDone'); await wait(page, 150);
+    const n = await page.evaluate(() => ({ top: state.weeks['2026-12-28'].top3Work.map(x => x.title), fam: state.weeks['2026-12-28'].familyBlocks.map(x => [x.slot, x.title, x.done]), shop: state.weeks['2026-12-28'].shopping.length, src: state.weeks['2026-12-21'].top3Work[2], r: state.weekReviews['2026-12-21'] }));
+    check('P7-B2', '컨펌하면 고른 것만 다음 주에 들어감 (끈 장보기는 제외, 지난주 기록은 그대로) · 집중 습관 독서 4일', !still && n.top.join() === '교육 자료,이미 적은 일,점검표' && JSON.stringify(n.fam) === '[["수 19:00","저녁 식사",false]]' && n.shop === 0 && n.src.done === false && n.src.title === '점검표' && n.r.focus.habit === 'reading' && n.r.focus.target === 4 && n.r.doneAt === '2026-12-27' && /업무 1개 · 가족 1개 · 집중 독서 4일/.test(await toast(page)), n);
+    await page.evaluate(() => switchTab('today')); const gone = await page.evaluate(() => !document.getElementById('p43Prompt')); await page.evaluate(() => saveChain);
+    await page.clock.setFixedTime(new Date('2026-12-30T21:00:00+09:00')); await page.reload(); await ready(page); await wait(page);
+    await page.evaluate(() => { ['2026-12-28', '2026-12-30'].forEach(d => { ensureDayRecord(d).pagesReadToday = 25; }); saveState(); renderAll(); });
+    const line = await page.evaluate(() => document.getElementById('p43FocusLine')?.innerText || '');
+    check('P7-B3', '리뷰를 마치면 안내가 사라지고, 다음 주 오늘 탭에 집중 습관 진행(독서 2/4일)이 보임', gone && /독서/.test(line) && /2\/4일/.test(line) && !(await page.evaluate(() => document.getElementById('p43Prompt'))), line);
+    await page.evaluate(() => { state.weeks['2026-12-28'].familyBlocks[0].done = true; saveState(); }); await goReview(page, '2026-12-21'); await page.click('#p43Body >> text=되돌리기'); await wait(page, 120);
+    const u = await page.evaluate(() => ({ top: state.weeks['2026-12-28'].top3Work.map(x => x.title), fam: state.weeks['2026-12-28'].familyBlocks.length, r: state.weekReviews['2026-12-21'] || null })), ut = await toast(page);
+    check('P7-B4', '되돌리기: 넘긴 업무만 빠지고, 이미 한 가족 시간과 원래 있던 일은 그대로', u.top.join() === '교육 자료,이미 적은 일,' && u.fam === 1 && u.r === null && /바꾼 1건은 그대로/.test(ut), { u, ut });
+  });
+
+  await scenario('P7-C', async open => {
+    const { page } = await open(SUN7);
+    const miss = []; for (let i = 15; i <= 27; i++) if (![19, 26].includes(i)) miss.push(`2026-12-${i}`);
+    await fillRuns(page, '2026-11-26', '2026-12-27', { skip: miss }); await fillHabits(page, '2026-12-21', H1); await goReview(page, '2026-12-21');
+    const v = await rv(page, '2026-12-21'), sum = v.props.reduce((s, x) => s + x[2], 0), avg = await page.evaluate(() => { let s = 0; for (let d = '2026-11-30'; d <= '2026-12-27'; d = addDaysYmd(d, 1)) s += state.days[d]?.run.logged ? state.days[d].run.km : 0; return s / 4; });
+    check('P7-C1', '2주를 많이 못 뛰었으면 다음 주 거리를 최근 4주 평균의 1.3배 안으로 줄이는 안 (훈련 종류는 그대로)', v.stance === 'EASE' && v.props.length === 5 && sum <= avg * 1.3 + 0.6 && sum >= avg * 1.3 - 2.6 && sum === v.after && v.props.find(p => p[0] === '01-02')[1] === '장거리주(LSD/특화)' && v.reasons.some(x => /1\.3배/.test(x)), { props: v.props, sum, avg, reasons: v.reasons });
+    await page.uncheck('#p43Body label:has-text("LSD") input'); await page.click('#p43BtnDone'); await wait(page, 150);
+    const a = await page.evaluate(() => ({ tue: ms3PlanFor('2026-12-29'), sat: ms3PlanFor('2027-01-02'), init: p41Debug().initialPlan('2026-12-29').km, n: Object.keys(state.marathonOverrides).length }));
+    check('P7-C2', '고른 4일만 계획에 반영하고 끈 토요일 LSD는 그대로 · 처음 계획은 보존', a.n === 4 && a.tue.isOverridden && a.tue.km === v.props[0][2] && a.sat.km === 24 && !a.sat.isOverridden && a.init === 11, a);
+    await page.evaluate(() => { state.marathonOverrides['2026-12-30'] = { cat: '이지/회복주', km: 5, reason: '직접' }; saveState(); renderAll(); }); await page.click('#p43Body >> text=되돌리기'); await wait(page, 120);
+    const b = await page.evaluate(() => ({ keys: Object.keys(state.marathonOverrides), wed: ms3PlanFor('2026-12-30').km, tue: ms3PlanFor('2026-12-29').km }));
+    check('P7-C3', '되돌리기: 그 뒤 직접 바꾼 날(수 5km)은 유지하고 나머지는 원래 계획으로', b.keys.join() === '2026-12-30' && b.wed === 5 && b.tue === 11, b);
+    const w = await rv(page, '2026-12-21'); check('P7-C4', '이미 조정한 날은 완화안에서 빼고 알림', w.props.length === 4 && !w.props.some(p => p[0] === '12-30') && /이미 조정한 1일/.test(w.note), w.note);
+    // 통증 경고: 고강도는 이지로
+    const { page: q } = await open(SUN7); await fillRuns(q, '2026-11-26', '2026-12-27'); await fillHabits(q, '2026-12-21', H1);
+    await q.evaluate(() => { ['2026-12-26', '2026-12-27'].forEach(d => { ensureDayRecord(d).condition = { rhr: 50, hrv: 60, painArea: '무릎', painScore: 4 }; }); saveState(); renderAll(); });
+    const s = await rv(q, '2026-12-21'); check('P7-C5', '통증 이틀째면 인터벌·역치는 이지로, LSD·이지는 거리만 20% 줄임', s.stance === 'EASE' && s.props.length === 5 && s.props[0][1] === '이지/회복주' && s.props[2][1] === '이지/회복주' && s.props[3][1] === '장거리주(LSD/특화)' && s.props[3][2] === 19 && s.reasons.some(x => /통증/.test(x)), { p: s.props, r: s.reasons });
+  });
+
+  await scenario('P7-D', async open => {
+    const { page, o } = await open(SUN7); await fillRuns(page, '2026-12-21', '2026-12-27'); await fillHabits(page, '2026-12-21', { ...H1, sober: 'ooo----' }); await goReview(page, '2026-12-21');
+    const net = o.requests.length, v = await rv(page, '2026-12-21');
+    check('P7-D1', '적지 않은 칸은 달성률에서 빼고 개수를 알림 (오늘 칸은 세지 않음)', v.h.sober === '3/3' && v.none === 3 && /적지 않은 칸 3개/.test(await T(page, '#p43Body')), v);
+    await page.type('#p43Body textarea >> nth=0', '<b>굵게</b> 아침 루틴'); await wait(page, 700);
+    const caret = await page.evaluate(() => document.activeElement.tagName); await page.evaluate(() => saveChain); const db = await stored(page);
+    await page.reload(); await ready(page); await goReview(page, '2026-12-21'); const back = await page.inputValue('#p43Body textarea >> nth=0');
+    check('P7-D2', '메모는 쓰는 대로 저장(커서 유지)되고 새로고침 뒤에도 남음 · 리뷰를 마치지 않은 상태로 유지', caret === 'TEXTAREA' && db.weekReviews['2026-12-21'].good === '<b>굵게</b> 아침 루틴' && back === '<b>굵게</b> 아침 루틴' && !db.weekReviews['2026-12-21'].doneAt, back);
+    await page.click('#p43BtnDone'); await wait(page, 100); await goReview(page, '2026-12-14'); await page.click('#p43Body summary:has-text("다른 주 리뷰")'); await wait(page, 100);
+    const h = await page.evaluate(() => ({ txt: document.getElementById('p43Body').innerText, b: document.querySelectorAll('#p43Body button b').length, plan: !!document.getElementById('p43BtnDone') }));
+    check('P7-D3', '지난 리뷰 목록에 결과와 메모(글자 그대로) · 오래된 주는 메모만 쓰고 다음 주는 바꾸지 않음', /12\/21~12\/27 · 습관 \d+% · 50km/.test(h.txt) && h.txt.includes('<b>굵게</b>') && h.b === 0 && !h.plan, h.txt.slice(-300));
+    await page.click('#p43Body details button'); await wait(page, 100); const at = await page.evaluate(() => getMondayYmd(selectedDate)); await page.evaluate(() => shiftDate(7)); await wait(page, 80);
+    check('P7-D4', '목록에서 그 주로 이동 · 다가올 주는 "아직 시작하지 않은 주" · 밖으로 보내는 요청 없음', at === '2026-12-21' && /아직 시작하지 않은 주/.test(await T(page, '#p43Body')) && !o.requests.slice(net).some(u => !u.startsWith(BASE) && !/jsdelivr/.test(u) && /^http/.test(u)), at);
+    await page.evaluate(() => { state.weekReviews = { '2026-12-21': { good: 5, focus: { habit: 'x', target: 99 }, doneAt: 'zz', applied: { runs: [{ d: 'bad' }, null], top: 'x' } }, 'evil': {}, '2026-12-22': { good: '월요일 아님' }, '2026-12-14': 'str', '2026-12-07': { focus: { habit: 'wake', target: 99 }, bad: '유지' } }; saveState(); }); await page.evaluate(() => saveChain); await page.reload(); await ready(page); await goReview(page, '2026-12-21');
+    const c = await page.evaluate(() => state.weekReviews);
+    check('P7-D5', '망가진 리뷰 데이터가 든 백업도 정리해서 읽음', Object.keys(c).sort().join() === '2026-12-07,2026-12-21' && c['2026-12-21'].focus === null && c['2026-12-21'].doneAt === '' && c['2026-12-21'].applied.runs.length === 0 && c['2026-12-07'].focus.target === 7 && c['2026-12-07'].bad === '유지', c);
+  });
+
+  await scenario('P7-E', async open => {
+    const at = async now => { const { page } = await open({ now }); await fillHabits(page, '2026-12-21', H1); await page.evaluate(() => { switchTab('today'); }); const p = await page.evaluate(() => document.getElementById('p43Prompt')?.innerText || ''); await goReview(page, '2026-12-21'); return { page, p, t: await T(page, '#p43Body') }; };
+    const [thu, sat, mon, nthu] = await Promise.all(['2026-12-24T09:00:00+09:00', '2026-12-26T09:00:00+09:00', '2026-12-28T07:00:00+09:00', '2026-12-31T07:00:00+09:00'].map(at));
+    check('P7-E1', '안내는 일요일과 월~수에만 · 다음 주 정하기는 토요일부터 다음 주 금요일까지', !thu.p && /토요일\(12\/26\)부터/.test(thu.t) && !sat.p && /③ 다음 주 정하기/.test(sat.t) && /지난주 돌아보고/.test(mon.p) && /③ 다음 주 정하기/.test(mon.t) && !nthu.p && /③ 다음 주 정하기/.test(nthu.t), [thu.p, sat.p, mon.p, nthu.p]);
+    const g = await open({ now: '2027-02-14T20:00:00+09:00' }); await fillRuns(g.page, '2026-11-26', '2027-02-14'); await g.page.evaluate(() => { ['2027-02-13', '2027-02-14'].forEach(d => { ensureDayRecord(d).condition = { rhr: 50, hrv: 60, painArea: '', painScore: 5 }; }); saveState(); renderAll(); });
+    const w = await rv(g.page, '2027-02-08'); await goReview(g.page, '2027-02-08');
+    check('P7-E2', '다음 주에 Gate가 있으면 알려 주고, Gate 날은 완화안에서 제외 · 해를 넘겨도 정상', !w.props.some(p => p[0] === '02-21') && w.props.length > 0 && /🏁 2\/21 Gate 1/.test(await T(g.page, '#p43Body')), w.props);
+    const top = await g.page.evaluate(() => { const x = ensureWeekPlan('2027-02-08'); x.top3Work[0].title = '가'; x.top3Work[1].title = '나'; x.top3Work[2].title = ''; renderAll(); toggleWorkTop3(0); return document.getElementById('v6Sum-weekplan').textContent; });
+    check('P7-E3', '접힌 주간 계획 줄의 Top 3 완료 수가 누르는 즉시 맞음 (전에는 항상 0/3)', /Top3 1\/2/.test(top), top);
+    const d = await open(SUN7); await d.page.evaluate(() => enterDemoMode()); await wait(d.page, 300); await goReview(d.page, '2026-12-21'); const before = await d.page.evaluate(() => JSON.stringify(state.weekReviews || {})); await d.page.evaluate(() => { p43Note('2026-12-21', 'good', 'x'); p43Confirm(); }); 
+    check('P7-E4', '데모 보기 중에는 리뷰를 저장하지 않음', before === await d.page.evaluate(() => JSON.stringify(state.weekReviews || {})) && /데모 보기 중/.test(await toast(d.page)));
+  });
+
+  await scenario('P7-F', async open => {
+    const { page } = await open({ ...SUN7, device: { ...devices['iPhone SE'], viewport: { width: 320, height: 640 } } }); await page.setViewportSize({ width: 320, height: 640 });
+    const miss = Array.from({ length: 13 }, (_, i) => `2026-12-${15 + i}`); await fillRuns(page, '2026-11-26', '2026-12-27', { skip: miss }); await fillHabits(page, '2026-12-21', H1);
+    await page.evaluate(() => { const w = ensureWeekPlan('2026-12-21'); w.top3Work[0].title = '아주 길고 띄어쓰기없는업무제목이들어가도화면밖으로넘치지않아야합니다확인용'; w.familyBlocks = [{ id: 'f', slot: '토 09:30', title: '가족과 함께 멀리 나들이 다녀오기 그리고 저녁 식사', done: false }]; state.days['2026-12-23'].eveningReflection = '긴 저녁 기록 '.repeat(20); state.weekReviews = { '2026-12-14': { good: '좋음', bad: '나쁨', doneAt: '2026-12-20', focus: { habit: 'meditation', target: 5 } } }; saveState(); renderAll(); });
+    await goReview(page, '2026-12-21'); await page.evaluate(() => { p43Ui('hist', true); document.querySelectorAll('#p43Body details').forEach(d => { d.open = true; }); }); await wait(page, 80);
+    const u = await page.evaluate(() => { const b = document.getElementById('p43Body'), all = [...b.querySelectorAll('*')].filter(e => e.getClientRects().length); return { page: document.documentElement.scrollWidth, out: all.filter(e => e.getBoundingClientRect().right > 320.5).length, small: all.filter(e => [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()) && parseFloat(getComputedStyle(e).fontSize) < 11).length, noname: [...b.querySelectorAll('input,select,textarea,button')].filter(e => !e.getAttribute('aria-label') && !e.innerText?.trim() && !e.closest('label')?.innerText.trim()).length, fr: b.innerText.match(/🎯 집중 습관.*/)?.[0] }; });
+    check('P7-F1', '320px 화면: 넘침 없음 · 11px 미만 글자 없음 · 모든 칸에 이름 · 지난 리뷰의 집중 습관 결과(명상 4/5) 표시', u.page <= 320 && !u.out && !u.small && !u.noname && /명상: 목표 5일 · 4일 했어요 \(1일 모자람\)/.test(u.fr), u);
+  });
+  /* P7-END */
+
+  // ===== P8. Phase 4.4: 구간 처방 · 매일 바뀌는 심박 존 · 러닝화 · 입력과 화면 정리 =====
+  const TUE = { now: '2026-12-22T18:10:00+09:00' };
+  const goWork = async (page, d) => { await page.evaluate(d => { onPickDate(d); switchTab('workout'); }, d); await wait(page, 100); };
+  const seg = page => page.evaluate(() => (document.querySelector('[id^="p44Seg-"]')?.innerText || '').replace(/\s+/g, ' '));
+  const setRhr = (page, m) => page.evaluate(m => { for (const [d, v] of Object.entries(m)) { const r = ensureDayRecord(d); r.condition = { ...(r.condition || {}), rhr: v }; } saveState(); renderAll(); }, m);
+  const zrows = page => page.$$eval('.p44-zones tbody tr', rs => rs.map(r => [r.children[0].innerText.trim(), r.children[2].innerText.trim(), r.classList.contains('is-on')]));
+  const shoe = (page, re) => page.evaluate(s => state.shoes.find(x => new RegExp(s).test(x.name)) || null, re);
+  const view8 = async (page, k) => { await page.click(`#p44Nav button:nth-child(${{ now: 1, stats: 2, gear: 3 }[k]})`); await wait(page, 80); };
+
+  await scenario('P8-A', async open => {
+    const { page } = await open(TUE);
+    const all = await page.evaluate(() => {
+      const out = { days: 0, sum: [], hole: [], text: [], order: [] };
+      for (let d = '2026-11-26'; d <= '2027-09-30'; d = addDaysYmd(d, 1)) {
+        const p = ms3PlanFor(d); if (!p || !(p.km > 0)) continue; out.days++; const g = p44Debug.segments(d); if (!g) { out.hole.push(d + ' 없음'); continue; }
+        if (Math.abs(g.steps.reduce((s, x) => s + x.km, 0) - p.km) > 0.051) out.sum.push(d);
+        g.steps.forEach((s, i) => { if (Math.abs(s.from - (i ? g.steps[i - 1].to : 0)) > 0.051) out.order.push(d); if (s.k === 'main' && !s.p && !/언덕|오르막/.test(s.t + s.how)) out.hole.push(`${d} 속도 없음`); if (s.n > 1 && !(s.rest && s.rest.sec > 0 && s.rest.how)) out.hole.push(`${d} 쉬기 없음`); if (s.d && !(s.repSec[0] > 0)) out.hole.push(`${d} 한 번 시간 없음`); });
+        const h = p44SegHtml(d) + p44Line(d); if (/NaN|undefined|null|Infinity/.test(h)) out.text.push(d);
+      }
+      return out;
+    });
+    check('P8-A1', '45주 모든 러닝 날(214일): 구간 합계 = 처방 거리 · 이어지는 km · 본훈련마다 속도, 반복마다 쉬는 방법과 시간', all.days === 214 && !all.sum.length && !all.hole.length && !all.text.length && !all.order.length, all);
+    await goWork(page, '2026-12-22'); const t = await seg(page);
+    // 손계산: 600m를 3:55~4:05/km로 → 235×0.6=141초(2:21), 245×0.6=147초(2:27)
+    check('P8-A2', '트랙 날: 거리·반복·속도·한 번 시간·쉬는 거리와 방법·쿨다운·멈추는 기준이 모두 보임', /1\. 웜업 2\.5km 0→2\.5km 5:30~5:50\/km/.test(t) && /본훈련 600m × 5번 2\.5→7\.1km 3:55~4:05\/km · 한 번 2:21~2:27/.test(t) && /사이마다 400m 천천히 조깅 \(약 2분 30초\)/.test(t) && /3\. 쿨다운 1\.9km 7\.1→9km/.test(t) && /두 번 연속/.test(t), t.slice(0, 500));
+    await page.click('[id^="p44Seg-"] summary:has-text("한 번씩")'); const rows = await page.$$eval('[id^="p44Seg-"] details table tbody tr', rs => rs.map(r => r.innerText.replace(/\s+/g, ' ').trim()));
+    check('P8-A3', '한 번씩 따라가는 표: 5줄, 시작→끝 거리와 목표 시간, 마지막 뒤에는 쉬기 없음', rows.length === 5 && rows[0] === '1 2.5→3.1km 2:21~2:27 400m 2분 30초' && rows[1].startsWith('2 3.5→4.1km') && /-$/.test(rows[4]), rows);
+    const other = {}; for (const [k, d] of [['fart', '2026-12-15'], ['mp', '2026-12-24'], ['lsd', '2027-02-06']]) { await goWork(page, d); other[k] = await seg(page); }
+    check('P8-A4', '변속주 2분 빠르게/2분 조깅 ×7 · MP 구간 페이스 · 24km 넘는 LSD는 젤 먹는 지점', /2분 × 7번 .*4:05\/km .*2분 천천히 조깅/.test(other.fart) && /마라톤 페이스 6km 2→8km 4:38~4:45\/km/.test(other.mp) && (/에너지젤/.test(other.lsd) || await page.evaluate(() => ms3PlanFor('2027-02-06').km < 24)), other);
+    const gel = await page.evaluate(() => { for (let d = '2026-12-01'; d < '2027-03-21'; d = addDaysYmd(d, 1)) { const p = ms3PlanFor(d); if (/LSD/.test(p?.cat) && p.km >= 26) return [d, p.km, p44SegHtml(d).includes('에너지젤: 출발 30분 전 · 7 · 14')]; } return null; });
+    check('P8-A5', '26km 이상 LSD: 7km마다 젤 안내', gel && gel[2], gel);
+  });
+
+  await scenario('P8-B', async open => {
+    const { page } = await open({ ...TUE, ...KEY }); await goWork(page, '2026-12-22');
+    await page.click('button:has-text("처방 수정")'); await page.fill('#ms3EditKm', '9.6'); await page.fill('#ms3EditProg', '웜업 2km → 1000m × 4 (3:58/km), 회복조깅 400m → 쿨다운 2.4km'); await page.click('button[onclick="window.ms3SaveSinglePlan()"]'); await wait(page, 100);
+    const t = await seg(page), line = await page.evaluate(() => { switchTab('today'); return document.getElementById('tab-today').innerText.replace(/\s+/g, ' '); });
+    check('P8-B1', '처방을 직접 적으면 그대로 구간표가 됨 (1000m × 4, 3:58, 400m 조깅) · 오늘 탭 카드에도 같은 구간', /1000m × 4번/.test(t) && /3:58\/km · 한 번 3:58/.test(t) && /400m .*조깅/.test(t) && /1000m×4 \(3:58\/km/.test(line), { t: t.slice(0, 260), line: line.match(/.{40}1000m.{60}/)?.[0] });
+    const tip = await page.evaluate(() => { switchTab('timetable'); return document.getElementById('tab-timetable').innerText.replace(/\s+/g, ' '); });
+    let sent = ''; await page.route('https://generativelanguage.googleapis.com/**', r => { sent = r.request().postData(); return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ candidates: [{ finishReason: 'STOP', content: { parts: [{ text: JSON.stringify({ score: 70, summary: 's', praise: 'p', improvement: 'i', stance: 'MAINTAIN', adjustments: [] }) }] } }] }) }); });
+    await page.evaluate(() => { switchTab('workout'); ms3RequestGeminiCoaching(); }); await wait(page, 500);
+    check('P8-B2', '시간표 운동 칸과 AI 코칭에도 구체적인 구간이 전달되고, AI 답도 같은 형식으로 요구', /1000m×4 \(3:58/.test(tip) && /1000m×4 \(3:58/.test(sent) && /구간 거리·반복 수·페이스·회복 거리를 모두/.test(sent), { tip: tip.match(/.{30}1000m.{40}/)?.[0], sent: [sent.match(/.{60}1000m.{90}/)?.[0], sent.match(/newProgram은.{120}/)?.[0]] });
+    await page.evaluate(() => { ms3RevertSinglePlan('2026-12-22'); switchTab('workout'); }); await wait(page, 100);
+    await page.click('button:has-text("처방값을 기록칸에")'); await wait(page, 80);
+    const f = await page.evaluate(() => ['runKmInput', 'runTimeInput', 'ms3MsReps', 'ms3MsDist', 'ms3MsPace', 'ms3MsRecovery'].map(i => document.getElementById(i).value)), g = await page.evaluate(() => Math.round(p44Debug.segments('2026-12-22').secs / 60)), ph = await page.getAttribute('#ms3MsPace', 'placeholder');
+    check('P8-B3', '처방값 채우기: 9km · 웜업과 회복까지 더한 예상 시간 · 5회 600m · 조깅. 구간 페이스는 실제로 뛴 값을 적도록 비워 두고 목표 4:00은 흐린 글씨로', f[0] === '9' && Math.abs(Number(f[1].split(':')[0]) - g) <= 1 && f[2] === '5' && f[3] === '600' && f[4] === '' && f[5] === '조깅' && ph === '4:00', { f, g, ph });
+    await page.evaluate(() => { onPickDate('2026-12-22'); const o = state.marathonOverrides; o['2026-12-22'] = { cat: '트랙 인터벌', km: 6, pace: '3:55~4:05/km | Z4~Z5', prog: MARATHON_PROG_TEST(), reason: 't' }; function MARATHON_PROG_TEST() { return ms3PlanFor('2026-12-22').prog; } saveState(); renderAll(); }); await wait(page, 100);
+    const e = await page.evaluate(() => { const s = p44Debug.segments('2026-12-22'); return { km: Math.round(s.steps.reduce((a, x) => a + x.km, 0) * 10) / 10, n: s.main[0].n }; });
+    check('P8-B4', '거리를 9→6km로 줄이면 반복 수도 함께 줄어듦', e.km === 6 && e.n < 5 && e.n >= 1, e);
+    const soft = await page.evaluate(() => {
+      const q = (cat, km, pace, prog) => { state.marathonOverrides['2026-12-22'] = { cat, km, pace, prog, reason: '완화' }; const s = p44Debug.segments('2026-12-22'); return s ? { sum: Math.round(s.steps.reduce((a, x) => a + x.km, 0) * 10) / 10, main: s.main.map(x => [x.d, x.n, x.p]), line: p44Line('2026-12-22'), note: p44SegHtml('2026-12-22').match(/글에는[^<]*/)?.[0] || '' } : null; };
+      const r = { ease: q('이지/회복주', 6, '대화 가능한 페이스 | Z2', '이지 페이스로 6km, 불편하면 걷기로 전환'), cut: q('트랙 인터벌', 7, '3:55~4:05/km | Z4~Z5', '원래 9km에서 줄인 거리예요. 본훈련이 있으면 세트도 그만큼 줄이세요.'), over: q('트랙 인터벌', 9, '3:58/km', '웜업 2km → 1000m × 8 (3:58/km), 회복조깅 400m → 쿨다운 2km'), rest: q('휴식/회복', 0, '완전 휴식', '쉬기') }; delete state.marathonOverrides['2026-12-22']; return r;
+    });
+    check('P8-B5', '완화한 날: 이지로 바꾸면 이지 구간만, 줄인 트랙 날은 줄어든 반복 · 휴식일은 구간표 없음 · 적은 반복이 거리에 안 맞으면 줄였다고 알림', soft.ease.sum === 6 && !soft.ease.line.includes('×') && !/3:5\d/.test(soft.ease.line) && soft.cut.sum === 7 && soft.cut.main[0][1] >= 2 && soft.rest === null && soft.over.main[0][1] === 4 && /글에는 8번이지만 처방 거리 9km에 맞춰 4번.*14\.6km로/.test(soft.over.note) && !soft.cut.note, soft);
+  });
+
+  await scenario('P8-C', async open => {
+    const { page } = await open(TUE); await setRhr(page, { '2026-12-15': 48, '2026-12-16': 50, '2026-12-17': 49, '2026-12-18': 49, '2026-12-19': 48, '2026-12-20': 50, '2026-12-21': 49 }); await goWork(page, '2026-12-22');
+    const ask = await page.evaluate(() => ({ table: !!document.querySelector('.p44-zones'), t: document.getElementById('p44ZoneCard').innerText }));
+    await page.fill('#p44Age', '40'); const mx = await page.inputValue('#p44Max'); await page.click('#p44ZoneCard button:has-text("저장")'); await wait(page, 100);
+    check('P8-C1', '최대심박을 모르면 표를 지어내지 않고 한 번 묻기 · 나이 40 → 208−28=180', !ask.table && /최대심박을 한 번만/.test(ask.t) && mx === '180' && (await zrows(page)).length === 5, { mx, ask: ask.t.slice(0, 80) });
+    const est = await T(page, '#p44ZoneCard'), z0 = await zrows(page);
+    // 최근 7번 평균 49, 여유 131: 50%=114.5→115, 60%=127.6→128, 70%=140.7→141, 80%=153.8→154, 90%=166.9→167
+    check('P8-C2', '오늘 아침 심박이 없으면 최근 평균(49)으로 계산하고 그렇게 적음', /안정시 49 \(최근 7번 평균\)/.test(est) && z0.map(r => r[1]).join() === '115~127,128~140,141~153,154~166,167~180', z0);
+    await page.fill('#p44Rhr', '56'); await page.press('#p44Rhr', 'Tab'); await wait(page, 120); const z1 = await zrows(page), w1 = await T(page, '#p44ZoneCard');
+    // 56, 여유 124: 118, 130.4→130, 142.8→143, 155.2→155, 167.6→168
+    check('P8-C3', '오늘 아침 심박 56을 적으면 바로 새 존 · 평소보다 7 높다는 안내 · 오늘 훈련에 쓰는 존 표시', z1.map(r => r[1]).join() === '118~129,130~142,143~154,155~167,168~180' && /평소\(49\)보다 7 높아요/.test(w1) && z1.filter(r => r[2]).map(r => r[0]).join() === 'Z4,Z5', { z1, w1: w1.slice(-300) });
+    const hr = await seg(page); check('P8-C4', '처방 구간표의 심박도 오늘 존 숫자로 표시 (Z4~Z5 155~180)', /Z4~Z5 155~180/.test(hr), hr.slice(0, 400));
+    await goWork(page, '2026-12-19'); const zp = await zrows(page), title = await T(page, '#p44ZoneCard h3'); await goWork(page, '2026-12-22');
+    const last = []; for (const k of ['now', 'stats', 'gear']) { await view8(page, k); last.push(await page.evaluate(() => { const t = document.getElementById('tab-workout'); return t.lastElementChild.id + (t.lastElementChild.offsetParent ? '' : ' 숨김'); })); }
+    check('P8-C5', '날짜마다 그날 존 (12/19: 안정시 48) · 세 화면 모두 탭 맨 아래', zp[0][1].startsWith('114~') && /12\/19/.test(title) && last.every(x => x === 'p44ZoneCard'), { zp: zp[0], title, last });
+    await page.click('#p44ZoneCard button:has-text("설정")'); await page.fill('#p44P1', '45'); await page.click('#p44ZoneCard button:has-text("저장")'); const bad = await waitToast(page);
+    await page.fill('#p44P1', '60'); await page.selectOption('#p44Method', 'max'); await clearToast(page); await page.click('#p44ZoneCard button:has-text("저장")'); await wait(page, 100); await page.evaluate(() => saveChain); await page.reload(); await ready(page); await goWork(page, '2026-12-22');
+    const zm = await zrows(page); check('P8-C6', '순서가 뒤바뀐 비율은 저장 안 함 · 최대심박 비율 방식으로 바꾸면 90~180 · 새로고침해도 유지', /점점 커지게/.test(bad) && zm.map(r => r[1]).join() === '90~107,108~125,126~143,144~161,162~180', { bad, zm });
+    const w = await page.evaluate(() => { state.settings.hrZones = null; const r = ensureDayRecord('2026-12-20'); r.run.watch = { src: 'FIT', parts: [], maxHr: 184 }; renderAll(); const z = p44Debug.zonesFor('2026-12-22'); return [z.max.v, z.max.src, z.method]; });
+    check('P8-C7', '직접 적지 않았으면 가져온 워치 기록의 최고 심박을 사용', w[0] === 184 && /워치/.test(w[1]) && w[2] === 'hrr', w);
+  });
+
+  await scenario('P8-D', async open => {
+    const o = { ...TUE, dialogMode: 'accept' }, { page } = await open(o); await goWork(page, '2026-12-22'); await view8(page, 'gear');
+    await page.click('#p44ShoeCard button:has-text("러닝화 추가")'); await page.selectOption('#p44Brand', 'Nike'); const models = await page.$$eval('#p44Model option', x => x.map(y => y.textContent)), brands = await page.$$eval('#p44Brand option', x => x.length);
+    await page.click('#shoeModal button:has-text("추가")'); const need = await waitToast(page); await page.selectOption('#p44Model', '알파플라이 3'); const life = await page.inputValue('#modalShoeMax'); await page.fill('#modalShoeKm', '35.5'); await page.fill('#modalShoeTag', '대회용'); await page.click('#shoeModal button:has-text("추가"):not(:has-text("러닝화"))'); await wait(page, 100);
+    const a = await shoe(page, '알파플라이');
+    check('P8-D1', '브랜드 → 모델을 목록에서 골라 등록 (10개 넘는 브랜드, 직접 입력 포함) · 레이싱화 교체 기준 400km 자동 · 구분 이름', brands >= 11 && models.includes('페가수스 42') && models.includes('목록에 없음 · 직접 입력') && /모델을 골라/.test(need) && life === '400' && a.name === 'Nike 알파플라이 3 (대회용)' && a.mileageKm === 35.5 && a.maxKm === 400, { a, need, brands });
+    await page.click('#p44ShoeCard button:has-text("러닝화 추가")'); await page.selectOption('#p44Brand', '*'); await page.fill('#modalShoeName', '프로스펙스 <b>마라톤</b>'); await page.fill('#modalShoeKm', '12a'); await clearToast(page); await page.click('#shoeModal .grid button:has-text("추가")'); const no = await waitToast(page); await page.fill('#modalShoeKm', '1,120.5'); await page.click('#shoeModal .grid button:has-text("추가")'); await wait(page, 100);
+    const b = await shoe(page, '프로스펙스'); check('P8-D2', '목록에 없는 신발은 이름을 직접 적어 등록 · 숫자가 아닌 거리는 막음 · 태그 글자는 그대로 글자로', /숫자/.test(no) && b.mileageKm === 1120.5 && (await T(page, '#shoesListContainer')).includes('프로스펙스 <b>마라톤</b>'), { b, no });
+    const nova = await shoe(page, '노바블라스트'), card = `[data-shoe="${nova.id}"]`;
+    await page.click(`${card} button:has-text("고치기")`); await page.fill('#p44EKm', '5'); await page.fill('#p44EMax', '700'); await page.click(`${card} button:has-text("저장")`); await wait(page, 80);
+    await view8(page, 'now'); await page.fill('#runKmInput', '9'); await page.fill('#runTimeInput', '48:00'); await page.selectOption('#runShoeSelect', nova.id); await page.click('button[onclick="saveWorkoutSession()"]'); await wait(page, 100); const m1 = (await shoe(page, '노바')).mileageKm;
+    await page.evaluate(id => { state.shoes.find(s => s.id === id).mileageKm = 3; renderAll(); }, nova.id); await page.click('button[onclick="saveWorkoutSession()"]'); await wait(page, 80); const m2 = (await shoe(page, '노바')).mileageKm;
+    await page.fill('#runKmInput', '10'); await page.click('button[onclick="saveWorkoutSession()"]'); await wait(page, 80); const m3 = (await shoe(page, '노바')).mileageKm;
+    check('P8-D3', '누적 거리를 손으로 5km로 고침 → 9km 뛰면 14 · 3으로 낮춘 뒤 같은 기록을 다시 저장해도 3 그대로 · 10km로 고치면 +1', m1 === 14 && m2 === 3 && m3 === 4 && (await shoe(page, '노바')).maxKm === 700, [m1, m2, m3]);
+    await view8(page, 'gear'); await page.click(`${card} button:has-text("고치기")`); await page.click(`${card} button:has-text("목록에서 빼기")`); await wait(page, 100);
+    const r1 = await page.evaluate(id => ({ list: !!document.querySelector(`[data-shoe="${id}"]`), old: document.getElementById('shoesListContainer').innerText, day: [...document.querySelectorAll('#runShoeSelect option')].find(o => o.value === id)?.textContent, run: state.days['2026-12-22'].run.shoeId }), nova.id); await goWork(page, '2026-12-23'); const next = await page.evaluate(id => [...document.querySelectorAll('#runShoeSelect option')].some(o => o.value === id), nova.id);
+    check('P8-D4', '빼면 목록과 새 기록 선택칸에서 사라지고, 이미 신은 날의 기록에는 그대로 남음', !r1.list && /뺀 러닝화 1켤레/.test(r1.old) && /· 뺌/.test(r1.day) && r1.run === nova.id && !next, { r1, next });
+    await page.click('#shoesListContainer summary'); await page.click('#shoesListContainer button:has-text("다시 넣기")'); await wait(page, 80); const back = await page.evaluate(id => !!document.querySelector(`[data-shoe="${id}"]`), nova.id);
+    for (let i = 0; i < 5; i++) { const id = await page.evaluate(() => state.shoes.find(s => !s.retired)?.id); if (!id) break; await page.evaluate(id => p44ShoeRetire(id, true), id); }
+    for (let i = 0; i < 5; i++) { if (!await page.locator('#shoesListContainer button:has-text("지우기")').count()) break; await page.locator('#shoesListContainer button:has-text("지우기")').first().click(); await wait(page, 50); }
+    await page.evaluate(() => saveChain); await page.reload(); await ready(page); await goWork(page, '2026-12-22'); const e = await page.evaluate(() => ({ n: state.shoes.length, run: state.days['2026-12-22'].run.km, sel: document.getElementById('runShoeSelect').selectedOptions[0].textContent }));
+    check('P8-D5', '다시 넣기 · 모두 지우고 새로고침해도 기본 신발이 되살아나지 않음 · 러닝 기록은 남음', back && o.dialogs.length >= 3 && e.n === 0 && e.run === 10 && /지운 러닝화/.test(e.sel), { e, dialogs: o.dialogs.length });
+  });
+
+  await scenario('P8-E', async open => {
+    const { page } = await open(TUE); await fillRuns(page, '2026-12-01', '2026-12-13'); await page.evaluate(() => { const s = state.shoes; Object.keys(state.days).forEach(d => { const r = state.days[d].run; if (r?.logged) r.shoeId = r.type === 'Interval' ? s[1].id : s[2].id; }); saveState(); }); await setRhr(page, { '2026-12-22': 50 }); await page.evaluate(() => { state.settings.hrZones = { max: 190 }; saveState(); }); await goWork(page, '2026-12-22');
+    const parse = await page.evaluate(() => ['52:30', '1:32:10', '52：30', "52'30\"", '52.30', '52분30초', '52분 30초', '1시간 32분 10초', '52', '5230', '13210', '', '52:70', 'abc', '1시간'].map(x => p44Debug.readTime(x)));
+    check('P8-E1', "시간 읽기: 52:30 · 1:32:10 · 전각 ： · 52'30\" · 52분30초 · 숫자만 · 잘못된 값은 거절", JSON.stringify(parse) === JSON.stringify([3150, 5530, 3150, 3150, 3150, 3150, 3150, 5530, 3120, 3150, 5530, 0, null, null, 3600]), parse);
+    const kb = await page.evaluate(() => { ms3OpenRoadmapModal?.(); return ['runTimeInput', 'ms3MsPace', 'runMemoInput', 'ms3GateInp0', 'ms3EditPace'].map(i => { const e = document.getElementById(i); return e ? `${e.type}/${e.inputMode || 'text'}` : '없음'; }); });
+    check('P8-E2', "시간·구간 페이스·메모·Gate 기록칸은 ':'를 칠 수 있는 일반 자판", kb.every(x => x === 'text/text'), kb); await page.evaluate(() => document.querySelectorAll('.is-open').forEach(e => { if (/modal/i.test(e.id)) e.classList.remove('is-open'); }));
+    await page.click('#runTimeInput'); await page.keyboard.type('52:'); const mid = await T(page, '#paceBenchmarkText'); await page.keyboard.type('30'); await page.fill('#runKmInput', '9'); await page.click('#runAvgHr'); const pace = await T(page, '#autoPaceDisplay'), v = await page.inputValue('#runTimeInput'), bench = await T(page, '#paceBenchmarkText');
+    check('P8-E3', "키보드로 '52:30'을 치면 페이스 5:50 바로 계산 · 치는 도중에는 오류를 띄우지 않음", !/적어 주세요/.test(mid) && v === '52:30' && /5[':]50/.test(pace) && /거리 100%/.test(bench), { mid, v, pace, bench });
+    await page.fill('#runTimeInput', '52:70'); await clearToast(page); await page.click('button[onclick="saveWorkoutSession()"]'); const bad = await waitToast(page), un = await page.evaluate(() => !state.days['2026-12-22'].run.logged);
+    check('P8-E4', '못 읽는 시간이면 저장하지 않고 알려 줌', /52:30이나/.test(bad) && un, bad);
+    await page.fill('#runTimeInput', '46:10'); await page.fill('#ms3MsReps', '5'); await page.fill('#ms3MsDist', '600'); await page.fill('#ms3MsPace', '358'); await page.fill('#runAvgHr', '162'); await page.click('#p44Rpe button:nth-child(8)'); await page.fill('#runMemoInput', "600m×5 3:58/km · '좋음' #1 (회복 2:30)"); const sel = await page.evaluate(() => document.getElementById('runShoeSelect').value === state.shoes[1].id);
+    await page.click('button[onclick="saveWorkoutSession()"]'); await wait(page, 120); const r = await page.evaluate(() => state.days['2026-12-22'].run);
+    check('P8-E5', "구간 페이스 '358' → 3:58 · 강도 8 버튼 · 메모의 : # ' × 그대로 저장 · 러닝화는 트랙 날에 신던 것으로 미리 선택", r.durationSec === 2770 && r.mainSet.paceSec === 238 && r.rpe === 8 && r.memo === "600m×5 3:58/km · '좋음' #1 (회복 2:30)" && sel, { r, sel });
+    await goWork(page, '2026-12-23'); await page.fill('#runKmInput', '7'); await page.fill('#runTimeInput', '39'); await page.fill('#runAvgHr', '140'); await wait(page, 60); const note = await T(page, '#p44HrNote'), z = await page.evaluate(() => tempHrZone);
+    await page.click('#p44More > summary'); await page.fill('#runCadence', '181'); await page.click('button[onclick="saveWorkoutSession()"]'); await wait(page, 100); await goWork(page, '2026-12-22'); await goWork(page, '2026-12-23');
+    const keep = await page.evaluate(() => ['runKmInput', 'runTimeInput', 'runAvgHr', 'runCadence'].map(i => document.getElementById(i).value).concat(document.getElementById('p44MoreSum').textContent, state.days['2026-12-23'].run.hrZone));
+    // 안정시 50(최근 평균), 최대 190: Z2 = 134~147
+    check('P8-E6', '이지런: 평균 심박 140 → 그날 존 Z2 자동 · 다른 날 갔다 와도 적은 값 그대로 · 접힌 칸은 요약으로', /Z2/.test(note) && /Z2/.test(z) && keep.join() === '7,39:00,140,181,케이던스 181,Z2 유산소', { note, z, keep });
+  });
+
+  await scenario('P8-F', async open => {
+    const { page } = await open({ ...TUE, panelsDefault: true }); await fillRuns(page, '2026-11-26', '2026-12-21', { skip: ['2026-12-10', '2026-12-17'] }); await goWork(page, '2026-12-22');
+    const vis = () => page.evaluate(() => ['ms3DailyPrescriptionCard', 'v6Acc-log', 'p44Tiles', 'p44RecentCard', 'p44ShoeCard', 'p44ZoneCard'].map(i => (document.getElementById(i).offsetParent ? 1 : 0)).join('')), v = [await vis()], h = [await page.evaluate(() => document.getElementById('tab-workout').offsetHeight)];
+    for (const k of ['stats', 'gear', 'now']) { await view8(page, k); v.push(await vis()); h.push(await page.evaluate(() => document.getElementById('tab-workout').offsetHeight)); }
+    check('P8-F1', '세 화면으로 나뉨: 오늘 훈련(처방·입력) | 현황 분석 | 신발·보강, 심박 존은 항상', v.join() === '110001,001101,000011,110001', { v, h });
+    await view8(page, 'stats'); const tiles = await T(page, '#p44Tiles'), hand = await page.evaluate(() => { let p = 0, a = 0, k = 0, kd = 0; for (let d = '2026-11-26'; d <= '2026-12-21'; d = addDaysYmd(d, 1)) { if (d < '2026-11-24') continue; const q = ms3PlanFor(d); p += q?.km || 0; a += state.days[d]?.run.logged ? state.days[d].run.km : 0; if (q && /LSD|MP|역치|인터벌|언덕|템포/.test(q.cat)) { k++; if (state.days[d]?.run.logged) kd++; } } return { pct: Math.round(a / p * 100), a: Math.round(a * 10) / 10, p: Math.round(p * 10) / 10 }; });
+    check('P8-F2', '한눈에 보기: 거리 달성률이 계획표와 기록을 직접 더한 값과 같음', tiles.includes(`${hand.pct}%`) && tiles.replace(/\s+/g, ' ').includes(`${hand.a} / ${hand.p}km`), { hand, tiles: tiles.replace(/\s+/g, ' ').slice(0, 200) });
+    const rec = await page.$$eval('.p44-recent tbody tr', rs => rs.map(r => r.innerText.replace(/\s+/g, ' ').trim())); await page.click('.p44-recent tbody tr:nth-child(2) button'); await wait(page, 120); const j = await page.evaluate(() => [activeTab, selectedDate, !!document.getElementById('v6Acc-log').offsetParent]);
+    check('P8-F3', '최근 러닝 표 7줄(처방 대비 %) · 누르면 그날 입력 화면으로', rec.length === 7 && /100%/.test(rec[0]) && j[0] === 'workout' && j[1] < '2026-12-21' && j[2], { rec: rec.slice(0, 2), j });
+    await page.evaluate(() => { onPickDate(TODAY_STR); switchTab('today'); p44Go('stats'); }); await wait(page, 100); const s1 = await vis(); await page.evaluate(() => { switchTab('today'); p41Goto('rx'); }); await wait(page, 100); const s2 = await vis();
+    check('P8-F4', '다른 탭의 바로가기도 맞는 화면을 열어 줌', s1 === '001101' && s2 === '110001', [s1, s2]);
+    await page.evaluate(() => { for (let i = 0; i < 7; i++) { const d = addDaysYmd(TODAY_STR, -i), r = ensureDayRecord(d); r.condition = { rhr: i < 1 ? 60 : 48, painArea: i < 1 ? '무릎' : '', painScore: i < 1 ? 5 : 0 }; } saveState(); renderAll(); }); await view8(page, 'stats');
+    const al = await page.evaluate(() => ({ n: document.querySelectorAll('#ms3LoadAlerts .ms3-alert').length, sum: document.getElementById('v6Sum-load').textContent })); check('P8-F5', '부하·컨디션 경고가 있으면 접힌 제목에 개수가 보임 (전에는 안 보이던 버그)', al.n > 0 && al.sum.includes(String(al.n)), al);
+  });
+
+  await scenario('P8-G', async open => {
+    const { page } = await open({ ...TUE, panelsDefault: true, device: { ...devices['iPhone SE'], viewport: { width: 320, height: 640 } } }); await page.setViewportSize({ width: 320, height: 640 }); await fillRuns(page, '2026-11-26', '2026-12-21'); await setRhr(page, { '2026-12-20': 48, '2026-12-22': 51 }); await page.evaluate(() => { state.settings.hrZones = { max: 188 }; state.shoes[0].name = '띄어쓰기없는아주긴러닝화이름이들어가도화면밖으로넘치지않아야합니다확인용이름'; saveState(); }); const bad = [];
+    for (const d of ['2026-12-22', '2026-12-15', '2026-12-26']) { await goWork(page, d); for (const k of ['now', 'stats', 'gear']) { await view8(page, k); await page.evaluate(() => { document.querySelectorAll('#tab-workout details').forEach(x => { x.open = true; }); if (document.querySelector('#p44View-gear')?.offsetParent) p44ShoeEdit(state.shoes[0].id); }); await wait(page, 60);
+      const u = await page.evaluate(() => { const W = document.documentElement.clientWidth, all = [...document.querySelectorAll('#tab-workout *')].filter(e => e.getClientRects().length && !e.closest('svg')); return { w: document.documentElement.scrollWidth, out: all.filter(e => e.getBoundingClientRect().right > W + 1 && !e.closest('.overflow-x-auto')).length, small: all.filter(e => [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()) && parseFloat(getComputedStyle(e).fontSize) < 11).length, no: all.filter(e => /^(INPUT|SELECT|TEXTAREA)$/.test(e.tagName) && e.type !== 'hidden' && !(e.labels?.length || e.getAttribute('aria-label') || e.placeholder)).map(e => e.id) }; });
+      if (u.w > 320 || u.out || u.small || u.no.length) bad.push([d, k, u]); if (k === 'gear') await page.evaluate(() => p44ShoeEdit(state.shoes[0].id)); } }
+    await page.evaluate(() => { openAddShoeModal(); document.getElementById('p44Model').value = '*'; p44Model(); }); const m = await page.evaluate(() => { const b = document.querySelector('#shoeModal > div').getBoundingClientRect(); return [b.left >= 0, b.right <= 320, b.bottom <= 640]; }); await page.keyboard.press('Escape'); const closed = await page.evaluate(() => document.getElementById('shoeModal').classList.contains('hidden'));
+    check('P8-G1', '320px: 세 화면 × 3가지 훈련 날 모두 넘침 없음 · 11px 미만 글자 없음 · 모든 칸에 이름 · 러닝화 창 Esc로 닫힘', !bad.length && m.every(Boolean) && closed, { bad, m, closed });
+  });
+  /* P8-END */
+
+  // ===== P9. Phase 4.4.1: Gemini 모델 목록 · 직접 입력 · 연결 확인 · 요청 형식 =====
+  // 구글 서버 흉내: 모델 목록(GET)과 generateContent(POST). act(모델, 본문) → { status, message, details, text, parts }
+  const GLIST = ['gemini-helium', 'gemini-4-hydrogen', 'gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-3.8-flash-tts', 'gemini-3.1-flash-image', 'gemini-embedding-2'];
+  const fakeGoogle = async (page, act = () => ({}), list = () => ({})) => {
+    const calls = [];
+    await page.route('https://generativelanguage.googleapis.com/**', r => {
+      const q = r.request(), url = q.url(), key = q.headers()['x-goog-api-key'], get = q.method() === 'GET', body = get ? null : q.postDataJSON(), model = get ? '' : decodeURIComponent(url.match(/models\/([^:]+):/)[1]), x = get ? list(key) : act(model, body);
+      calls.push({ get, url, key, model, body, text: get ? '' : q.postData() }); if (x.abort) return r.abort(); if (x.hang) return undefined;
+      if (x.status) return r.fulfill({ status: x.status, contentType: 'application/json', body: JSON.stringify({ error: { code: x.status, message: x.message || '', details: x.details || [] } }) });
+      return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(get ? { models: GLIST.map(n => ({ name: 'models/' + n, supportedGenerationMethods: [/embedding/.test(n) ? 'embedContent' : 'generateContent'] })) } : { candidates: [{ finishReason: 'STOP', content: { parts: x.parts || [{ text: x.text || '{"ok":true}' }] } }] }) });
+    }); return calls;
+  };
+  const NOW9 = { now: '2026-12-25T19:00:00+09:00', ignore: /Failed to load resource|\[goal-prob\]|\[rx-judge\]|\[judge\]|Error:/ };
+  const openAi = async page => { await page.evaluate(() => { switchTab('workout'); ms3OpenApiModal(); }); await wait(page, 80); };
+  const say = async page => { await page.waitForFunction(() => { const t = document.getElementById('ms3AiTest').textContent; return t && t !== '확인하는 중…'; }, null, { timeout: 8000 }); return T(page, '#ms3AiTest'); };
+  const chip9 = page => page.evaluate(() => document.getElementById('v6Sum-coach').textContent);
+
+  await scenario('P9-A', async open => {
+    const { page } = await open(NOW9); await page.evaluate(() => { state.settings.runnerProfile = '비밀프로필'; saveState(); }); let bad9 = false; const calls = await fakeGoogle(page, undefined, () => (bad9 ? { status: 400, message: 'API key not valid.' } : {})); await openAi(page);
+    const opts = await page.$$eval('#ms3ModelSel option', o => o.map(x => x.value)), cur = await page.inputValue('#ms3ModelSel');
+    check('P9-A1', '새 모델 목록 5개와 직접 입력 · 기본은 gemini-helium · 종료된 이름 없음', opts.join() === 'gemini-helium,gemini-3.5-flash-lite,gemini-4-argon,gemini-4-neon,gemini-4-carbon,*' && cur === 'gemini-helium', { opts, cur });
+    await page.click('#ms3BtnTestAi'); const none = await say(page); await page.fill('#ms3ApiKeyInp', 'KEY-ABC'); await page.click('#ms3BtnTestAi'); const ok = await say(page);
+    const g = calls.find(c => c.get), q = calls.find(c => !c.get), saved = await page.evaluate(() => localStorage.getItem('lifeRhythm365_gemini_key_v1'));
+    check('P9-A2', "연결 확인: 키가 없으면 요청 0건 · 키는 헤더로만 · 기록과 프로필은 보내지 않음 · 저장 전이라고 알려 줌", /먼저 API 키/.test(none) && calls.length === 2 && g.key === 'KEY-ABC' && q.key === 'KEY-ABC' && !calls.some(c => c.url.includes('KEY-ABC')) && !q.text.includes('비밀프로필') && q.text.length < 900 && q.body.contents[0].parts[0].text === '{"ping":true}' && /✓ gemini-helium 연결됐어요/.test(ok) && /설정 저장/.test(ok) && !saved, { none, ok, len: q?.text.length, saved });
+    const more = await page.$$eval('#ms3ModelSel optgroup option', o => o.map(x => x.value));
+    check('P9-A3', '확인하면 그 키로 쓸 수 있는 다른 글 모델이 목록에 더해짐 (음성·그림·임베딩 제외)', more.join() === 'gemini-4-hydrogen,gemini-3.8-flash', more);
+    const c0 = await chip9(page); await page.click('#ms3ApiModal button:has-text("설정 저장")'); await wait(page, 120); const c1 = await chip9(page); await openAi(page); await page.fill('#ms3ApiKeyInp', 'KEY-NEW'); await page.click('#ms3ApiModal button:has-text("설정 저장")'); await wait(page, 120); const c2 = await chip9(page);
+    check('P9-A4', '상태 표시: 키 없음 → 확인하고 저장하면 연결됨 → 확인 안 한 새 키는 연결 확인 전', c0 === 'API 키 필요' && c1 === '연결됨' && /연결 확인 전/.test(c2), [c0, c1, c2]);
+    await openAi(page); await page.click('#ms3BtnTestAi'); const ok2 = await say(page); await page.fill('#ms3ApiKeyInp', 'KEY-BAD'); bad9 = true; await page.click('#ms3BtnTestAi'); await wait(page, 200); const badSay = await T(page, '#ms3AiTest'), kept = await chip9(page); bad9 = false; check('P9-A6', '다른 키를 시험하다 틀려도 저장된 키의 연결됨 표시는 그대로', /맞지 않아요/.test(badSay) && kept === '연결됨', [badSay, kept]);
+    check('P9-A5', '이미 저장한 키로 확인하면 바로 연결됨', /연결됐어요/.test(ok2) && !/설정 저장/.test(ok2) && kept === '연결됨', ok2);
+  });
+
+  await scenario('P9-B', async open => {
+    const { page } = await open(NOW9); let a = {}, l = {}; await fakeGoogle(page, () => a, () => l); await openAi(page); await page.fill('#ms3ApiKeyInp', 'KEY-ABC'); const got = {};
+    const run = async (k, A, L) => { a = A; l = L || {}; await page.evaluate(() => { document.getElementById('ms3AiTest').textContent = ''; }); await page.click('#ms3BtnTestAi'); got[k] = await say(page); };
+    await run('key', {}, { status: 400, message: 'API key not valid. Please pass a valid API key.', details: [{ reason: 'API_KEY_INVALID' }] }); await run('perm', {}, { status: 403, message: 'Requests from referer are blocked.' });
+    await run('none', { status: 404, message: 'models/x is not found' }); await run('free', { status: 429, message: 'Quota exceeded for metric: generate_content_free_tier_requests, limit: 0, model: gemini-4-carbon' }); await run('quota', { status: 429, message: 'Quota exceeded, limit: 20' });
+    await run('busy', { status: 503, message: 'The model is overloaded.' }); await run('net', {}, { abort: true }); await run('form', { text: '안녕하세요' }); await page.evaluate(() => { window.MS3_AI_TIMEOUT_MS = 250; }); await run('slow', { hang: true });
+    const want = { key: /키가 맞지 않아요/, perm: /사용 제한/, none: /찾을 수 없어요/, free: /무료 등급 키로 쓸 수 없어요/, quota: /한도를 넘었어요/, busy: /바빠요/, net: /인터넷 연결/, form: /읽을 수 있는 형식이 아니에요/, slow: /답이 오지 않았어요/ };
+    check('P9-B1', '연결이 안 될 때 이유와 할 일을 한글로 안내 (키·권한·모델 이름·무료 등급·한도·서버·인터넷·형식·시간 초과)', Object.entries(want).every(([k, re]) => got[k].startsWith('✕') && re.test(got[k])), got);
+    check('P9-B2', '실패한 뒤에도 버튼을 다시 누를 수 있고, 아무것도 저장되지 않음', await page.isEnabled('#ms3BtnTestAi') && await page.evaluate(() => !localStorage.getItem('lifeRhythm365_gemini_key_v1')));
+  });
+
+  await scenario('P9-C', async open => {
+    const { page } = await open({ ...NOW9, ...KEY }); const J = { stance: 'MAINTAIN', headline: '그대로 가요', reasons: ['근거'], proposals: [], habitGood: '강점', habitIssue: '보완', habitTodayTip: '팁', bookAnalysis: '책', bookTodayTip: '책 팁' }; let strict = false;
+    const calls = await fakeGoogle(page, (m, b) => (strict && (b.generationConfig.thinkingConfig || b.generationConfig.responseSchema) ? { status: 400, message: 'Thinking level is not supported for this model.' } : { parts: [{ text: '속으로 생각한 글 {"stance":"EASE"}', thought: true }, { text: JSON.stringify(J) }] }));
+    await openAi(page); await page.selectOption('#ms3ModelSel', '*'); await page.fill('#ms3ModelCustom', '한글 모델'); await page.click('#ms3ApiModal button:has-text("설정 저장")'); const bad = await T(page, '#ms3AiTest'), still = await page.evaluate(() => state.settings.geminiModel);
+    await page.fill('#ms3ModelCustom', ' models/gemini-4-hydrogen '); await page.click('#ms3ApiModal button:has-text("설정 저장")'); await wait(page, 100); await page.evaluate(() => p41RunJudge()); await wait(page, 300);
+    const c = calls.at(-1), gc = c.body.generationConfig, judge = await page.evaluate(() => state.rxJudge);
+    check('P9-C1', "모델 이름 직접 입력: 잘못된 이름은 막고, 'models/'와 빈칸은 떼고 저장 → 그 모델로 요청", /모델 이름을 확인/.test(bad) && still === 'gemini-helium' && c.model === 'gemini-4-hydrogen' && await page.evaluate(() => state.settings.geminiModel) === 'gemini-4-hydrogen', { bad, still, model: c.model });
+    check('P9-C2', "요청 형식: 최대 출력 32,768 · 생각 수준 보통 · 더 이상 안 쓰는 온도 값 없음 · 모델의 '생각' 글은 결과에서 뺌", gc.maxOutputTokens === 32768 && gc.thinkingConfig.thinkingLevel === 'MEDIUM' && !('temperature' in gc) && gc.responseSchema && judge?.headline === '그대로 가요' && (await chip9(page)) === '연결됨', { gc: { ...gc, responseSchema: !!gc.responseSchema }, judge });
+    strict = true; const n0 = calls.length; await page.evaluate(() => { state.rxJudge = null; return p41RunJudge(); }); await wait(page, 300); const two = calls.slice(n0), j2 = await page.evaluate(() => state.rxJudge);
+    check('P9-C3', '생각 수준이나 응답 형식을 모르는 모델이면 그 둘을 빼고 한 번만 다시 요청해 성공', two.length === 2 && !two[1].body.generationConfig.thinkingConfig && !two[1].body.generationConfig.responseSchema && /아래 형식의 JSON/.test(two[1].body.systemInstruction.parts[0].text) && j2?.headline === '그대로 가요', { n: two.length, j2 });
+    await page.evaluate(() => saveChain); await page.reload(); await ready(page); await openAi(page); const back = [await page.inputValue('#ms3ModelSel'), await page.inputValue('#ms3ModelCustom'), await page.isVisible('#ms3ModelCustom')];
+    check('P9-C4', '새로고침해도 직접 적은 모델 이름이 그대로 보임', back.join() === '*,gemini-4-hydrogen,true', back);
+    const mig = await page.evaluate(() => { const f = (m, rev) => { const s = JSON.parse(JSON.stringify(state)); s.settings.geminiModel = m; if (rev) s.settings.geminiModelRev = rev; else delete s.settings.geminiModelRev; return normalizeState(s).settings.geminiModel; }; return [f('gemini-2.5-flash'), f('gemini-2.5-pro'), f('gemini-2.0-flash'), f(''), f('<b>'), f('gemini-2.5-flash', 2), f('gemini-4-neon', 2)]; });
+    check('P9-C5', '예전에 저장된 2.0·2.5 모델은 gemini-helium으로 한 번 옮기고, 새로 직접 적은 이름은 바꾸지 않음', mig.join() === 'gemini-helium,gemini-helium,gemini-helium,gemini-helium,gemini-helium,gemini-2.5-flash,gemini-4-neon', mig);
+    strict = false; const n1 = calls.length; await page.evaluate(async () => { ms3CloseApiModal(); await ms3RequestGeminiCoaching(); await v6RunDailyBriefing(true); }); await wait(page, 300); const all = calls.slice(n1);
+    check('P9-C6', '상세 코칭과 오늘의 인사이트도 같은 요청 형식을 씀', all.length === 2 && all.every(x => x.body.generationConfig.maxOutputTokens === 32768 && x.body.generationConfig.thinkingConfig && x.model === 'gemini-4-hydrogen' && !x.url.includes('SECRET')), all.map(x => [x.model, x.body.generationConfig.maxOutputTokens]));
+  });
+
+  await scenario('P9-D', async open => {
+    const { page } = await open({ ...NOW9, device: { ...devices['iPhone SE'], viewport: { width: 320, height: 640 } } }); await page.setViewportSize({ width: 320, height: 640 }); await fakeGoogle(page, () => ({ status: 403, message: 'averyveryverylongmessagewithoutspaces'.repeat(6) })); await openAi(page); await page.selectOption('#ms3ModelSel', '*'); await page.fill('#ms3ApiKeyInp', 'K'); await page.fill('#ms3ModelCustom', 'gemini-' + 'a'.repeat(70)); await page.click('#ms3BtnTestAi'); await say(page);
+    const u = await page.evaluate(() => { const m = document.querySelector('#ms3ApiModal .ms3-modal-sheet'), all = [...m.querySelectorAll('*')].filter(e => e.getClientRects().length); return { w: document.documentElement.scrollWidth, out: all.filter(e => e.getBoundingClientRect().right > 321).map(e => e.id || e.tagName), small: all.filter(e => [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()) && parseFloat(getComputedStyle(e).fontSize) < 11).length, no: all.filter(e => /^(INPUT|SELECT|TEXTAREA)$/.test(e.tagName) && !(e.labels?.length || e.getAttribute('aria-label'))).map(e => e.id), t: m.innerText }; });
+    check('P9-D1', '320px 설정 창: 넘침 없음 · 11px 미만 없음 · 모든 칸에 이름 · 필수/선택과 무료 등급 안내가 보임', u.w <= 320 && !u.out.length && !u.small && !u.no.length && /API 키 \(필수\)/.test(u.t) && /러너 프로필 \(선택/.test(u.t) && /무료 등급 키로 보낸 내용/.test(u.t), { ...u, t: u.t.slice(0, 80) });
+  });
+  /* P9-END */
+
+  // ===== P10. Phase 4.5: 하루 평가 · 계획 대비 실천율 · Gemini 계획 편집 제안(컨펌) =====
+  const N45 = { now: '2026-12-24T20:10:00+09:00', ignore: /Failed to load resource/ };
+  // 월요일(회복일) 하루: 일반 일정 14개 중 k개 체크 + 습관
+  const day45 = (page, d, k, h = {}) => page.evaluate(([d, k, h]) => { const r = ensureDayRecord(d), g = slotsForDate(d).filter(s => !['meditation', 'reading', 'workout'].includes(s.link)); g.forEach((s, i) => { r.slotChecks[s.id] = i < k; }); Object.assign(r, h); saveState(); renderAll(); return g.length; }, [d, k, h]);
+  const H45 = { wakeTime: '05:10', fastingSuccess: true, sober: false, meditationDone: true, readingManualDone: false };
+  const ev45 = (page, d) => page.evaluate(d => { const e = p45Debug.evalDay(d); return [e.ok, e.bad, e.none, e.later, e.pct]; }, d);
+
+  await scenario('P10-A', async open => {
+    const { page } = await open({ ...N45, panelsDefault: true });
+    const a = await page.evaluate(() => { switchTab('today'); const t = document.getElementById('tab-today'), o = { first: t.firstElementChild.id, txt: t.innerText }; switchTab('timetable'); const s = document.getElementById('tab-timetable'); o.first2 = s.firstElementChild.id; o.txt2 = s.innerText; switchTab('workout'); o.line = document.getElementById('p41GoalLine').innerText; o.dashHidden = !document.getElementById('p41WorkoutDash').offsetParent; return o; });
+    check('P10-A1', "오늘 탭: 맨 위는 '하루 평가' · 마라톤 목표 진척은 없음", a.first === 'p45DayCard' && /오늘 하루 평가/.test(a.txt) && !/마라톤 목표 진척/.test(a.txt), { first: a.first });
+    check('P10-A2', "시간표·주간 탭: 첫 카드가 '계획 대비 실천율' · 생활시간표 안내와 5대 진단은 없음", a.first2 === 'p45SumCard' && /^\s*계획 대비 실천율/.test(a.txt2) && !/5대 진단|모닝 앵커\)/.test(a.txt2), { first: a.first2, t: a.txt2.slice(0, 60) });
+    await page.click('#p41GoalLine'); await wait(page); const b = await page.evaluate(() => [document.getElementById('p44View-stats').firstElementChild.id, !!document.getElementById('p41WorkoutDash').offsetParent, document.getElementById('p41WorkoutDash').innerText.includes('마라톤 목표 진척')]);
+    check('P10-A3', "운동 정밀: '오늘 훈련'에는 한 줄 요약, 누르면 '현황 분석' 맨 위에 마라톤 목표 진척", /마라톤 목표/.test(a.line) && a.dashHidden && b.join() === 'p41WorkoutDash,true,true', { line: a.line, b });
+  });
+
+  await scenario('P10-B', async open => {
+    const { page } = await open(N45); const D = '2026-12-21';
+    const n = await day45(page, D, 0, H45), e0 = await ev45(page, D); await day45(page, D, 10, H45); const e1 = await ev45(page, D);
+    const e3 = await page.evaluate(() => { const r = ensureDayRecord('2026-12-15'); r.sober = true; r.fastingSuccess = true; saveState(); const e = p45Debug.evalDay('2026-12-15'); return [e.ok, e.pct]; });
+    check('P10-B0', '적은 항목이 2개뿐인 날은 100%라고 하지 않고 점수를 비워 둠', e3.join() === '2,', e3);
+    check('P10-B1', '하루 평가 셈: 일반 일정 14개를 하나도 안 적은 날은 습관 5개로만(3/5=60%), 10개 체크하면 13/19=68%', n === 14 && e0.join() === '3,2,14,0,60' && e1.join() === '13,6,0,0,68', { n, e0, e1 });
+    await page.evaluate(d => { onPickDate(d); switchTab('today'); }, D); await wait(page); const t = await T(page, '#p45DayCard'), tiles = await page.$$eval('#p45DayCard .p45-tile', x => x.map(e => e.innerText.replace(/\s+/g, ' ')));
+    const sum = tiles.map(x => (x.match(/(\d+)\/(\d+)/) || [0, 0, 0]).slice(1).map(Number)).reduce((s, x) => [s[0] + x[0], s[1] + x[1]], [0, 0]);
+    check('P10-B2', '화면: 68% · 지킴 13 · 놓침 6 · 분야 6칸을 더하면 13/19와 같음', /68%/.test(t) && /지킴 13 · 놓침 6/.test(t.replace(/\n/g, ' ')) && tiles.length === 6 && sum.join() === '13,19', { tiles, sum });
+    const run = await page.evaluate(() => { const d = '2026-12-22', r = ensureDayRecord(d), p = ms3PlanFor(d), f = km => { Object.assign(r.run, { logged: true, type: 'Interval', km, durationSec: km * 300 }); return p45Debug.evalDay(d).items.find(x => x.title === '운동').st; }; return [p.km, f(p.km), f(p.km * 0.5)]; });
+    check('P10-B3', '운동 일정은 러닝 기록의 판정을 따름 (처방대로면 지킴, 절반이면 놓침)', run[1] === 'ok' && run[2] === 'bad', run);
+    await page.evaluate(() => { onPickDate(TODAY_STR); switchTab('today'); }); await wait(page); const today0 = await ev45(page, '2026-12-24');
+    await page.click('#p45List summary'); await page.click('#p45List input >> nth=2'); await wait(page); const today1 = await ev45(page, '2026-12-24'), st = await page.evaluate(() => [document.getElementById('p45List').open, document.activeElement?.dataset?.id, state.days[TODAY_STR].slotChecks[document.activeElement?.dataset?.id]]);
+    check('P10-B4', '오늘: 아직 안 끝난 일정은 놓침으로 세지 않음 · 카드에서 바로 체크하면 시간표에도 저장되고 목록은 열린 채 유지', today0[0] === 0 && today0[1] === 0 && today0[3] > 0 && today1[0] === 1 && today1[3] === today0[3] && st[0] && st[1] && st[2] === true, { today0, today1, st });
+    await page.evaluate(() => onPickDate('2026-12-25')); check('P10-B5', '내일 날짜를 고르면 평가를 받지 않음', /아직 오지 않은 날/.test(await T(page, '#p45DayCard')) && !(await page.$('#p46OpenBtn')));
+  });
+
+  await scenario('P10-C', async open => {
+    const { page } = await open(N45); await page.evaluate(() => switchTab('today')); await page.click('#p46OpenBtn');
+    await page.click('#p46Rate button:nth-child(4)'); await page.fill('#p46-good', '아침 <b>독서</b>'); await page.fill('#p46-fix', '휴대폰 치우기'); await wait(page, 650);
+    const s1 = (await stored(page)).days['2026-12-24'].dayReview; await page.reload(); await ready(page); await wait(page); await page.click('#p46OpenBtn'); const back = await page.evaluate(() => [document.querySelector('#p46Rate [aria-pressed="true"]').textContent, ...[...document.querySelectorAll('#p46Sheet textarea')].map(e => e.value), document.querySelector('.p45-col.is-on').innerText.replace(/\s+/g, ' ')]);
+    check('P10-C1', '내 평가: 마감 화면에서 적으면 누르는 즉시 저장되고, 새로고침 뒤에도 그대로 · 최근 7일에 ★4', s1.rate === 4 && back[0] === '좋음' && back[1] === '아침 <b>독서</b>' && back[2] === '휴대폰 치우기' && /★4/.test(back[3]), { s1, back });
+    const w = await page.evaluate(() => { state.days[TODAY_STR].meditationDone = true; saveState(); switchTab('timetable'); p4SetOpen('review', true); return [document.getElementById('p43Body').textContent.includes('👍 아침 <b>독서</b>'), CSV_EXTRA_COLUMNS.slice(-4).map(c => [c.header, c.value(TODAY_STR)])]; });
+    check('P10-C2', '주간 리뷰의 저녁 기록에 함께 보이고, CSV 맨 뒤 4열로 나감', w[0] && JSON.stringify(w[1].slice(1)) === JSON.stringify([['내평가(1~5)', 4], ['잘한것', '아침 <b>독서</b>'], ['바꿀것', '휴대폰 치우기']]), w);
+    await page.evaluate(() => { switchTab('today'); p46Note('good', ''); p46Note('fix', ''); p46Rate(4); }); check('P10-C3', '모두 지우면 기록에서도 사라짐', await page.evaluate(() => !state.days[TODAY_STR].dayReview));
+  });
+
+  await scenario('P10-D', async open => {
+    const { page } = await open(N45); const D = '2026-12-21'; await day45(page, D, 10, H45); await day45(page, '2026-12-14', 14, H45); const b = [await ev45(page, D), await page.evaluate(d => slotsForDate(d).map(s => s.title).join('|'), D)];
+    const edit = title => page.evaluate(async t => { switchTab('timetable'); selectTimetableWeekday(0, '2026-12-28'); openPlanEditor(); peDeleteSlot(5); peAddSlot(); const e = [...document.querySelectorAll('#peSlotList .pe-slot')].at(-1); e.querySelector('.pe-start').value = '22:30'; e.querySelector('.pe-end').value = '22:40'; e.querySelector('.pe-title').value = t; savePlanEditor(); }, title);
+    await edit('새 일정'); await wait(page); const a = [await ev45(page, D), await page.evaluate(d => slotsForDate(d).map(s => s.title).join('|'), D)], nx = await page.evaluate(() => slotsForDate('2026-12-28').map(s => s.title).join('|'));
+    check('P10-D1', '계획을 고쳐도 지난 월요일의 일정과 실천율은 그대로, 다음 월요일부터 새 계획', JSON.stringify(a) === JSON.stringify(b) && nx.includes('새 일정') && !a[1].includes('새 일정'), { b: b[0], a: a[0] });
+    await edit('두 번째'); await page.evaluate(() => saveChain); await page.reload(); await ready(page); await wait(page); const c = [await ev45(page, D), await page.evaluate(d => slotsForDate(d).map(s => s.title).join('|'), D)], h = await page.evaluate(() => [state.planHistory.length, state.planHistory[0].to]);
+    await page.evaluate(d => { switchTab('timetable'); onPickDate(d); }, D); const say = await T(page, '#planSummaryText');
+    check('P10-D2', '같은 날 두 번 고치고 새로고침해도 지난 날은 처음 계획 그대로 · 화면에 안내', JSON.stringify(c) === JSON.stringify(b) && h.join() === '1,2026-12-24' && /고치기 전 이 날의 일정/.test(say), { h, say });
+  });
+
+  await scenario('P10-E', async open => {
+    const { page } = await open(N45); await page.evaluate(() => switchTab('timetable')); const empty = await T(page, '#p45SumCard');
+    check('P10-E1', '기록이 없으면 숫자를 지어내지 않음', /—/.test(empty) && /아직 기록이 없어요/.test(empty) && !/\d+%/.test(empty.split('계획 편집 제안')[0]), empty.slice(0, 120));
+    for (const [d, k] of [['2026-12-14', 14], ['2026-12-18', 14], ['2026-12-07', 14], ['2026-12-11', 0], ['2026-12-21', 7]]) await day45(page, d, k, H45);
+    const r = await page.evaluate(() => { const f = (a, b) => { const p = p45Debug.period(a, b); let ok = 0, tot = 0; for (let d = a; d <= b; d = addDaysYmd(d, 1)) if (state.days[d]) { const e = p45Debug.evalDay(d); ok += e.ok; tot += e.tot; } return [p.ok, p.tot, p.pct, p.rec, p.used, ok, tot]; }; return { w: f('2026-12-21', '2026-12-27'), m: f('2026-11-27', '2026-12-24') }; });
+    check('P10-E2', '주간·4주 실천율은 날마다의 지킴/전체를 더한 값과 같고, 일정을 체크하지 않은 날을 따로 셈', r.w.slice(0, 5).join() === '10,19,53,1,1' && r.m[0] === r.m[5] && r.m[1] === r.m[6] && r.m[2] === Math.round(r.m[0] / r.m[1] * 100) && r.m[3] - r.m[4] >= 1, r);
+    await page.evaluate(() => p45Span('month')); const m = await T(page, '#p45SumCard'); await page.evaluate(() => { p45Span('week'); onPickDate('2026-12-17'); }); const w = await T(page, '#p45SumCard'); await page.click('#p45SumCard .p45-col >> nth=0'); const sel = await page.evaluate(() => selectedDate);
+    check('P10-E3', '이번 주 | 4주 전환 · 요일 막대를 누르면 그날로 이동 · 적은 날이 있으면 습관만으로 계산했다고 안내', new RegExp(`${r.m[2]}%`).test(m) && /습관 기록만으로 계산/.test(m) && /12\/14 주/.test(w) && sel === '2026-12-14', { m: m.slice(0, 80), sel });
+  });
+
+  const PLAN_AI = { summary: '요약 <img src=x onerror=alert(1)>', changes: [
+    { title: '아침 독서 늦추기', days: ['월', '화', '수', '목', '금'], wake: '', reason: '8/19', edits: [{ op: 'UPDATE', id: 'o_2', start: '05:30', end: '06:00', title: '' }] },
+    { title: '산책 넣기', days: ['화'], wake: '', reason: '쉬는 시간', edits: [{ op: 'UPDATE', id: 'o_15', start: '20:45', end: '21:30' }, { op: 'ADD', start: '20:30', end: '20:45', title: '산책 <b>15분</b>', area: 'family' }] },
+    { title: '독서 빼기', days: ['월'], reason: '', edits: [{ op: 'REMOVE', id: 'o_2' }] }, { title: '겹치게', days: ['월'], reason: '', edits: [{ op: 'UPDATE', id: 'o_2', start: '05:10', end: '06:30' }] }, { title: '없는 일정', days: ['월'], reason: '', edits: [{ op: 'UPDATE', id: 'zz9', start: '10:00', end: '11:00' }] } ] };
+  const seed45 = async page => { for (const [d, k] of [['2026-12-14', 14], ['2026-12-18', 9], ['2026-12-21', 7]]) await day45(page, d, k, { ...H45, dayReview: { rate: 3, good: '', fix: '메모내용' } }); };
+  const plans = page => page.evaluate(() => JSON.stringify(state.plans));
+
+  await scenario('P10-F', async open => {
+    const { page } = await open({ ...N45, ...KEY }); let act = () => ({ text: JSON.stringify(PLAN_AI) }); const calls = await fakeGoogle(page, (m, b) => act(m, b)); await page.evaluate(() => switchTab('timetable'));
+    await page.click('#p45BtnAsk'); const few = await T(page, '#p45Note'); await seed45(page); const p0 = await plans(page); await page.click('#p45BtnAsk'); await page.waitForSelector('#p45Ai [data-change]');
+    const b = calls[0].body, sent = JSON.parse(b.contents[0].parts[0].text), t = await T(page, '#p45Ai');
+    check('P10-F1', '기록이 3일보다 적으면 요청하지 않고 이유를 안내 · 3일부터 요청 1건 · 키는 헤더로만', /3일 이상/.test(few) && calls.length === 1 && calls[0].key === 'SECRET-KEY' && !calls[0].url.includes('SECRET') && !calls[0].text.includes('SECRET'), few);
+    check('P10-F2', '요청에 요일별 시간표·일정별 실천(지킨 날/계산한 날)·메모가 들어감', Object.keys(sent.plan).length === 7 && sent.plan['월'].slots.find(x => x.id === 'o_2').done === '0/2' && sent.plan['월'].slots.find(x => x.id === 'o_1').done === '2/2' && sent.recordedDays === 3 && sent.myNotes.some(x => x.change === '메모내용') && b.generationConfig.maxOutputTokens === 32768, { o2: sent.plan['월'].slots.find(x => x.id === 'o_2'), n: sent.recordedDays });
+    check('P10-F3', '제안을 받아도 계획은 한 글자도 안 바뀜 · 안전 기준 밖 3건(판정 일정 빼기·겹침·없는 일정)은 이유와 함께 뺌', (await plans(page)) === p0 && (await page.$$('#p45Ai [data-change]')).length === 2 && /독서 빼기 — .*뺄 수 없어요/.test(t) && /겹치게 — 겹치는 일정/.test(t) && /없는 일정 — 월요일에 없는/.test(t), t.slice(0, 700));
+    check('P10-F4', '바뀌는 내용을 요일과 시각으로 보여 줌 · 받은 글은 글자로만 표시', /월~금\s*아침 집중 독서 05:15~06:00 → 05:30~06:00/.test(t) && /화\s*추가: 20:30~20:45|추가: 20:30~20:45 산책/.test(t) && t.includes('산책 <b>15분</b>') && !(await page.$('#p45Ai img')), t.slice(0, 400));
+    await page.evaluate(() => saveChain); await page.reload(); await ready(page); await page.evaluate(() => switchTab('timetable')); await wait(page);
+    await page.click('#p45Ai [data-change="0"] button:has-text("컨펌")'); await wait(page); const p1 = JSON.parse(await plans(page)).optimized.days, o2 = d => p1[d]?.find(s => s.id === 'o_2')?.start;
+    const past = await page.evaluate(() => [slotsForDate('2026-12-21').find(s => s.id === 'o_2').start, slotsForDate('2026-12-24').find(s => s.id === 'o_2').start, slotsForDate('2026-12-28').find(s => s.id === 'o_2').start]);
+    check('P10-F5', '새로고침 뒤에도 제안이 남고, 컨펌한 1건만 월~금에 반영 (주말·산책은 그대로) · 지난 월요일은 그때 계획', [1, 2, 3, 4, 5].every(d => o2(d) === '05:30') && !p1[0] && !p1[6] && !JSON.stringify(p1).includes('산책 <b>') && past.join() === '05:15,05:30,05:30' && (await page.$$('#p45Ai [data-change]')).length === 1, { days: Object.keys(p1), past });
+    await page.click('#p45Ai [data-change="0"] button:has-text("컨펌")'); await wait(page); await page.evaluate(() => p45Undo(0)); const no = await T(page, '#p45Note'), mid = await plans(page);
+    await page.evaluate(() => p45Undo(1)); await wait(page); await page.evaluate(() => p45Undo(0)); await wait(page); const end = await page.evaluate(() => [JSON.stringify(state.plans), state.planAiDone.length]);
+    check('P10-F6', '되돌리기: 같은 요일을 나중에 또 바꿨으면 막고 안내, 나중 것부터 되돌리면 처음 계획과 완전히 같음', /나중에 한 변경부터/.test(no) && mid.includes('산책 <b>') && end[0] === p0 && end[1] === 0, { no, same: end[0] === p0 });
+    await page.click('#p45BtnAsk'); await page.waitForSelector('#p45Ai [data-change="1"]'); await page.click('#p45Ai [data-change="1"] button:has-text("거절")'); const rej = await plans(page);
+    await page.evaluate(() => { state.plans.optimized.days[1] = planDaySlots('optimized', 1).filter(s => s.id !== 'o_2'); [2, 3, 4, 5].forEach(d => { state.plans.optimized.days[d] = planDaySlots('optimized', d).filter(s => s.id !== 'o_2'); }); renderAll(); }); const stale = await T(page, '#p45Ai');
+    check('P10-F7', '거절하면 계획은 그대로 · 그 사이 계획을 직접 고쳐 안 맞게 된 제안은 컨펌 버튼 없이 이유 표시', rej === p0 && /지금 계획과 맞지 않아요/.test(stale) && !(await page.$('#p45Ai [data-change] button:has-text("컨펌")')), stale.slice(0, 200));
+    await page.click('#p45BtnAsk'); await wait(page, 300); check('P10-F8', '거절한 제안 이름을 다음 요청에 함께 보내 되풀이를 막음', JSON.parse(calls.at(-1).body.contents[0].parts[0].text).declined.join() === '산책 넣기', JSON.parse(calls.at(-1).body.contents[0].parts[0].text).declined);
+    const before = await page.evaluate(() => JSON.stringify(state.planAi)); act = () => ({ status: 429, message: 'Quota exceeded, limit: 20' }); await page.click('#p45BtnAsk'); await wait(page, 300); const err = await T(page, '#p45Note');
+    check('P10-F9', '요청이 실패하면 이유만 알리고 이전 제안과 버튼은 그대로', /한도를 넘었어요/.test(err) && before === await page.evaluate(() => JSON.stringify(state.planAi)) && await page.isEnabled('#p45BtnAsk'), err);
+  });
+
+  await scenario('P10-G', async open => {
+    const { page } = await open(N45); await page.evaluate(() => switchTab('timetable')); await page.click('#p45BtnAsk'); await wait(page); const modal = await page.isVisible('#ms3ApiModal'); await page.evaluate(() => ms3CloseApiModal());
+    const r = await page.evaluate(() => { const f = c => { const x = p45Debug.tryChange('optimized', { days: [1, 2, 3, 4, 5], ...c }); return x.ok ? 'ok' : x.why; }; const U = (id, start, end) => ({ op: 'UPDATE', id, start, end }); return [f({ wake: '04:00', edits: [] }), f({ wake: '03:00', edits: [] }), f({ wake: '05:30', edits: [] }), f({ wake: '05:30', edits: [U('o_1', '05:30', '05:40'), U('o_2', '05:40', '06:00')] }), f({ edits: [{ op: 'ADD', id: 'n1', start: '22:00', end: '23:30', title: '야근' }] }), f({ edits: [U('o_2', '05:15', '06:00')] }), (x => x.ok && x.skip)(p45Debug.tryChange('optimized', { days: [1, 6], edits: [U('o_13', '19:00', '19:30')] }))]; });
+    check('P10-G1', '안전 기준: 밤잠이 7시간보다 짧아지는 기상·야간 일정, 03:00 기상, 기상보다 이른 일정이 남는 변경, 바뀌는 게 없는 제안은 받지 않음', /7시간보다 짧아져요/.test(r[0]) && /04:00~08:00/.test(r[1]) && /이른 일정이 남아요/.test(r[2]) && r[3] === 'ok' && /7시간보다 짧아져요/.test(r[4]) && /지금 계획과 같아요/.test(r[5]), r);
+    const dm = await page.evaluate(async () => { localStorage.setItem('lifeRhythm365_gemini_key_v1', 'K'); enterDemoMode(); switchTab('timetable'); await p45Ask(); const t = document.getElementById('toastMsg').textContent; exitDemoMode(); return t; });
+    check('P10-G2', '키가 없으면 설정 창이 열리고, 데모 보기에서는 Gemini를 부르지 않음', modal && /데모/.test(dm), { modal, dm });
+    const inj = await page.evaluate(() => { const s = JSON.parse(JSON.stringify(state)); s.planAi = { at: '<img src=x>', changes: [{ title: '<img src=x>', days: [1, 9, 'x'], edits: [{ op: 'UPDATE', id: '"><img>', start: '25:00' }] }, 5], skipped: ['<img src=x>'] }; s.planHistory = [{ to: 'x' }, { to: '2026-12-24', mode: 'optimized', dow: 1, slots: 'bad' }]; s.planAiDone = [{ mode: 'optimized', title: '<img src=x>', days: [{ dow: 1, after: 'x' }], groups: [{ days: '<img src=x>', lines: ['<img src=x>'] }] }]; state = normalizeState(s); switchTab('timetable'); renderAll(); return [document.querySelectorAll('#p45SumCard img').length, slotsForDate('2026-12-21').length]; });
+    check('P10-G3', '백업 파일에 이상한 값이 있어도 글자로만 보이고 멈추지 않음', inj[0] === 0, inj);
+  });
+
+  await scenario('P10-H', async open => {
+    const { page } = await open({ ...N45, ...KEY, device: { ...devices['iPhone SE'], viewport: { width: 320, height: 640 } } }); await page.setViewportSize({ width: 320, height: 640 }); await fakeGoogle(page, () => ({ text: JSON.stringify(PLAN_AI) })); await seed45(page); const out = [];
+    for (const tab of ['today', 'timetable', 'workout']) { await page.evaluate(t => { switchTab(t); if (t === 'today') { onPickDate('2026-12-21'); document.getElementById('p45List').open = true; } }, tab); if (tab === 'timetable') { await page.click('#p45BtnAsk'); await page.waitForSelector('#p45Ai [data-change]'); await page.click('#p45Ai [data-change="0"] button'); } await wait(page);
+      out.push(await page.evaluate(t => { const m = document.getElementById({ today: 'p45DayCard', timetable: 'p45SumCard', workout: 'p41GoalLine' }[t]), all = [...m.querySelectorAll('*')].filter(e => e.getClientRects().length); return { t, w: document.documentElement.scrollWidth, out: all.filter(e => e.getBoundingClientRect().right > 321).length, small: all.filter(e => [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()) && parseFloat(getComputedStyle(e).fontSize) < 11).length, no: all.filter(e => /^(INPUT|SELECT|TEXTAREA)$/.test(e.tagName) && !(e.labels?.length || e.getAttribute('aria-label'))).length + all.filter(e => e.tagName === 'BUTTON' && !(e.innerText.trim() || e.getAttribute('aria-label'))).length }; }, tab)); }
+    check('P10-H1', '320px: 새 카드 세 곳 모두 넘침 없음 · 11px 미만 없음 · 모든 칸과 버튼에 이름', out.every(o => o.w <= 320 && !o.out && !o.small && !o.no), out);
+  });
+  /* P10-END */
+
+  // ===== P11. Phase 4.6: 백업 알림 · 하루 마감 화면 =====
+  const at = (page, t) => page.clock.setFixedTime(new Date(t)), roll = page => page.evaluate(() => { checkDateRollover(); switchTab('today'); });
+  const days46 = (page, a, b) => page.evaluate(([a, b]) => { for (let d = a; d <= b; d = addDaysYmd(d, 1)) ensureDayRecord(d).wakeTime = '05:05'; saveState(); renderAll(); }, [a, b]);
+  const saveBtn = page => page.click('#p46Backup button:has-text("기기에 저장")'), hasBk = page => page.evaluate(() => { switchTab('today'); return document.getElementById('p46Backup')?.innerText.replace(/\s+/g, ' ') || ''; });
+
+  await scenario('P11-A', async open => {
+    const { page } = await open({ ...N45, ...KEY }); await days46(page, '2026-12-23', '2026-12-24'); const two = await hasBk(page); await days46(page, '2026-12-22', '2026-12-24'); const three = await hasBk(page);
+    check('P11-A1', '백업한 적이 없으면 내 기록이 3일 쌓였을 때부터 안내 (엑셀 5월 기록은 세지 않음)', !two && /백업한 기록이 없어요/.test(three) && /기록 3일/.test(three), { two, three });
+    await page.evaluate(() => onPickDate('2026-12-20')); const [dl] = await Promise.all([page.waitForEvent('download'), saveBtn(page)]); await wait(page); const f = JSON.parse(readFileSync(await dl.path(), 'utf8')), s = await stored(page), gone = !(await page.$('#p46Backup'));
+    check('P11-A2', "'기기에 저장' → 오늘 날짜 이름의 파일, 백업한 때 저장, 안내 사라짐 · 파일에 API 키 없음", dl.suggestedFilename() === 'LifeRhythm365_Backup_2026-12-24.json' && f.backup.at === s.backup.at && s.backup.at.startsWith('2026-12-24T11:10') && gone && !JSON.stringify(f).includes('SECRET-KEY') && Object.keys(f.days).length === Object.keys(s.days).length, { n: dl.suggestedFilename(), b: s.backup });
+    const go = async t => { await at(page, t); await roll(page); return hasBk(page); };
+    const idle = await go('2027-01-02T08:00:00+09:00'); await days46(page, '2026-12-25', '2026-12-30'); const d6 = await go('2026-12-30T23:00:00+09:00'), d7 = await go('2026-12-31T06:00:00+09:00');
+    check('P11-A3', '7일째부터 안내 (6일째는 없음) · 백업 뒤 새 기록이 없으면 오래돼도 안내 안 함', !idle && !d6 && /마지막 백업 7일 전/.test(d7) && /그 뒤 기록 6일/.test(d7), { idle, d6, d7 });
+    await page.click('#p46Backup button:has-text("나중에")'); const l0 = await hasBk(page), l2 = await go('2027-01-02T08:00:00+09:00'), l3 = await go('2027-01-03T08:00:00+09:00'); await page.evaluate(() => saveChain); await page.reload(); await ready(page); await wait(page); const re = await hasBk(page);
+    check('P11-A4', "'나중에'는 3일 동안만 숨김 · 새로고침해도 유지", !l0 && !l2 && /10일 전/.test(l3) && re === l3, { l0, l2, l3 });
+    const m = await page.evaluate(async () => { switchTab('monthly'); p4SetOpen('backup', true); await new Promise(r => setTimeout(r, 200)); const o = [document.getElementById('p46BackupLine').innerText.replace(/\s+/g, ' '), document.getElementById('v6Acc-backup').innerText.includes('백업 10일 전')]; enterDemoMode(); o.push(!document.getElementById('p46Backup')); exitDemoMode(); return o; });
+    check('P11-A5', '월간 탭 백업 칸에 날짜와 시각이 늘 보임 · 데모 보기에서는 안내 안 함', /마지막 백업 12\/24 20:10 · 10일 전/.test(m[0]) && m[1] && m[2], m);
+    const { page: p2 } = await open(N45); p2.on('dialog', d => d.accept().catch(() => {})); const old = { ...f }; delete old.backup; await importFile(p2, 'b.json.txt', JSON.stringify(old)); const r = await p2.evaluate(() => [LR_P46.info().on, LR_P46.info().ago, !!document.getElementById('p46Backup')]);
+    check('P11-A6', '4.5 이전 백업 파일로 복원하면 그 파일을 만든 날이 마지막 백업 · .txt 이름으로 받은 파일도 복원됨', r[0] === '2026-12-24' && r[1] === 0 && !r[2] && Object.keys((await stored(p2)).days).length === Object.keys(f.days).length, r);
+  });
+
+  await scenario('P11-B', async open => {
+    const share = { init: () => { window.__sent = []; window.__fail = ''; navigator.canShare = o => o.files[0].name.endsWith('.txt'); navigator.share = async o => { if (window.__fail) { const n = window.__fail; window.__fail = ''; throw new DOMException('x', n); } window.__sent.push([o.files[0].name, await o.files[0].text()]); }; } };
+    const { page } = await open({ ...N45, ...share }); await days46(page, '2026-12-20', '2026-12-24'); const btn = '#p46Backup button:has-text("드라이브·메일로")', at0 = () => page.evaluate(() => state.backup?.at || '');
+    await page.evaluate(() => { window.__fail = 'AbortError'; }); await page.click(btn); await wait(page); const ab = await at0(); await page.evaluate(() => { window.__fail = 'NotAllowedError'; }); await page.click(btn); await wait(page); const na = [await at0(), await toast(page)]; await page.click(btn); await wait(page); const sent = await page.evaluate(() => window.__sent);
+    check('P11-B1', '보내기: 공유 창을 그냥 닫으면 백업으로 치지 않음 · 막히면 한 번 더 누르라고 안내 · 보내면 백업한 날로 기록', ab === '' && na[0] === '' && /한 번 더/.test(na[1]) && sent.length === 1 && sent[0][0] === 'LifeRhythm365_Backup_2026-12-24.json.txt' && JSON.parse(sent[0][1]).days['2026-12-22'].wakeTime === '05:05' && !!(await at0()), { ab, na, n: sent[0]?.[0] });
+    const { page: p3 } = await open({ ...N45, init: () => { navigator.canShare = () => true; navigator.share = async o => { window.__n = o.files[0].name; }; } }); await days46(p3, '2026-12-20', '2026-12-24'); await p3.click(btn); await wait(p3); const nm = await p3.evaluate(() => window.__n);
+    check('P11-B3', 'JSON 공유를 받아 주는 브라우저(iPhone 등)에서는 .json 그대로 보냄', nm === 'LifeRhythm365_Backup_2026-12-24.json', nm);
+    const { page: p2 } = await open(N45); await p2.evaluate(() => { try { Object.defineProperty(navigator, 'canShare', { value: undefined }); } catch (e) {} }); await days46(p2, '2026-12-20', '2026-12-24');
+    check('P11-B2', '공유를 지원하지 않는 브라우저에서는 보내기 버튼이 없고 저장만', await p2.evaluate(() => !!navigator.canShare) || (!(await p2.$(btn)) && !!(await p2.$('#p46Backup'))));
+  });
+
+  const NIGHT = { now: '2026-12-21T21:10:00+09:00', ignore: /Failed to load resource/ }, D46 = '2026-12-21';
+  const sh = page => page.evaluate(() => ({ open: document.getElementById('p46Sheet')?.classList.contains('is-open'), score: document.getElementById('p46Score')?.innerText.replace(/\s+/g, ' '), hint: document.getElementById('p46Hint')?.textContent, late: document.getElementById('p46Late')?.innerText || '', slots: document.getElementById('p46Slots')?.innerText || '' }));
+  await scenario('P11-C', async open => {
+    const { page } = await open(NIGHT); await page.evaluate(() => switchTab('today')); const inCard = await page.evaluate(() => document.querySelectorAll('#p45DayCard textarea, #p45Rate').length);
+    await page.click('#p46OpenBtn'); const a = await sh(page), foc = await page.evaluate(() => document.activeElement.id);
+    check('P11-C1', "하루 평가 카드에는 '마감하기' 버튼만, 누르면 습관 · 일정 · 내 평가가 한 화면에", inCard === 0 && a.open && foc === 'p46Title' && (await page.$$('#p46Wake, #p46Rate, #p46-good, #p46-fix, #p46Done')).length === 5 && (await page.$$('#p46Hab [data-hab]')).length >= 8 && (await page.$$('#p46Slots input')).length >= 10, { a, foc });
+    await page.fill('#p46Wake', '05:10'); await page.dispatchEvent('#p46Wake', 'change'); for (const k of ['fasting1', 'sober0', 'meditation1', 'reading0']) await page.click(`[data-hab="${k}"]`); const v = await page.evaluate(d => { const r = state.days[d], q = evaluateExcelVerdicts(d, r); return [q.wake, q.fasting, q.sober, q.meditation, q.reading, slotsForDate(d).filter(s => s.link === 'meditation').every(s => r.slotChecks[s.id] === true)]; }, D46);
+    await page.click('[data-hab="sober0"]'); const cl = await page.evaluate(d => [state.days[d].sober, document.activeElement.dataset.hab], D46); await page.click('[data-hab="sober0"]');
+    check('P11-C2', '습관 O/X가 6대 판정과 같은 값으로 저장됨 · 켜진 것을 다시 누르면 미기록 · 초점 유지', v.join() === 'ok,ok,bad,ok,bad,true' && cl.join() === ',sober0', { v, cl });
+    const e0 = await sh(page); await page.click('#p46Slots input >> nth=1'); const n1 = await page.$$eval('#p46Slots input:checked', x => x.length); await page.click('#p46All'); const n2 = await page.$$eval('#p46Slots input', x => [x.length, x.filter(q => q.checked).length]); await page.click('#p46All'); const n3 = await page.$$eval('#p46Slots input:checked', x => x.length); await page.click('#p46All'); await page.click('#p46Slots input >> nth=2'); const n4 = await page.$$eval('#p46Slots input:checked', x => x.length), b = await sh(page);
+    check('P11-C3', "'모두 지킴' → 놓친 것만 빼기 · 바로 '되돌리기'하면 전에 체크한 것만 남음 · 아직 시작 안 한 일정은 체크하지 않음", n1 === 1 && n2[0] === n2[1] && n3 === 1 && n4 === n2[0] - 1 && /21:30 수면 준비/.test(b.slots) && /다음 날 마감할 때/.test(b.slots) && await page.evaluate(d => !slotsForDate(d).some(s => s.start > '21:10' && state.days[d].slotChecks[s.id]), D46), { n1, n2, n3, n4 });
+    const calc = await page.evaluate(d => { const e = p45Debug.evalDay(d); return [e.pct, e.ok, e.bad]; }, D46);
+    check('P11-C4', '위쪽 점수가 하루 평가 계산과 같음 · 비워 둬서 놓침이 되는 개수를 미리 알려 줌', b.score === `${calc[0]}% 지킴 ${calc[1]} · 놓침 ${calc[2]}` && /비워 둔 1개는/.test(b.hint) && /습관으로만/.test(e0.hint), { b, calc });
+    await page.click('[data-rate="4"]'); await page.fill('#p46-good', '아침 <b>명상</b>'); await page.click('#p46Done'); await wait(page); const done = [await toast(page), (await sh(page)).open, await T(page, '#p45DayCard')]; await page.reload(); await ready(page); await wait(page); const s = (await stored(page)).days[D46], card = await T(page, '#p45DayCard');
+    check('P11-C5', '마감 완료 → 점수 안내, 화면 닫힘, 카드에 평가와 마감 시각 · 새로고침 뒤에도 그대로', done[0].includes(`12/21 마감 완료 · ${calc[0]}%`) && !done[1] && s.closing.at === '21:10' && s.closing.on === D46 && s.dayReview.rate === 4 && /내 평가 · 좋음/.test(card) && card.includes('👍 아침 <b>명상</b>') && /21:10 마감함 · 고치기/.test(card), { t: done[0], c: s.closing });
+  });
+
+  await scenario('P11-D', async open => {
+    const { page } = await open(NIGHT); const close = async () => { await page.click('#p46OpenBtn'); await page.click('#p46All'); await page.click('#p46Done'); await wait(page); }, st = d => page.evaluate(d => p45Debug.evalDay(d).items.filter(x => x.start >= '20:30').map(x => x.st).join(), d);
+    await page.evaluate(() => switchTab('today')); await close(); const same = await st(D46); await at(page, '2026-12-22T21:15:00+09:00'); await roll(page); const next = await st(D46); await page.click('#p46OpenBtn'); const q = await sh(page);
+    check('P11-D1', '마감 뒤에 끝나는 일정(취침 준비)은 다음 날에도 놓침이 아니라 미기록 · 다음 날 마감에서 물어봄', same === 'ok,later' && next === 'ok,none' && /어제 마감 뒤 일정/.test(q.late) && /수면 준비/.test(q.late), { same, next, late: q.late });
+    await page.click('#p46Late input >> nth=-1'); await page.click('#p46All'); await page.click('#p46Done'); await wait(page); const yes = await st(D46); await at(page, '2026-12-23T21:15:00+09:00'); await roll(page); await page.click('#p46OpenBtn'); await page.click('#p46Done'); await wait(page); const no = await st('2026-12-22'); await page.click('#p46OpenBtn'); const again = await sh(page); await page.click('#p46Sheet [aria-label="닫기"]');
+    check('P11-D2', '체크하면 지킴, 비워 두고 마감하면 그때 놓침 · 한 번 답한 뒤에는 다시 묻지 않음', yes === 'ok,ok' && no === 'ok,bad' && again.late === '', { yes, no, late: again.late });
+  });
+
+  await scenario('P11-E', async open => {
+    const { page } = await open(NIGHT); await page.evaluate(() => switchTab('today')); const first = !!(await page.$('#p46Yday')); await page.click('#p46OpenBtn'); await page.click('#p46Done'); await wait(page); await at(page, '2026-12-23T07:00:00+09:00'); await roll(page); const line = await T(page, '#p46Yday'), soft = await page.evaluate(() => document.getElementById('p46OpenBtn').className.includes('bg-royal'));
+    check('P11-E1', '마감을 써 본 뒤부터, 어제 마감이 비면 한 줄 안내 · 낮에는 마감 버튼이 강조되지 않음', !first && /어제 12\/22\(화\) 마감이 비어/.test(line) && !soft, { first, line, soft });
+    await page.click('#p46Yday'); const t = await T(page, '#p46Title'); await page.click('#p46All'); await page.click('#p46Done'); await wait(page); const y = await page.evaluate(() => [state.days['2026-12-22'].closing.on, p45Debug.evalDay('2026-12-22').none, !!state.days['2026-12-23'], !!document.getElementById('p46Yday'), selectedDate]);
+    check('P11-E2', '어제 것을 오늘 마감하면 어제 기록에만 저장 · 오늘 날짜 화면은 그대로 · 안내 사라짐', /12\/22/.test(t) && y[0] === '2026-12-23' && !y[2] && !y[3] && y[4] === '2026-12-23', { t, y });
+    await page.click('#p46OpenBtn'); await page.keyboard.press('Shift+Tab'); const trap = await page.evaluate(() => document.getElementById('p46Sheet').contains(document.activeElement)); await page.keyboard.press('Escape'); const esc = await page.evaluate(() => [document.getElementById('p46Sheet').classList.contains('is-open'), document.activeElement.id]); await page.evaluate(() => { p46Open('2026-12-24'); p46Open('x'); onPickDate('2026-12-24'); }); const fut = [(await sh(page)).open, !!(await page.$('#p46OpenBtn'))];
+    check('P11-E3', '키보드: 초점이 화면 안에 머물고 Esc로 닫으면 버튼으로 돌아옴 · 내일은 마감할 수 없음', trap && !esc[0] && esc[1] === 'p46OpenBtn' && !fut[0] && !fut[1], { trap, esc, fut });
+    await page.evaluate(() => onPickDate(TODAY_STR)); await at(page, '2026-12-23T23:58:00+09:00'); await roll(page); await page.click('#p46OpenBtn'); await page.click('#p46Slots input >> nth=0'); await page.fill('#p46-fix', '일찍 자기'); await at(page, '2026-12-24T00:04:00+09:00'); await page.evaluate(() => checkDateRollover()); const mid = await T(page, '#p46Title'), txt = await page.inputValue('#p46-fix'); await page.click('#p46Done'); await wait(page); const m = await page.evaluate(() => [TODAY_STR, state.days['2026-12-23'].closing.on, state.days['2026-12-23'].dayReview.fix, !!state.days['2026-12-24']]);
+    check('P11-E4', '마감 중에 자정이 지나도 어제(12/23) 것으로 끝까지 저장', /12\/23/.test(mid) && txt === '일찍 자기' && m.join() === '2026-12-24,2026-12-24,일찍 자기,false', { mid, m });
+  });
+
+  await scenario('P11-F', async open => {
+    const { page } = await open(NIGHT); const r = await page.evaluate(async d => { const x = ensureDayRecord(d), p = ms3PlanFor('2026-12-22'); x.pagesReadToday = 25; const t = ensureDayRecord('2026-12-22'); Object.assign(t.run, { logged: true, type: 'Interval', km: p.km, durationSec: p.km * 300 }); saveState(); switchTab('today'); p46Open(d); const a = document.getElementById('p46Hab').innerText.replace(/\s+/g, ' '); TODAY_STR = '2026-12-22'; p46Open('2026-12-22'); const b = document.getElementById('p46Hab').innerText.replace(/\s+/g, ' '); p46Close(); TODAY_STR = d; return [a, b, p.km]; }, D46);
+    check('P11-F1', '읽은 쪽수와 러닝 기록이 있으면 버튼 대신 기록값을 보여 줌 (따로 누를 필요 없음)', /독서 25쪽 O/.test(r[0]) && r[1].includes(`운동 ${r[2]}km O`), r);
+    const bad = await page.evaluate(d => { const s = JSON.parse(JSON.stringify(state)); s.backup = '<img src=x>'; s.exportedAt = '2999-01-01'; s.days[d].closing = { at: '<img src=x>', on: 5 }; s.days['2026-12-20'] = { ...s.days[d], closing: 'x', dayReview: { rate: 99, good: '<img src=x onerror=alert(1)>' } }; s.days['2026-12-19'] = s.days[d]; state = normalizeState(s); switchTab('today'); renderAll(); const o = [LR_P46.info().on, document.querySelectorAll('#p45DayCard img, #p46Backup img').length]; onPickDate('2026-12-20'); o.push(document.querySelectorAll('#p45DayCard img').length, document.getElementById('p46OpenBtn').textContent); p46Open('2026-12-20'); o.push(document.querySelectorAll('#p46Sheet img').length); p46Later(); o.push(state.backup.snooze); return o; }, D46);
+    check('P11-F2', '백업 파일에 이상한 값이 있어도 글자로만 보이고 멈추지 않음', bad[0] === '' && !bad[1] && !bad[2] && /마감하기/.test(bad[3]) && !bad[4] && bad[5] === '2026-12-24', bad);
+  });
+
+  await scenario('P11-G', async open => {
+    const { page } = await open({ ...NIGHT, device: { ...devices['iPhone SE'], viewport: { width: 320, height: 640 } } }); await page.setViewportSize({ width: 320, height: 640 }); await days46(page, '2026-12-10', '2026-12-21'); const out = [];
+    for (const id of ['p46Backup', 'p45DayCard', 'p46Sheet']) { await page.evaluate(id => { switchTab('today'); if (id === 'p46Sheet') { state.days['2026-12-20'].closing = { at: '21:00', on: '2026-12-20' }; p46Open(TODAY_STR); } }, id); await wait(page);
+      out.push(await page.evaluate(id => { const m = document.getElementById(id), all = [...m.querySelectorAll('*')].filter(e => e.getClientRects().length); return { id, w: document.documentElement.scrollWidth, out: all.filter(e => e.getBoundingClientRect().right > 321).length, small: all.filter(e => [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()) && parseFloat(getComputedStyle(e).fontSize) < 11).length, no: all.filter(e => /^(INPUT|SELECT|TEXTAREA)$/.test(e.tagName) && !(e.labels?.length || e.getAttribute('aria-label'))).length + all.filter(e => e.tagName === 'BUTTON' && !(e.innerText.trim() || e.getAttribute('aria-label'))).length }; }, id)); }
+    const foot = await page.evaluate(() => { const b = document.getElementById('p46Done').getBoundingClientRect(), y = document.getElementById('p46Body'); return [b.bottom <= innerHeight, y.scrollHeight > y.clientHeight, document.getElementById('p46Late').innerText.length > 0]; });
+    check('P11-G1', '320px: 안내·카드·마감 화면 모두 넘침 없음 · 11px 미만 없음 · 모든 칸과 버튼에 이름 · 마감 버튼은 늘 보임', out.every(o => o.w <= 320 && !o.out && !o.small && !o.no) && foot.every(Boolean), { out, foot });
+  });
+  /* P11-END */
+
 
   const errs = Object.entries(allErrors).filter(([, v]) => v.length);
   check('Z', '모든 시나리오에서 페이지 오류·콘솔 오류 0건', errs.length === 0, errs);
