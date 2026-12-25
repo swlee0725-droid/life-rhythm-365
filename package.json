@@ -1,8 +1,8 @@
 {
   "name": "life-rhythm-365",
-  "version": "4.6.0",
+  "version": "4.6.1",
   "private": true,
-  "description": "Life Rhythm 365 — 생활시간표 & 습관 통합 관리 (Phase 4.6)",
+  "description": "Life Rhythm 365 — 생활시간표 & 습관 통합 관리 (Phase 4.6.1)",
   "type": "module",
   "scripts": {
     "build:css": "node tools/build-css.mjs",

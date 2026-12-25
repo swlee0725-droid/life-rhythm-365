@@ -109,8 +109,8 @@
   ]
  },
  "days": {
-  "2026-05-18": {
-   "wakeTime": "04:30",
+  "2026-10-05": {
+   "wakeTime": "04:10",
    "fastingPreset": "14:10_0730",
    "fastingSuccess": true,
    "meals": {
@@ -168,10 +168,71 @@
    "planMode": "original",
    "planTargetWakeMin": 240,
    "source": "excel",
-   "importNote": "엑셀 결과 시트(2026.05.18~05.23)에서 가져온 기록"
+   "importNote": "테스트용 가상 기록"
   },
-  "2026-05-19": {
-   "wakeTime": "05:00",
+  "2026-10-06": {
+   "wakeTime": "04:40",
+   "fastingPreset": "14:10_0730",
+   "fastingSuccess": false,
+   "meals": {
+    "breakfast": {
+     "text": "",
+     "photo": ""
+    },
+    "lunch": {
+     "text": "",
+     "photo": ""
+    },
+    "dinner": {
+     "text": "",
+     "photo": ""
+    }
+   },
+   "waterMl": 0,
+   "noLateSnack": null,
+   "sober": true,
+   "drinkKind": "소주/회식",
+   "drinkGlasses": 2,
+   "meditationDone": false,
+   "pagesReadToday": 0,
+   "readingManualDone": false,
+   "eveningReflection": "",
+   "competencyDone": false,
+   "competencyTag": "Python/자동화",
+   "workoutDone": false,
+   "slotChecks": {},
+   "run": {
+    "logged": false,
+    "type": "Easy",
+    "km": 0,
+    "durationSec": 0,
+    "hrZone": "Z2 유산소",
+    "avgHr": 0,
+    "cadence": 0,
+    "vo2": 0,
+    "rhr": 0,
+    "hrv": 0,
+    "rpe": 6,
+    "digestionBufferOk": false,
+    "postLsdFuelOk": false,
+    "shoeId": "",
+    "memo": "",
+    "appliedKm": 0,
+    "appliedShoeId": ""
+   },
+   "strengthChecks": {
+    "lower": false,
+    "core": false,
+    "plyo": false,
+    "bedStretch": false
+   },
+   "planMode": "original",
+   "planTargetWakeMin": 240,
+   "source": "excel",
+   "importNote": "테스트용 가상 기록"
+  },
+  "2026-10-07": {
+   "wakeTime": "04:20",
    "fastingPreset": "14:10_0730",
    "fastingSuccess": true,
    "meals": {
@@ -229,10 +290,10 @@
    "planMode": "original",
    "planTargetWakeMin": 240,
    "source": "excel",
-   "importNote": "엑셀 결과 시트(2026.05.18~05.23)에서 가져온 기록"
+   "importNote": "테스트용 가상 기록"
   },
-  "2026-05-20": {
-   "wakeTime": "05:00",
+  "2026-10-08": {
+   "wakeTime": "05:10",
    "fastingPreset": "14:10_0730",
    "fastingSuccess": true,
    "meals": {
@@ -290,10 +351,10 @@
    "planMode": "original",
    "planTargetWakeMin": 240,
    "source": "excel",
-   "importNote": "엑셀 결과 시트(2026.05.18~05.23)에서 가져온 기록"
+   "importNote": "테스트용 가상 기록"
   },
-  "2026-05-21": {
-   "wakeTime": "05:30",
+  "2026-10-09": {
+   "wakeTime": "04:50",
    "fastingPreset": "14:10_0730",
    "fastingSuccess": true,
    "meals": {
@@ -313,67 +374,6 @@
    "waterMl": 0,
    "noLateSnack": null,
    "sober": true,
-   "drinkKind": "소주/회식",
-   "drinkGlasses": 2,
-   "meditationDone": false,
-   "pagesReadToday": 0,
-   "readingManualDone": false,
-   "eveningReflection": "",
-   "competencyDone": false,
-   "competencyTag": "Python/자동화",
-   "workoutDone": false,
-   "slotChecks": {},
-   "run": {
-    "logged": false,
-    "type": "Easy",
-    "km": 0,
-    "durationSec": 0,
-    "hrZone": "Z2 유산소",
-    "avgHr": 0,
-    "cadence": 0,
-    "vo2": 0,
-    "rhr": 0,
-    "hrv": 0,
-    "rpe": 6,
-    "digestionBufferOk": false,
-    "postLsdFuelOk": false,
-    "shoeId": "",
-    "memo": "",
-    "appliedKm": 0,
-    "appliedShoeId": ""
-   },
-   "strengthChecks": {
-    "lower": false,
-    "core": false,
-    "plyo": false,
-    "bedStretch": false
-   },
-   "planMode": "original",
-   "planTargetWakeMin": 240,
-   "source": "excel",
-   "importNote": "엑셀 결과 시트(2026.05.18~05.23)에서 가져온 기록"
-  },
-  "2026-05-22": {
-   "wakeTime": "05:30",
-   "fastingPreset": "14:10_0730",
-   "fastingSuccess": true,
-   "meals": {
-    "breakfast": {
-     "text": "",
-     "photo": ""
-    },
-    "lunch": {
-     "text": "",
-     "photo": ""
-    },
-    "dinner": {
-     "text": "",
-     "photo": ""
-    }
-   },
-   "waterMl": 0,
-   "noLateSnack": null,
-   "sober": false,
    "drinkKind": "소주/회식",
    "drinkGlasses": 2,
    "meditationDone": false,
@@ -412,10 +412,10 @@
    "planMode": "original",
    "planTargetWakeMin": 240,
    "source": "excel",
-   "importNote": "엑셀 결과 시트(2026.05.18~05.23)에서 가져온 기록"
+   "importNote": "테스트용 가상 기록"
   },
-  "2026-05-23": {
-   "wakeTime": "09:30",
+  "2026-10-10": {
+   "wakeTime": "06:00",
    "fastingPreset": "235h_1730",
    "fastingSuccess": false,
    "meals": {
@@ -434,7 +434,7 @@
    },
    "waterMl": 0,
    "noLateSnack": null,
-   "sober": false,
+   "sober": true,
    "drinkKind": "소주/회식",
    "drinkGlasses": 2,
    "meditationDone": false,
@@ -473,7 +473,7 @@
    "planMode": "original",
    "planTargetWakeMin": 240,
    "source": "excel",
-   "importNote": "엑셀 결과 시트(2026.05.18~05.23)에서 가져온 기록"
+   "importNote": "테스트용 가상 기록"
   },
   "2026-12-07": {
    "wakeTime": "05:05",

@@ -147,7 +147,13 @@ async function scenario(name, fn) {
   }
 }
 
-const MAY6 = '2026-05-18,2026-05-19,2026-05-20,2026-05-21,2026-05-22,2026-05-23';
+// 엑셀 결과 시트에서 가져온 기록(원본 04:00 계획) — 시험용 가상 값. [날짜, 기상, 단식, 운동, 금주]
+const EXCEL6 = [['2026-10-05', '04:10', true, true, true], ['2026-10-06', '04:40', false, false, true], ['2026-10-07', '04:20', true, true, true], ['2026-10-08', '05:10', true, false, false], ['2026-10-09', '04:50', true, true, true], ['2026-10-10', '06:00', false, true, true]];
+const EX6 = EXCEL6.map(r => r[0]).join(',');
+const addExcel = page => page.evaluate(async rows => {
+  rows.forEach(([d, wakeTime, fastingSuccess, workoutDone, sober]) => { const w = parseYmd(d).getDay(); state.days[d] = { ...makeDefaultDay(d), wakeTime, fastingSuccess, workoutDone, sober, meditationDone: false, readingManualDone: false, planMode: 'original', planTargetWakeMin: timeToMin(WAKE_DEFAULT.original[w]), planLinks: linksOf(defaultPlanSlots('original', w)), planFasting: FASTING_DEFAULT.original[w], source: 'excel' }; });
+  saveState(); await saveChain; renderAll();
+}, EXCEL6);
 
 async function main() {
   // ===== A. 새로 시작 · 실제 날짜 · 보기만 하면 저장 안 됨 · 월간 통계 =====
@@ -159,7 +165,7 @@ async function main() {
     check('A4', '기상 칸 비어 있음 + 목표 안내', (await page.inputValue('#wakeTimeInput')) === '' && (await T(page, '#wakeDeviationBadge')).includes('목표 05:00 · 기상 시각 미기록'), await T(page, '#wakeDeviationBadge'));
     let st = await stored(page);
     const lsLen = await page.evaluate(() => Object.keys(localStorage).filter(k => !['lifeRhythm365_seed_d001_v1', 'lifeRhythm365_gemini_key_v1', 'lifeRhythm365_ui_panels_v1'].includes(k)).length);   // 기기 전용 표시(시드 1회·API 키)는 빼고
-    check('A5', '처음 저장 = 5월 엑셀 6일 + 이번 주 예시 계획, 월 자산 없음 (IndexedDB, localStorage는 안 씀)', Object.keys(st.days).join(',') === MAY6 && Object.keys(st.months).length === 0 && st.days['2026-05-18'].vo2 === undefined && st.days['2026-05-18'].run.km === 0 && st.version === 5 && Object.keys(st.weeks).join() === '2026-12-14' && lsLen === 0, { days: Object.keys(st.days), weeks: Object.keys(st.weeks), lsLen });
+    check('A5', '처음 저장 = 하루 기록 0일 + 이번 주 예시 계획, 월 자산 없음 (IndexedDB, localStorage는 안 씀)', Object.keys(st.days).length === 0 && Object.keys(st.months).length === 0 && st.version === 5 && Object.keys(st.weeks).join() === '2026-12-14' && lsLen === 0, { days: Object.keys(st.days), weeks: Object.keys(st.weeks), lsLen });
     check('A6', '실시간 배너: 실제 요일·시각 (월 07:40 → 아침 식사)', (await T(page, '#liveKstClock')) === '월 07:40' && (await T(page, '#liveCurrentSlotTitle')).startsWith('07:30~08:00'), [await T(page, '#liveKstClock'), await T(page, '#liveCurrentSlotTitle')]);
     check('A7', '평일 단식 바: 식사 윈도우', (await T(page, '#fastingWindowStatus')).includes('식사 윈도우'), await T(page, '#fastingWindowStatus'));
     check('A8', '술 버튼 미기록(–), 도미노 경고 숨김', (await T(page, '#chkSoberToggle')) === '–' && !(await page.locator('#alcoholDominoAlert').isVisible()), await T(page, '#chkSoberToggle'));
@@ -171,13 +177,13 @@ async function main() {
     await page.evaluate(() => { shiftMonth(1); shiftMonth(-1); shiftMonth(-1); shiftMonth(-1); }); await wait(page);
     await page.evaluate(() => { shiftMonth(2); switchTab('today'); goToday(); }); await wait(page);
     st = await stored(page);
-    check('A9', '날짜·주·월 넘겨보기, 시간표·운동 탭 보기만 해서는 저장 데이터 그대로', Object.keys(st.days).length === 6 && Object.keys(st.months).length === 0 && Object.keys(st.weeks).join() === '2026-12-14', { days: Object.keys(st.days).length, months: Object.keys(st.months), weeks: Object.keys(st.weeks) });
+    check('A9', '날짜·주·월 넘겨보기, 시간표·운동 탭 보기만 해서는 저장 데이터 그대로', Object.keys(st.days).length === 0 && Object.keys(st.months).length === 0 && Object.keys(st.weeks).join() === '2026-12-14', { days: Object.keys(st.days).length, months: Object.keys(st.months), weeks: Object.keys(st.weeks) });
     await page.evaluate(() => switchTab('monthly')); await wait(page);
     const dec = await page.evaluate(() => ['analyticsDaysLogged', 'statAvgWake', 'statFastingRate', 'statSobrietyRate'].map(i => document.getElementById(i).innerText));
     check('A10', '12월 통계: 기록 0일 → 0%가 아니라 —', dec[0] === '0일 기록' && dec[2].startsWith('—'), dec);
-    await page.evaluate(() => { selectedMonth = '2026-05'; renderAll(); }); await wait(page);
+    await addExcel(page); await page.evaluate(() => { selectedMonth = '2026-10'; renderAll(); }); await wait(page);
     const may = await page.evaluate(() => ['analyticsDaysLogged', 'statAvgWake', 'statFastingRate', 'statReadingRate', 'statMeditationRate', 'statSobrietyRate', 'statMonthlyRunKm'].map(i => document.getElementById(i).innerText.replace(/\s+/g, ' ')));
-    check('A11', '5월 통계 = 엑셀 6일 (단식 5/6, 금주 3/6, 평균기상 05:50, 명상은 계획된 토요일 1일 기준 0/1, 운동은 계획된 5일 중 4일)', may[0] === '6일 기록' && may[1].startsWith('05:50') && may[2] === '83% 5/6일' && may[5] === '50% 3/6일' && may[4] === '0% 0/1일' && may[6] === '80% 4/5일 · 0.0km', may);
+    check('A11', '엑셀에서 가져온 6일의 월간 통계 (단식 4/6, 금주 5/6, 평균기상 04:52, 명상은 계획된 토요일 1일 기준 0/1, 운동은 계획된 5일 중 4일)', may[0] === '6일 기록' && may[1].startsWith('04:52') && may[2] === '67% 4/6일' && may[5] === '83% 5/6일' && may[4] === '0% 0/1일' && may[6] === '80% 4/5일 · 0.0km', may);
     await page.evaluate(() => { selectedMonth = '2026-12'; renderAll(); }); await wait(page);
     const fin0 = await page.evaluate(() => [document.getElementById('finMonthHint').innerText, document.getElementById('nwTotalText').innerText, document.getElementById('svgNetWorthTrend').innerText]);
     check('A12', '입력 안 한 달: 미입력 표시, 0원 그래프 없음', fin0[0].includes('아직 입력 전') && fin0[1] === '미입력' && fin0[2].includes('입력한 달이 없어요'), fin0);
@@ -206,7 +212,7 @@ async function main() {
     await page.click('button[aria-label="이전 날짜"]');
     await page.fill('#wakeTimeInput', '05:30'); await page.dispatchEvent('#wakeTimeInput', 'change'); await wait(page, 80);
     await page.click('button[aria-label="다음 날짜"]');
-    const wakeOf = () => page.evaluate(() => ['2026-12-13', '2026-12-14', '2026-05-18', '2026-05-19', '2026-05-20', '2026-05-21', '2026-05-22', '2026-05-23'].map(d => evaluateExcelVerdicts(d, state.days[d]).wake));
+    await addExcel(page); const wakeOf = () => page.evaluate(() => ['2026-12-13', '2026-12-14', '2026-10-05', '2026-10-06', '2026-10-07', '2026-10-08', '2026-10-09', '2026-10-10'].map(d => evaluateExcelVerdicts(d, state.days[d]).wake));
     const optBefore = await wakeOf();
     await page.evaluate(() => setScheduleMode('original')); await wait(page, 80);
     const orig = await wakeOf();
@@ -215,7 +221,7 @@ async function main() {
     const optAfter = await wakeOf();
     check('C1', '어제(12/13) 판정은 모드를 바꿔도 O 유지', optBefore[0] === 'ok' && orig[0] === 'ok' && optAfter[0] === 'ok', { optBefore, orig, optAfter });
     check('C2', 'Phase 4: 원본 04:00 모드는 없앰 — 원본을 골라도 오늘(12/14)은 최적화 기준 O 유지', optBefore[1] === 'ok' && orig[1] === 'ok' && optAfter[1] === 'ok' && origToast === '추천 최적화안 적용 · 오늘부터 이 계획으로 판정해요 (지난 기록은 당시 계획 그대로)' && (await page.evaluate(() => state.settings.scheduleMode)) === 'optimized', origToast);
-    check('C3', '5월 엑셀 기상 판정은 모드와 무관하게 1/6 (04:00 기준)', JSON.stringify(optBefore.slice(2)) === JSON.stringify(orig.slice(2)) && optBefore.slice(2).filter(x => x === 'ok').length === 1, optBefore.slice(2));
+    check('C3', '엑셀에서 가져온 기록의 기상 판정은 모드와 무관하게 2/6 (04:00 기준)', JSON.stringify(optBefore.slice(2)) === JSON.stringify(orig.slice(2)) && optBefore.slice(2).filter(x => x === 'ok').length === 2, optBefore.slice(2));
     await page.evaluate(() => addReadPages(10)); await wait(page, 80);
     const book = await page.evaluate(() => getActiveBook().currentPages);
     check('G1', '+10쪽 → 부족 (20쪽 미만), 책 220쪽', (await cards(page))[3] === '독서:부족' && book === 220, [(await cards(page))[3], book]);
@@ -336,24 +342,24 @@ async function main() {
     check('I1', '깨진 파일 → 거부, 데이터 그대로', (await toast(page)).includes('JSON 형식이 아니에요') && st.days['2026-12-14']?.wakeTime === '05:10', await toast(page));
     await importFile(page, 'empty.json', '{"days":{}}');
     st = await stored(page);
-    check('I2', '{days:{}} 파일 → 거부 (v2는 전부 삭제됨)', (await toast(page)).includes('백업 파일이 아니에요') && Object.keys(st.days).length === 7, [await toast(page), Object.keys(st.days).length]);
+    check('I2', '{days:{}} 파일 → 거부 (v2는 전부 삭제됨)', (await toast(page)).includes('백업 파일이 아니에요') && Object.keys(st.days).length === 1, [await toast(page), Object.keys(st.days).length]);
     const good = JSON.parse(JSON.stringify(st)); good.days = { '2026-12-01': { ...st.days['2026-12-14'], wakeTime: '05:00' } };
     o.dialogMode = 'dismiss';
     await importFile(page, 'good.json', JSON.stringify(good), { expectToast: false });
     st = await stored(page);
-    check('I3', '확인 창에서 취소 → 데이터 그대로, 자동 백업 없음', Object.keys(st.days).length === 7 && !(await kv(page, 'beforeRestore')), o.dialogs[o.dialogs.length - 1]);
+    check('I3', '확인 창에서 취소 → 데이터 그대로, 자동 백업 없음', Object.keys(st.days).length === 1 && !(await kv(page, 'beforeRestore')), o.dialogs[o.dialogs.length - 1]);
     o.dialogMode = 'accept';
     await importFile(page, 'good.json', JSON.stringify(good));
     st = await stored(page);
     const bk = await kv(page, 'beforeRestore');
-    check('I4', '확인 → 현재 데이터를 IndexedDB에 자동 백업 후 교체, 되돌리기 버튼 켜짐', JSON.stringify(Object.keys(st.days)) === '["2026-12-01"]' && bk && Object.keys(JSON.parse(bk.json).days).length === 7 && !(await page.locator('#btnUndoRestore').isDisabled()), { dialog: o.dialogs[o.dialogs.length - 1] });
+    check('I4', '확인 → 현재 데이터를 IndexedDB에 자동 백업 후 교체, 되돌리기 버튼 켜짐', JSON.stringify(Object.keys(st.days)) === '["2026-12-01"]' && bk && Object.keys(JSON.parse(bk.json).days).length === 1 && !(await page.locator('#btnUndoRestore').isDisabled()), { dialog: o.dialogs[o.dialogs.length - 1] });
     await clearToast(page);
     await page.click('#btnUndoRestore'); await waitToast(page);
     st = await stored(page);
-    check('I5', '직전 복원 되돌리기 → 원래 7일 복구, 자동 백업 지움, 버튼 꺼짐', Object.keys(st.days).length === 7 && st.days['2026-12-14'].wakeTime === '05:10' && (await page.locator('#btnUndoRestore').isDisabled()) && !(await kv(page, 'beforeRestore')), await toast(page));
+    check('I5', '직전 복원 되돌리기 → 원래 1일 복구, 자동 백업 지움, 버튼 꺼짐', Object.keys(st.days).length === 1 && st.days['2026-12-14'].wakeTime === '05:10' && (await page.locator('#btnUndoRestore').isDisabled()) && !(await kv(page, 'beforeRestore')), await toast(page));
     await importFile(page, 'LifeRhythm365_Backup_v2.json', readFileSync(join(FIX, 'legacy_v2_state.json'), 'utf8'));
     st = await stored(page);
-    check('I6', 'v2 백업 파일 → 데모·빈 기록 빼고 가져옴', Object.keys(st.days).length === 8 && st.days['2026-12-15']?.sober === false && !st.days['2026-12-14'] && o.dialogs[o.dialogs.length - 1].includes('빈 기록 2일·데모 기록 12일'), { days: Object.keys(st.days), dialog: o.dialogs[o.dialogs.length - 1] });
+    check('I6', 'v2 백업 파일 → 데모·빈 기록 빼고 가져옴', Object.keys(st.days).length === 8 && st.days['2026-12-15']?.sober === false && !st.days['2026-12-14'] && o.dialogs[o.dialogs.length - 1].includes('빈 기록 2일·데모 기록 6일'), { days: Object.keys(st.days), dialog: o.dialogs[o.dialogs.length - 1] });
   });
 
   // ===== J. 데모 보기 =====
@@ -370,7 +376,7 @@ async function main() {
     const after = await rawState(page);
     check('J1', '데모 보기: 배너 + 12/13 시범 데이터 6/6', inDemo[0] && inDemo[1] === '2026.12.13 (일)' && inDemo[2] === '6/6 달성', inDemo);
     check('J2', '데모에서 바꿔도 저장 안 됨, 백업 내보내기 막힘', before === during && blocked.includes('데모 보기 중에는 백업하지 않아요'), blocked);
-    check('J3', '데모 종료 → 내 기록·오늘(12/14)로 복귀', before === after && !(await page.locator('#demoBanner').isVisible()) && (await T(page, '#currentDateLabel')) === '2026.12.14 (월)' && (await page.evaluate(() => Object.keys(state.days).length)) === 6, await T(page, '#currentDateLabel'));
+    check('J3', '데모 종료 → 내 기록·오늘(12/14)로 복귀', before === after && !(await page.locator('#demoBanner').isVisible()) && (await T(page, '#currentDateLabel')) === '2026.12.14 (월)' && (await page.evaluate(() => Object.keys(state.days).length)) === 0, await T(page, '#currentDateLabel'));
   });
 
   // ===== K. v2 저장 데이터 자동 정리 → IndexedDB =====
@@ -380,8 +386,8 @@ async function main() {
     const notice = await T(page, '#appNoticeText');
     const st = await stored(page);
     const d13 = st.days['2026-12-13'], d15 = st.days['2026-12-15'];
-    check('K1', '안내: 가져온 2일 / 빈 기록 2일 / 데모 12일 / 월 11개월 제외', notice.includes('기록 2일을 가져왔어요') && notice.includes('빈 기록 2일') && notice.includes('데모 기록 12일') && notice.includes('11개월'), notice);
-    check('K2', '남은 날짜 = 5월 엑셀 6일 + 직접 입력한 12/13·12/15', JSON.stringify(Object.keys(st.days).sort()) === JSON.stringify([...MAY6.split(','), '2026-12-13', '2026-12-15']), Object.keys(st.days));
+    check('K1', '안내: 가져온 8일 / 빈 기록 2일 / 데모 6일 / 월 11개월 제외', notice.includes('기록 8일을 가져왔어요') && notice.includes('빈 기록 2일') && notice.includes('데모 기록 6일') && notice.includes('11개월'), notice);
+    check('K2', '남은 날짜 = 저장돼 있던 엑셀 6일(값 그대로, 채워 넣은 러닝 숫자는 뺌) + 직접 입력한 12/13·12/15', JSON.stringify(Object.keys(st.days).sort()) === JSON.stringify([...EX6.split(','), '2026-12-13', '2026-12-15']) && EXCEL6.every(([d, w, f, o, b]) => { const r = st.days[d]; return r.wakeTime === w && r.fastingSuccess === f && r.workoutDone === o && r.sober === b && r.source === 'excel' && r.planMode === 'original' && r.planTargetWakeMin === 240 && r.run.km === 0 && !r.run.logged; }), Object.keys(st.days));
     check('K3', '12/13: 직접 고친 기상·물 칸만 남고(물은 데모 2.0L+250ml) 데모 판정값은 미기록', d13.wakeTime === '05:40' && d13.waterMl === 2250 && d13.fastingSuccess === null && d13.meditationDone === null && d13.pagesReadToday === 0, { wake: d13.wakeTime, water: d13.waterMl, fast: d13.fastingSuccess });
     check('K4', '12/15: 기상·마심·저장한 러닝(10km, 러닝화 장부 포함) 그대로', d15.wakeTime === '05:05' && d15.sober === false && d15.run.logged === true && d15.run.km === 10 && d15.run.durationSec === 3000 && d15.run.appliedKm === 10 && d15.run.appliedShoeId === 'sh_nova5' && d15.workoutDone === true && st.shoes.find(x => x.id === 'sh_nova5').mileageKm === 224.5, { run: d15.run });
     const ls = await page.evaluate(() => ({ v3: !!localStorage.getItem('lifeRhythm365_timetable_v3'), flag: !!localStorage.getItem('lifeRhythm365_v5_moved_to_idb') }));
@@ -401,9 +407,9 @@ async function main() {
   // ===== O. 엑셀 출처 표시 · 주간 트래커 =====
   await scenario('O', async open => {
     const { page } = await open({ now: '2026-12-14T08:00:00+09:00' });
-    await page.evaluate(() => { switchTab('timetable'); jumpToMayDiagnosticWeek(); }); await wait(page);
+    await addExcel(page); await page.evaluate(() => { switchTab('timetable'); onPickDate('2026-10-10'); }); await wait(page);
     const rows = await page.$$eval('#excelResultWeeklyTbody tr', trs => trs.map(tr => [...tr.children].map(td => td.innerText.trim()).join(' ')));
-    check('O1', "5월 주간 트래커: 엑셀 6일 📥, 원본안에 없던 평일 명상은 '없음', 목요일 운동은 '쉼', 5/24(일) 미기록은 —", rows[0].startsWith('5/18(월) 📥 04:30 O O 부족 없음 안마심') && rows[3].split(' ')[4] === '쉼' && rows[6] === '5/24(일) — — — — — —', rows);
+    check('O1', "주간 기록표: 엑셀에서 가져온 6일 📥, 원본안에 없던 평일 명상은 '없음', 목요일 운동은 '쉼', 10/11(일) 미기록은 —", rows[0].startsWith('10/5(월) 📥 04:10 O O 부족 없음 안마심') && rows[3].split(' ')[4] === '쉼' && rows[6] === '10/11(일) — — — — — —', rows);
     await page.evaluate(() => switchTab('today')); await wait(page);
     check('O2', '오늘 탭에 엑셀 출처 표시', await page.locator('#excelSourceChip').isVisible(), await T(page, '#excelSourceChip'));
   });
@@ -1150,7 +1156,7 @@ async function main() {
         for (const k of await caches.keys()) out[k] = (await (await caches.open(k)).keys()).map(r => new URL(r.url).pathname).sort();
         return out;
       });
-      check('X4', '서비스 워커 설치 → 앱 파일(화면·아이콘·매니페스트)을 기기에 보관', ctl && JSON.stringify(cached['lr365-app-4.6.0']) === JSON.stringify(['/icons/apple-touch-icon.png', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/maskable-512.png', '/index.html', '/manifest.webmanifest']), { ctl, cached });
+      check('X4', '서비스 워커 설치 → 앱 파일(화면·아이콘·매니페스트)을 기기에 보관', ctl && JSON.stringify(cached['lr365-app-4.6.1']) === JSON.stringify(['/icons/apple-touch-icon.png', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/maskable-512.png', '/index.html', '/manifest.webmanifest']), { ctl, cached });
       await page.evaluate(() => onWakeTimeChange('05:12'));
       await page.evaluate(() => saveChain);
       await srv2.stop();
@@ -2286,8 +2292,8 @@ async function main() {
   const saveBtn = page => page.click('#p46Backup button:has-text("기기에 저장")'), hasBk = page => page.evaluate(() => { switchTab('today'); return document.getElementById('p46Backup')?.innerText.replace(/\s+/g, ' ') || ''; });
 
   await scenario('P11-A', async open => {
-    const { page } = await open({ ...N45, ...KEY }); await days46(page, '2026-12-23', '2026-12-24'); const two = await hasBk(page); await days46(page, '2026-12-22', '2026-12-24'); const three = await hasBk(page);
-    check('P11-A1', '백업한 적이 없으면 내 기록이 3일 쌓였을 때부터 안내 (엑셀 5월 기록은 세지 않음)', !two && /백업한 기록이 없어요/.test(three) && /기록 3일/.test(three), { two, three });
+    const { page } = await open({ ...N45, ...KEY }); await addExcel(page); await days46(page, '2026-12-23', '2026-12-24'); const two = await hasBk(page); await days46(page, '2026-12-22', '2026-12-24'); const three = await hasBk(page);
+    check('P11-A1', '백업한 적이 없으면 내 기록이 3일 쌓였을 때부터 안내 (엑셀에서 가져온 기록은 세지 않음)', !two && /백업한 기록이 없어요/.test(three) && /기록 3일/.test(three), { two, three });
     await page.evaluate(() => onPickDate('2026-12-20')); const [dl] = await Promise.all([page.waitForEvent('download'), saveBtn(page)]); await wait(page); const f = JSON.parse(readFileSync(await dl.path(), 'utf8')), s = await stored(page), gone = !(await page.$('#p46Backup'));
     check('P11-A2', "'기기에 저장' → 오늘 날짜 이름의 파일, 백업한 때 저장, 안내 사라짐 · 파일에 API 키 없음", dl.suggestedFilename() === 'LifeRhythm365_Backup_2026-12-24.json' && f.backup.at === s.backup.at && s.backup.at.startsWith('2026-12-24T11:10') && gone && !JSON.stringify(f).includes('SECRET-KEY') && Object.keys(f.days).length === Object.keys(s.days).length, { n: dl.suggestedFilename(), b: s.backup });
     const go = async t => { await at(page, t); await roll(page); return hasBk(page); };
@@ -2363,6 +2369,17 @@ async function main() {
     check('P11-G1', '320px: 안내·카드·마감 화면 모두 넘침 없음 · 11px 미만 없음 · 모든 칸과 버튼에 이름 · 마감 버튼은 늘 보임', out.every(o => o.w <= 320 && !o.out && !o.small && !o.no) && foot.every(Boolean), { out, foot });
   });
   /* P11-END */
+
+  // ===== P12. Phase 4.6.1: 앱에 심어 둔 옛 엑셀 기록을 뺌 =====
+  await scenario('P12-A', async open => {
+    const { page } = await open(N45); const n = await page.evaluate(() => { enterDemoMode(); const d = Object.keys(state.days).filter(x => x < '2026-11-26').length; exitDemoMode(); return [Object.keys(state.days).length, d, Object.keys(buildFreshState(TODAY_STR).days).length]; });
+    check('P12-A1', '처음 시작 · 데모 보기 · 새 상태 어디에도 미리 넣은 지난 기록이 없음', n.join() === '0,0,0', n);
+    const again = async () => { await page.reload(); await ready(page); await wait(page); }; await addExcel(page); await again(); await page.evaluate(() => saveStateNow()); const a = (await stored(page)).days; await page.reload(); await ready(page); await wait(page); await page.evaluate(() => { toggleFastingSuccess(); }); const b = (await stored(page)).days, same = EXCEL6.every(([d, w, f, o, s]) => JSON.stringify(a[d]) === JSON.stringify(b[d]) && b[d].wakeTime === w && b[d].fastingSuccess === f && b[d].workoutDone === o && b[d].sober === s && b[d].source === 'excel' && b[d].planTargetWakeMin === 240);
+    await page.evaluate(() => { switchTab('today'); onPickDate('2026-10-06'); }); const chip = await page.locator('#excelSourceChip').isVisible();
+    check('P12-A2', '이미 저장돼 있던 엑셀 기록은 앱을 다시 열고 다른 날을 기록해도 바뀌지 않음 · 출처 표시도 그대로', same && Object.keys(b).length === 7 && chip, { n: Object.keys(b).length, same, chip });
+    const drink = await page.evaluate(() => document.getElementById('alcoholDominoAlert').textContent); check('P12-A3', '음주 안내 문구에 개인 기록 수치가 없음', /기상이 늦어지고/.test(drink) && !/월 결과 시트|\+\d+~\d+분/.test(drink), drink.trim().slice(0, 80));
+  });
+  /* P12-END */
 
 
   const errs = Object.entries(allErrors).filter(([, v]) => v.length);
