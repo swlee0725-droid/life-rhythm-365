@@ -1,8 +1,8 @@
 {
   "name": "life-rhythm-365",
-  "version": "4.6.1",
+  "version": "5.0.1",
   "private": true,
-  "description": "Life Rhythm 365 — 생활시간표 & 습관 통합 관리 (Phase 4.6.1)",
+  "description": "SWing — 생활시간표 & 습관 통합 관리 (5.0.1)",
   "type": "module",
   "scripts": {
     "build:css": "node tools/build-css.mjs",

@@ -1,0 +1,20 @@
+# 빌드 결과 · 이 컴퓨터 설정
+.gradle/
+build/
+local.properties
+*.apk
+*.aab
+*.idsig
+.idea/
+*.iml
+
+# 서명 키는 절대 올리지 않음
+signing.properties
+*.p12
+*.jks
+*.keystore
+
+# 'npx cap sync android'가 만드는 것
+capacitor-cordova-android-plugins/
+app/src/main/assets/
+app/src/main/res/xml/config.xml

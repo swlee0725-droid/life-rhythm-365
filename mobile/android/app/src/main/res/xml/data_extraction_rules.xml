@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 구글 계정 백업에는 아무것도 올리지 않음. 새 폰으로 직접 옮길 때는 기록은 옮기고, 이 폰에서만 풀리는 Garmin 키는 뺌 -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="root" />
+        <exclude domain="file" />
+        <exclude domain="database" />
+        <exclude domain="sharedpref" />
+        <exclude domain="external" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="sharedpref" path="garmin.xml" />
+    </device-transfer>
+</data-extraction-rules>

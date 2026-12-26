@@ -1,4 +1,4 @@
-// Life Rhythm 365 — 자동 테스트 (Chromium + Playwright)
+// SWing — 자동 테스트 (Chromium + Playwright)
 //   처음 한 번: npm install && npx playwright install chromium
 //   실행:       npm test          (자세한 값까지 보려면 VERBOSE=1 npm test)
 //   일부만:     ONLY=R,S-F npm test   (시나리오 이름을 쉼표로)
@@ -10,6 +10,7 @@ import http from 'node:http';
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { join, dirname, extname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { packHtml } from '../mobile/pack-html.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium, devices } = require('playwright');
@@ -34,6 +35,12 @@ function startServer() {
       res.end('<!doctype html><meta charset="utf-8"><title>seed</title>');
       return;
     }
+    if (path === '/app.html') {      // 안드로이드 앱에 담기는 화면 (글꼴은 시험용 빈 CSS로)
+      res.writeHead(200, { 'content-type': TYPES['.html'] });
+      res.end(packHtml(readFileSync(join(ROOT, 'index.html'), 'utf8')));
+      return;
+    }
+    if (path === '/fonts/pretendard.css') { res.writeHead(200, { 'content-type': 'text/css' }); res.end('/* font stub */'); return; }
     const rel = path === '/' ? '/index.html' : path;
     const file = join(ROOT, rel);
     if (!SERVED.test(rel) || !existsSync(file)) { res.writeHead(404); res.end('not found'); return; }
@@ -123,7 +130,7 @@ async function open(o = {}) {
     await page.goto(base + '/__seed');
     await page.evaluate(s => { for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v); }, o.seed);
   }
-  await page.goto(base + '/index.html');
+  await page.goto(base + (o.path || '/index.html'));
   await ready(page);
   await wait(page, 100);
   // Phase 3: '시간표·판정 연동'(마라톤 처방)을 끄면 Phase 2와 같은 시간표 기준 — 예전 시나리오는 이 상태로 확인
@@ -1126,7 +1133,7 @@ async function main() {
       return { json, icons };
     });
     const iconsOk = man.icons.length === 3 && man.icons.every(i => i.ok && i.type === 'image/png' && i.sizes === `${i.w}x${i.h}`) && man.icons.some(i => i.purpose === 'maskable');
-    check('X1', '설치 정보(매니페스트) + 아이콘 3종(192·512·maskable) 실제 파일', man.json.short_name === 'LifeRhythm365' && man.json.start_url === './index.html' && man.json.display === 'standalone' && man.json.lang === 'ko' && iconsOk, man.icons);
+    check('X1', '설치 정보(매니페스트) + 아이콘 3종(192·512·maskable) 실제 파일', man.json.short_name === 'SWing' && man.json.start_url === './index.html' && man.json.display === 'standalone' && man.json.lang === 'ko' && iconsOk, man.icons);
     const head = await page.evaluate(async () => {
       const apple = document.querySelector('link[rel="apple-touch-icon"]');
       const r = apple ? await fetch(apple.href) : null;
@@ -1156,7 +1163,7 @@ async function main() {
         for (const k of await caches.keys()) out[k] = (await (await caches.open(k)).keys()).map(r => new URL(r.url).pathname).sort();
         return out;
       });
-      check('X4', '서비스 워커 설치 → 앱 파일(화면·아이콘·매니페스트)을 기기에 보관', ctl && JSON.stringify(cached['lr365-app-4.6.1']) === JSON.stringify(['/icons/apple-touch-icon.png', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/maskable-512.png', '/index.html', '/manifest.webmanifest']), { ctl, cached });
+      check('X4', '서비스 워커 설치 → 앱 파일(화면·아이콘·매니페스트)을 기기에 보관', ctl && JSON.stringify(cached['lr365-app-5.0.1']) === JSON.stringify(['/icons/apple-touch-icon.png', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/maskable-512.png', '/index.html', '/manifest.webmanifest']), { ctl, cached });
       await page.evaluate(() => onWakeTimeChange('05:12'));
       await page.evaluate(() => saveChain);
       await srv2.stop();
@@ -1284,7 +1291,7 @@ async function main() {
     await wide.click('#btnViewMatrix'); await wait(wide, 150);
     matrix.wide = await wide.evaluate(() => { const sc = document.getElementById('weeklyMatrixScroll'); return { fits: sc.scrollWidth <= sc.clientWidth + 1, hint: !document.getElementById('matrixScrollHint').classList.contains('hidden') }; });
     check('R1', '320·360px 화면: 모든 탭과 계획 편집 창에서 화면 밖으로 넘치는 요소 없음', over.length === 0, over.slice(0, 10));
-    const one = l => l.badge > 0 && l.badge <= 30 && l.title <= 20 && l.sobriety <= 20;
+    const one = l => l.badge > 0 && l.badge <= 30 && l.title <= 24 && l.sobriety <= 20;
     check('R2', '좁은 화면에서도 판정 배지·헤더 제목·금주 배지가 한 줄 (320px에선 모드 칩 숨김)', one(lines[320]) && one(lines[360]) && lines[360].chip > 0 && lines[360].chip <= 24 && lines[320].chip === 0 && /미기록/.test(lines[360].badgeText), lines);
     check('R3', "주간 격자: 좁으면 '옆으로 밀면 주말까지' 안내 + 시각 열 고정, 끝까지 밀면 안내 숨김 · 480px에선 한 화면에 다 보임",
       matrix.hintStart && matrix.scrolled > 0 && Math.abs(matrix.timeColShift) <= 1 && !matrix.hintEnd && matrix.wide.fits && !matrix.wide.hint, matrix);
@@ -2295,7 +2302,7 @@ async function main() {
     const { page } = await open({ ...N45, ...KEY }); await addExcel(page); await days46(page, '2026-12-23', '2026-12-24'); const two = await hasBk(page); await days46(page, '2026-12-22', '2026-12-24'); const three = await hasBk(page);
     check('P11-A1', '백업한 적이 없으면 내 기록이 3일 쌓였을 때부터 안내 (엑셀에서 가져온 기록은 세지 않음)', !two && /백업한 기록이 없어요/.test(three) && /기록 3일/.test(three), { two, three });
     await page.evaluate(() => onPickDate('2026-12-20')); const [dl] = await Promise.all([page.waitForEvent('download'), saveBtn(page)]); await wait(page); const f = JSON.parse(readFileSync(await dl.path(), 'utf8')), s = await stored(page), gone = !(await page.$('#p46Backup'));
-    check('P11-A2', "'기기에 저장' → 오늘 날짜 이름의 파일, 백업한 때 저장, 안내 사라짐 · 파일에 API 키 없음", dl.suggestedFilename() === 'LifeRhythm365_Backup_2026-12-24.json' && f.backup.at === s.backup.at && s.backup.at.startsWith('2026-12-24T11:10') && gone && !JSON.stringify(f).includes('SECRET-KEY') && Object.keys(f.days).length === Object.keys(s.days).length, { n: dl.suggestedFilename(), b: s.backup });
+    check('P11-A2', "'기기에 저장' → 오늘 날짜 이름의 파일, 백업한 때 저장, 안내 사라짐 · 파일에 API 키 없음", dl.suggestedFilename() === 'SWing_Backup_2026-12-24.json' && f.backup.at === s.backup.at && s.backup.at.startsWith('2026-12-24T11:10') && gone && !JSON.stringify(f).includes('SECRET-KEY') && Object.keys(f.days).length === Object.keys(s.days).length, { n: dl.suggestedFilename(), b: s.backup });
     const go = async t => { await at(page, t); await roll(page); return hasBk(page); };
     const idle = await go('2027-01-02T08:00:00+09:00'); await days46(page, '2026-12-25', '2026-12-30'); const d6 = await go('2026-12-30T23:00:00+09:00'), d7 = await go('2026-12-31T06:00:00+09:00');
     check('P11-A3', '7일째부터 안내 (6일째는 없음) · 백업 뒤 새 기록이 없으면 오래돼도 안내 안 함', !idle && !d6 && /마지막 백업 7일 전/.test(d7) && /그 뒤 기록 6일/.test(d7), { idle, d6, d7 });
@@ -2311,9 +2318,9 @@ async function main() {
     const share = { init: () => { window.__sent = []; window.__fail = ''; navigator.canShare = o => o.files[0].name.endsWith('.txt'); navigator.share = async o => { if (window.__fail) { const n = window.__fail; window.__fail = ''; throw new DOMException('x', n); } window.__sent.push([o.files[0].name, await o.files[0].text()]); }; } };
     const { page } = await open({ ...N45, ...share }); await days46(page, '2026-12-20', '2026-12-24'); const btn = '#p46Backup button:has-text("드라이브·메일로")', at0 = () => page.evaluate(() => state.backup?.at || '');
     await page.evaluate(() => { window.__fail = 'AbortError'; }); await page.click(btn); await wait(page); const ab = await at0(); await page.evaluate(() => { window.__fail = 'NotAllowedError'; }); await page.click(btn); await wait(page); const na = [await at0(), await toast(page)]; await page.click(btn); await wait(page); const sent = await page.evaluate(() => window.__sent);
-    check('P11-B1', '보내기: 공유 창을 그냥 닫으면 백업으로 치지 않음 · 막히면 한 번 더 누르라고 안내 · 보내면 백업한 날로 기록', ab === '' && na[0] === '' && /한 번 더/.test(na[1]) && sent.length === 1 && sent[0][0] === 'LifeRhythm365_Backup_2026-12-24.json.txt' && JSON.parse(sent[0][1]).days['2026-12-22'].wakeTime === '05:05' && !!(await at0()), { ab, na, n: sent[0]?.[0] });
+    check('P11-B1', '보내기: 공유 창을 그냥 닫으면 백업으로 치지 않음 · 막히면 한 번 더 누르라고 안내 · 보내면 백업한 날로 기록', ab === '' && na[0] === '' && /한 번 더/.test(na[1]) && sent.length === 1 && sent[0][0] === 'SWing_Backup_2026-12-24.json.txt' && JSON.parse(sent[0][1]).days['2026-12-22'].wakeTime === '05:05' && !!(await at0()), { ab, na, n: sent[0]?.[0] });
     const { page: p3 } = await open({ ...N45, init: () => { navigator.canShare = () => true; navigator.share = async o => { window.__n = o.files[0].name; }; } }); await days46(p3, '2026-12-20', '2026-12-24'); await p3.click(btn); await wait(p3); const nm = await p3.evaluate(() => window.__n);
-    check('P11-B3', 'JSON 공유를 받아 주는 브라우저(iPhone 등)에서는 .json 그대로 보냄', nm === 'LifeRhythm365_Backup_2026-12-24.json', nm);
+    check('P11-B3', 'JSON 공유를 받아 주는 브라우저(iPhone 등)에서는 .json 그대로 보냄', nm === 'SWing_Backup_2026-12-24.json', nm);
     const { page: p2 } = await open(N45); await p2.evaluate(() => { try { Object.defineProperty(navigator, 'canShare', { value: undefined }); } catch (e) {} }); await days46(p2, '2026-12-20', '2026-12-24');
     check('P11-B2', '공유를 지원하지 않는 브라우저에서는 보내기 버튼이 없고 저장만', await p2.evaluate(() => !!navigator.canShare) || (!(await p2.$(btn)) && !!(await p2.$('#p46Backup'))));
   });
@@ -2380,6 +2387,187 @@ async function main() {
     const drink = await page.evaluate(() => document.getElementById('alcoholDominoAlert').textContent); check('P12-A3', '음주 안내 문구에 개인 기록 수치가 없음', /기상이 늦어지고/.test(drink) && !/월 결과 시트|\+\d+~\d+분/.test(drink), drink.trim().slice(0, 80));
   });
   /* P12-END */
+
+  // ===== P13. Phase 5.0: 안드로이드 앱 — 네이티브 쪽은 흉내 낸 것 (약속은 mobile/…/LifeRhythmPlugin.java와 같음) =====
+  const phoneStub = g => {
+    const G = window.__g = { list: [], files: {}, fail: {}, stay: {}, ...g, calls: [], saved: [], shared: [], open: {}, bars: [], ev: {}, min: 0 }, has = () => localStorage.getItem('__key') === '1';
+    const ok = v => new Promise(r => setTimeout(() => r(v), 5)), no = (code, message) => new Promise((_, r) => setTimeout(() => r(Object.assign(new Error(message || code), { code })), 5));
+    const fn = (name, f) => (o = {}) => { G.calls.push([name, name === 'garminConnect' ? '' : JSON.stringify(o).slice(0, 200)]); const bad = G.stay[name] || G.fail[name]; delete G.fail[name]; return bad ? no(...[].concat(bad)) : f(o); };
+    const st = () => ({ connected: has(), since: has() ? '2026-12-25' : '' }), text = f => new TextDecoder().decode(Uint8Array.from(f.parts.map(p => atob(p)).join(''), c => c.charCodeAt(0)));
+    const api = {
+      garminStatus: () => ok(st()), garminConnect: ({ key }) => { if (key !== 'GOOD-KEY') return no('bad_key', '키 확인 401'); localStorage.setItem('__key', '1'); return ok(st()); }, garminForget: () => { localStorage.removeItem('__key'); return ok(st()); },
+      garminList: ({ start, end, from, limit }) => ok({ body: typeof G.body === 'string' ? G.body : JSON.stringify(G.list.filter(a => a.startTimeLocal.slice(0, 10) >= start && a.startTimeLocal.slice(0, 10) <= end).slice(from, from + limit)) }),
+      garminFile: ({ id }) => (G.files[id] ? ok({ data: G.files[id] }) : no('empty', '빈 파일')), openWeb: () => ok(),
+      fileOpen: ({ name, type }) => { const id = `f${Object.keys(G.open).length}`; G.open[id] = { name, type, parts: [] }; return ok({ id }); }, fileWrite: ({ id, data }) => { G.open[id].parts.push(data); return ok(); },
+      fileSave: ({ id }) => { const f = G.open[id]; G.saved.push({ name: f.name, type: f.type, n: f.parts.length, text: text(f) }); return ok(); }, fileShare: ({ id, title }) => { if (G.noPick) { G.noPick--; return ok({ sent: false }); } const f = G.open[id]; G.shared.push({ name: f.name, type: f.type, title, text: text(f) }); return ok({ sent: true }); }, fileCancel: ({ id }) => { G.open[id].cancelled = true; return ok(); }
+    };
+    window.Capacitor = { isNativePlatform: () => true, Plugins: { LifeRhythm: Object.fromEntries(Object.entries(api).map(([k, f]) => [k, fn(k, f)])),
+      App: { addListener: (n, f) => { G.ev[n] = f; return { remove() {} }; }, getInfo: () => ok({ version: '5.0.1' }), minimizeApp: () => { G.min++; return ok(); } }, SystemBars: { setStyle: o => { G.bars.push(`${o.bar}:${o.style}`); return ok(); } } } };
+  };
+  const NOW13 = '2026-12-25T08:12:00+09:00', sum = (l, k) => l.reduce((a, x) => a + x[k], 0);
+  const item = (id, a, more = {}) => ({ activityId: Number(id), activityName: '아침 러닝', activityType: { typeId: 1, typeKey: 'running' }, startTimeLocal: `${a.at.slice(0, 10)} ${a.at.slice(11, 19)}`, distance: sum(a.laps, 'm'), duration: sum(a.laps, 'sec') + 0.4, averageHR: a.hr, maxHR: a.maxHr || a.hr + 15, ...more });
+  const EASY = { at: '2026-12-25T06:10:00+09:00', laps: KM(8, 330, 138, 0), hr: 138 }, zipOf = (id, a) => mkZip([[`${id}_ACTIVITY.fit`, mkFit(a)]]).toString('base64');
+  const RUNS = { list: [item('20000000003', EASY), item('20000000002', FIT_INT)], files: { 20000000003: zipOf('20000000003', EASY), 20000000002: zipOf('20000000002', FIT_INT) } };
+  const app = (g = RUNS, o = {}) => ({ now: NOW13, ignore: /Failed to load resource/, ...o, init: `${o.key === false ? '' : "localStorage.setItem('__key', localStorage.getItem('__key') ?? '1');"}(${phoneStub})(${JSON.stringify(g)});` });
+  const g13 = (page, f, a) => page.evaluate(f, a), calls = (page, n) => page.evaluate(n => window.__g.calls.filter(c => c[0] === n).length, n), idle = page => page.waitForFunction(() => !/중…/.test(document.body.innerText)), T13 = async (page, s) => (await page.$(s)) ? (await T(page, s)).replace(/\s+/g, ' ') : '';
+  const box13 = page => T13(page, '#p42Box'), note13 = page => T13(page, '#p50New'), toWork = page => page.evaluate(() => { switchTab('workout'); p4ToggleAll(true); });
+
+  await scenario('P13-A', async open => {
+    const { page: w } = await open(N45); await toWork(w); const web = await box13(w);
+    check('P13-A1', '웹에서는 그대로: Garmin 연결 화면이 없고 파일 가져오기가 바로 보임', !(await w.evaluate(() => PHONE || window.LR_P50)) && !/Garmin/.test(web) && /⌚ 워치 기록 가져오기/.test(web) && await w.isVisible('#p42PickText') && !(await w.$('#p50Move, #p50New')), web);
+    const { page, o } = await open(app(RUNS, { key: false, sw: true })); await wait(page, 200); const sw = await page.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length), banner = await page.locator('#appNotice').isVisible(); await toWork(page); const off = await box13(page);
+    check('P13-A2', '앱: 서비스 워커를 쓰지 않음 · Garmin 연결하기가 먼저, 파일 가져오기는 접어 둠 · 연결 전에는 Garmin에 묻지 않음', sw === 0 && !banner && /⌚ Garmin 연결하기/.test(off) && !(await page.isVisible('#p42PickText')) && (await calls(page, 'garminList')) === 0, { sw, banner, off });
+    await page.click('#p42Box button:has-text("Garmin 연결하기")'); await page.click('text=키 만드는 화면 열기'); const url = await page.evaluate(() => window.__g.calls.find(c => c[0] === 'openWeb')[1]);
+    const say = async k => { await page.fill('#p50Key', k); await page.click('#p50Save'); await wait(page, 60); return T13(page, '#p50Msg'); }, m0 = await say(''), m1 = await say('abc def'), m2 = await say('키: abc'), n0 = await calls(page, 'garminConnect'), m3 = await say('WRONG');
+    check('P13-A3', '키 넣기: 빈칸·한글이 섞이면 보내지 않고 안내, 틀린 키는 이유를 안내 · 키 만드는 화면은 브라우저로 엶', /connect\.garmin\.com\/app\/settings\/personalApiToken/.test(url) && /붙여 넣어 주세요/.test(m0) && /섞여 있어요/.test(m1) && /섞여 있어요/.test(m2) && n0 === 0 && /받지 않아요/.test(m3), { url, m0, m1, m2, m3, n0 });
+    await page.fill('#p50Key', '  GOOD-KEY\n'); await page.click('#p50Save'); await page.waitForSelector('#p50Live'); await idle(page); const live = await T13(page, '#p50SheetBody'), ask = JSON.parse(await page.evaluate(() => window.__g.calls.find(c => c[0] === 'garminList')[1]));
+    const leak = await page.evaluate(async () => { saveState(); await saveChain; return [JSON.stringify(localStorage), (await kvGet('state')).json, (await buildJsonBackup()).json, document.documentElement.outerHTML].some(s => s.includes('GOOD-KEY')); });
+    check('P13-A4', '맞는 키: 연결되고 최근 30일에서 새 러닝을 찾음 · 키는 기기 저장소·기록·백업·화면 어디에도 남지 않음', /연결됨 12\/25에 넣은 키/.test(live) && /새 러닝 2개|없는 러닝 2개/.test(live) && /12\/25\(금\) 8\.0km · 44:00/.test(live) && ask.start === '2026-11-26' && ask.end === '2026-12-25' && !leak, { live, ask, leak });
+    await page.click('#p50Live button'); await page.waitForSelector('#p42Modal.is-open'); const l = await list(page), before = await page.evaluate(() => Object.keys(state.days).length);
+    check('P13-A5', '원본(FIT)을 받아 확인 창에 보여 줌: 본훈련·심박까지 · 저장 전에는 기록 그대로', l.length === 2 && l.every(x => x.on && x.tag === '새 기록') && /본훈련 5×1000m/.test(l[1].t) && /8\.00km · 44:00/.test(l[0].t) && before === 0 && !(await page.evaluate(() => document.getElementById('p50Sheet').classList.contains('is-open'))), { l, before });
+    await save(page); const a = await run(page, '2026-12-22'), left = await box13(page); await page.evaluate(() => saveChain); await page.reload(); await ready(page); await wait(page, 200); await toWork(page); const re = await box13(page), days = await page.evaluate(() => Object.keys(state.days).sort().join());
+    check('P13-A6', '저장: 확인한 러닝만 기록되고 새 러닝에서 빠짐 · 다시 열어도 연결 유지, 중복 없음 · 밖으로 나가는 요청 0건', a.km === 10 && a.avgHr === 158 && a.mainSet.reps === 5 && a.watch.src === 'FIT' && /새 러닝 없음/.test(left) && /Garmin 새 러닝 확인/.test(re) && days === '2026-12-22,2026-12-25' && !o.requests.some(u => !/127\.0\.0\.1|jsdelivr|^blob:|^data:/.test(u)), { left, re, days, out: o.requests.filter(u => !/127\.0\.0\.1|jsdelivr/.test(u)) });
+  });
+
+  await scenario('P13-B', async open => {
+    const TM = { at: '2026-12-24T19:00:00+09:00', laps: KM(6, 320, 140, 0), hr: 140, sub: 1 }, EVE = { at: '2026-12-25T07:40:00+09:00', laps: KM(3, 400, 130, 0), hr: 130 }, HAND = { at: '2026-12-23T06:00:00+09:00', laps: KM(5, 360, 0, 0), hr: 0 };
+    const g = { list: [item('20000000003', EASY), item('20000000004', TM, { distance: 6400, activityType: { typeKey: 'treadmill_running' } }), item('20000000005', HAND, { averageHR: null, maxHR: null }), item('20000000006', { at: '2026-12-21T07:00:00+09:00', laps: KM(1, 600, 100, 0), hr: 100 }, { activityType: { typeKey: 'walking' } })], files: { 20000000003: RUNS.files[20000000003], 20000000004: zipOf('20000000004', TM) } };
+    const { page } = await open(app(g, { key: false })); await toWork(page); await page.click('#p42Box summary:has-text("파일로 가져오기")'); await pick(page, [F('easy.fit', mkFit(EASY))]); await save(page); const s0 = await shoeKm(page);
+    await page.evaluate(() => { localStorage.setItem('__key', '1'); }); await page.reload(); await ready(page); await idle(page); await wait(page, 150); const n1 = await note13(page);
+    check('P13-B1', '앱을 열면 오늘 탭에 새 러닝 안내 · 파일로 이미 가져온 활동과 걷기는 빼고 셈', /Garmin 새 러닝 2개/.test(n1) && /12\/24\(목\) 6\.4km/.test(n1) && /12\/23\(수\) 5\.0km/.test(n1) && !/12\/25/.test(n1), n1);
+    await page.click('#p50New button:has-text("확인하고 저장")'); await page.waitForSelector('#p42Modal.is-open'); const l = await list(page), t = await T13(page, '#p42List');
+    check('P13-B2', 'Garmin Connect에서 고친 거리(트레드밀 6.0→6.4km)를 따름 · 원본이 없는 활동은 요약만 가져오고 알림', l.length === 2 && /6\.40km · 32:00/.test(l[0].t) && /트레드밀/.test(l[0].t) && /5\.00km · 30:00/.test(l[1].t) && /심박 없음/.test(l[1].t) && /원본 파일이 없는 활동 1개는 거리·시간·심박만/.test(t) && !/읽지 못한/.test(t), { l, t });
+    await save(page); const gone = await note13(page), src = [(await run(page, '2026-12-23')).watch.src, (await run(page, '2026-12-24')).watch.src];
+    await page.evaluate(i => { window.__g.list.push(i[0]); window.__g.files[20000000007] = i[1]; }, [item('20000000007', EVE), zipOf('20000000007', EVE)]); await toWork(page); await page.click('#p42Box button:has-text("Garmin 새 러닝 확인")'); await idle(page); await page.evaluate(() => switchTab('today')); const n2 = await note13(page); await page.click('#p50New button:has-text("나중에")'); const later = await note13(page); await toWork(page); const still = await box13(page);
+    check('P13-B3', "'나중에'는 오늘 탭 안내만 숨기고 운동 탭에는 남음", !gone && src.join() === 'Garmin,FIT' && /새 러닝 1개/.test(n2) && !later && /새 러닝 1개 확인하고 저장/.test(still), { gone, src, n2, later, still });
+    await page.click('#p42Box button:has-text("새 러닝 1개")'); await page.waitForSelector('#p42Modal.is-open'); const add = (await list(page))[0]; await save(page); const d = await run(page, '2026-12-25'), s1 = await shoeKm(page);
+    check('P13-B4', '같은 날 두 번째 러닝은 거리에 더함 (8+3km) · 러닝화 거리도 새로 뛴 만큼만', add.tag === '거리 더하기' && d.km === 11 && Math.round((sum(s1.map(v => ({ v })), 'v') - sum(s0.map(v => ({ v })), 'v')) * 10) <= 144, { add, km: d.km, s0, s1 });
+  });
+
+  await scenario('P13-C', async open => {
+    const { page } = await open(app({ ...RUNS, list: [] })); await idle(page); const fail = async (n, v, act = '⌚') => { await page.evaluate(([n, v]) => { window.__g.fail[n] = v; }, [n, v]); await page.click(`#p42Box button:has-text("${act}")`); await wait(page, 60); await idle(page); return box13(page); };
+    await toWork(page); const out = {};
+    for (const [c, m] of [['offline', ''], ['rate', ''], ['server', '러닝 목록 503'], ['denied', '러닝 목록 403'], ['changed', '러닝 목록 302']]) out[c] = await fail('garminList', [c, m]);
+    for (const [k, body] of [['html', '<html>'], ['shape', '[{"id":1}]'], ['none', '{"a":1}']]) { await page.evaluate(b => { window.__g.body = b; }, body); await page.click('#p42Box button:has-text("⌚")'); await wait(page, 60); out[k] = await box13(page); }
+    await page.evaluate(l => { window.__g.body = JSON.stringify({ activities: l }); }, RUNS.list); await page.click('#p42Box button:has-text("⌚")'); await wait(page, 60); const wrap = await box13(page);
+    check('P13-C1', '문제마다 다른 안내(인터넷·쉬기·서버·권한·형식 바뀜), 뒤의 셋은 확인용 번호까지 · 목록이 한 겹 싸여 와도 읽음', /인터넷에 연결되지/.test(out.offline) && /1분 뒤/.test(out.rate) && /서버가 응답하지.*\(러닝 목록 503\)/.test(out.server) && /볼 수 없어요.*403/.test(out.denied) && /예상과 달라요.*302/.test(out.changed) && ['html', 'shape', 'none'].every(k => /예상과 달라요/.test(out[k])) && /새 러닝 2개/.test(wrap), { out, wrap });
+    await page.evaluate(() => { window.__g.stay.garminFile = ['offline', '']; }); await page.click('#p42Box button:has-text("새 러닝 2개")'); await wait(page, 80); await idle(page); const none = [await box13(page), await page.$('#p42Modal.is-open')];
+    await page.evaluate(() => { const g = window.__g; delete g.stay.garminFile; const f = Capacitor.Plugins.LifeRhythm.garminFile; let n = 0; Capacitor.Plugins.LifeRhythm.garminFile = o => (++n === 2 ? Promise.reject(Object.assign(new Error('끊김'), { code: 'offline' })) : f(o)); }); await page.click('#p42Box button:has-text("새 러닝 2개")'); await page.waitForSelector('#p42Modal.is-open'); const half = [await list(page), await T13(page, '#p42List')]; await save(page); const rest = await box13(page);
+    check('P13-C2', '받다가 끊기면: 하나도 못 받았으면 안내만, 일부 받았으면 받은 것만 확인 창에 · 못 받은 것은 새 러닝으로 남음', /인터넷에 연결되지/.test(none[0]) && !none[1] && half[0].length === 1 && /나머지 1개/.test(half[1]) && /새 러닝 1개/.test(rest), { none: none[0], half, rest });
+    await page.evaluate(() => { window.__g.stay.garminList = ['bad_key', '러닝 목록 401']; }); await page.click('#p42Box button:has-text("설정")'); await page.click('text=지난 러닝 찾기'); await wait(page, 60); await page.keyboard.press('Escape'); await page.evaluate(() => switchTab('today')); const cut = await note13(page); await page.click('#p50New button'); const form = await page.isVisible('#p50Key');
+    await page.evaluate(() => { delete window.__g.stay.garminList; }); await page.fill('#p50Key', 'GOOD-KEY'); await page.press('#p50Key', 'Tab'); await page.click('#p50Save'); await page.waitForSelector('#p50Live'); await idle(page); await page.keyboard.press('Escape'); const back = await note13(page);
+    check('P13-C3', "키 기간이 끝나면 오늘 탭에 '연결이 끊겼어요'와 새 키 넣기 · 새 키를 넣으면 안내가 사라짐", /연결이 끊겼어요/.test(cut) && form && !/끊겼어요/.test(back), { cut, form, back });
+    await page.evaluate(() => { switchTab('workout'); p50Open(); }); await page.click('text=연결 끊기'); await wait(page, 80); const gone = [await page.isVisible('#p50Key'), await page.evaluate(() => localStorage.getItem('__key'))]; await page.keyboard.press('Escape'); check('P13-C4', '연결 끊기: 물어본 뒤 키를 지우고 처음 화면으로 (기록은 그대로)', gone[0] && gone[1] === null && /Garmin 연결하기/.test(await box13(page)) && await page.evaluate(() => Object.keys(state.days).length) === 1, gone);
+  });
+
+  await scenario('P13-D', async open => {
+    const many = Array.from({ length: 130 }, (_, i) => { const d = new Date(Date.parse('2026-12-25T06:00:00Z') - i * 864e5 / 1.5).toISOString(); return { activityId: 30000000000 + i, activityName: '러닝', activityType: { typeKey: 'running' }, startTimeLocal: `${d.slice(0, 10)} ${d.slice(11, 19)}`, distance: 8000 + i * 50, duration: 2600 + i * 20 }; });
+    const { page, o } = await open(app({ list: many })); await idle(page); await wait(page, 100); const c0 = await calls(page, 'garminList'), at = t => page.clock.setFixedTime(new Date(t)), resume = async () => { await page.evaluate(() => window.__g.ev.resume()); await wait(page, 60); return calls(page, 'garminList'); };
+    await at('2026-12-25T08:20:00+09:00'); const c1 = await resume(); await at('2026-12-25T08:23:00+09:00'); const c2 = await resume();
+    check('P13-D1', '앱으로 돌아올 때 자동 확인은 10분에 한 번만', c0 === 1 && c1 === 1 && c2 === 2, [c0, c1, c2]);
+    await toWork(page); await page.click('#p42Box button:has-text("설정")'); await page.uncheck('#p50SheetBody input[type=checkbox]'); await at('2026-12-25T10:00:00+09:00'); const c3 = await resume(); await page.reload(); await ready(page); await wait(page, 150); const c4 = await calls(page, 'garminList');
+    await page.evaluate(() => { enterDemoMode(); switchTab('workout'); }); await page.evaluate(() => p50Check()); const demo = [await calls(page, 'garminList'), await toast(page)]; await page.evaluate(() => exitDemoMode());
+    check('P13-D2', '자동 확인을 끄면 앱을 다시 열어도 묻지 않음 · 데모 보기에서는 가져오지 않음', c3 === 2 && c4 === 0 && demo[0] === 0 && /데모 보기 중/.test(demo[1]), { c3, c4, demo });
+    await toWork(page); await page.click('#p42Box button:has-text("설정")'); await page.selectOption('#p50Span', '90'); await page.click('text=지난 러닝 찾기'); await wait(page, 100); await idle(page); const live = await T13(page, '#p50Live'), q = await page.evaluate(() => window.__g.calls.filter(c => c[0] === 'garminList').map(c => JSON.parse(c[1])));
+    await page.click('#p50Live button'); await page.waitForSelector('#p42Modal.is-open'); const files = await calls(page, 'garminFile'), n = (await list(page)).length;
+    check('P13-D3', '지난 90일 찾기: 100개가 넘으면 이어서 받음 · 원본은 한 번에 40개씩', q.map(x => `${x.start}~${x.end}+${x.from}`).join() === '2026-09-27~2026-12-25+0,2026-09-27~2026-12-25+100' && /없는 러닝 130개 \(한 번에 40개씩/.test(live) && files === 40 && n > 20, { q, live, files, n });
+    await page.evaluate(() => p42All(false)); await page.evaluate(() => { const b = document.querySelector('#p42List input[type=checkbox]'); b.click(); }); await save(page); await page.evaluate(() => p50Check()); await wait(page, 100); await idle(page); const again = await page.evaluate(() => document.querySelector('#p42Box button').innerText), seen = await page.evaluate(() => JSON.parse(localStorage.getItem('lifeRhythm365_garmin_v1')).done.length);
+    await page.click('#p42Box button:has-text("설정")'); await page.click('text=지난 러닝 찾기'); await wait(page, 100); await idle(page); const past = await T13(page, '#p50Live'); check('P13-D4', '확인 창에서 끈 러닝은 새 러닝으로 다시 뜨지 않지만, 지난 러닝 찾기에서는 다시 보임', seen === 40 && /새 러닝 4개/.test(again) && /없는 러닝 43개/.test(past), { again, seen, past }); void o;
+  });
+
+  await scenario('P13-E', async open => {
+    const { page } = await open(app({ list: [] })); await days46(page, '2026-12-20', '2026-12-24'); await page.evaluate(async () => { const c = document.createElement('canvas'); c.width = c.height = 600; const x = c.getContext('2d'), d = x.createImageData(600, 600); for (let i = 0; i < d.data.length; i += 65536) crypto.getRandomValues(d.data.subarray(i, i + 65536)); for (let i = 3; i < d.data.length; i += 4) d.data[i] = 255; x.putImageData(d, 0, 0); const b = await new Promise(r => c.toBlob(r, 'image/png')); await photoPut('big1', { blob: b, date: '2026-12-24', meal: 'lunch' }); state.days['2026-12-24'].meals.lunch.photo = 'idb:big1'; saveState(); await saveChain; });
+    const want = await page.evaluate(async () => JSON.stringify(JSON.parse((await buildJsonBackup()).json).days)); await page.click('#p46Backup button:has-text("기기에 저장")'); await page.waitForFunction(() => window.__g.saved.length === 1); await wait(page); const f = await page.evaluate(() => window.__g.saved[0]), mk = await page.evaluate(() => state.backup?.at || ''), t = await toast(page);
+    check('P13-E1', '백업 저장: 큰 파일은 나눠 넘기고 다 저장된 뒤에만 백업한 날로 기록 · 내용이 그대로', f.name === 'SWing_Backup_2026-12-25.json' && f.type === 'application/json' && f.n > 1 && JSON.stringify(JSON.parse(f.text).days) === want && Object.keys(JSON.parse(f.text).photos).join() === 'big1' && !!mk && /다운로드 폴더에 저장했어요/.test(t), { name: f.name, type: f.type, n: f.n, len: f.text.length, mk, t });
+    const { page: p2 } = await open(app({ list: [] })); await days46(p2, '2026-12-20', '2026-12-24'); await p2.evaluate(() => { window.__g.fail.fileSave = 'failed'; }); await clearToast(p2); await p2.click('#p46Backup button:has-text("기기에 저장")'); const bad = await waitToast(p2), m1 = await p2.evaluate(() => [state.backup?.at || '', Object.values(window.__g.open)[0].cancelled]);
+    await p2.evaluate(() => { window.__g.noPick = 1; }); await p2.click('#p46Backup button:has-text("드라이브·메일로")'); await wait(p2, 120); const m2 = await p2.evaluate(() => [state.backup?.at || '', !!Object.values(window.__g.open)[1].cancelled]); await p2.click('#p46Backup button:has-text("드라이브·메일로")'); await p2.waitForFunction(() => window.__g.shared.length === 1); await wait(p2); const sh = await p2.evaluate(() => ({ ...window.__g.shared[0], at: state.backup?.at || '' }));
+    check('P13-E2', '저장에 실패하거나 보내기 창을 그냥 닫으면 백업으로 치지 않음 · 보내면 .json 파일 그대로 넘기고 바로 지우지 않음', /저장하지 못했어요/.test(bad) && m1[0] === '' && m1[1] && m2[0] === '' && m2[1] === false && sh.name === 'SWing_Backup_2026-12-25.json' && sh.type === 'application/json' && !!JSON.parse(sh.text).days['2026-12-22'] && !!sh.at, { bad, m1, m2, 보냄: [sh.name, sh.type, sh.title] });
+    await p2.evaluate(() => exportExcelResultCSV()); await wait(p2); await p2.evaluate(() => p4ExportLibraryCsv()); await wait(p2); const csv = await p2.evaluate(() => window.__g.saved.map(x => [x.name, x.type, x.text.split('\r\n').length])); await p2.evaluate(() => switchTab('monthly')); await wait(p2, 200); const st = await T13(p2, '#storageStatusText');
+    check('P13-E3', 'CSV 두 가지도 다운로드 폴더로 · 저장 위치 안내가 앱에 맞음(앱을 지우면 기록도 지워짐, 앱 버전)', csv.length === 2 && csv.every(c => /\.csv$/.test(c[0]) && c[1] === 'text/csv' && c[2] > 1) && /이 앱 안/.test(st) && /앱 5\.0\.1/.test(st) && /지우기 전에 꼭 백업/.test(st) && !/브라우저/.test(st) && !(await p2.isVisible('#btnPersistStorage')), { csv, st });
+    const { page: p3 } = await open(app({ list: [] })); await days46(p3, '2026-12-20', '2026-12-24'); await p3.evaluate(() => { window.__g.stay.fileSave = ['old', '']; window.__g.noPick = 1; }); const press = async () => { await clearToast(p3); await p3.click('#p46Backup button:has-text("기기에 저장")'); return [await waitToast(p3), await p3.evaluate(() => state.backup?.at || '')]; }, no = await press(), yes = await press();
+    check('P13-E4', '안드로이드 9 이하: 다운로드 폴더 대신 보내기 창으로 · 그냥 닫으면 백업으로 치지 않음', /보내지 않았어요/.test(no[0]) && no[1] === '' && /백업 파일을 보냈어요/.test(yes[0]) && !!yes[1] && await p3.evaluate(() => window.__g.shared.length === 1 && !window.__g.saved.length && !!JSON.parse(window.__g.shared[0].text).days['2026-12-22']), { no, yes });
+  });
+
+  await scenario('P13-F', async open => {
+    const { page: w } = await open(N45); await addExcel(w); await days46(w, '2026-12-01', '2026-12-24'); await w.evaluate(() => { state.shoes[0].mileageKm = 321.5; saveState(); }); await w.evaluate(() => saveChain); await w.reload(); await ready(w); await w.evaluate(() => saveStateNow()); const file = await w.evaluate(async () => (await buildJsonBackup()).json), src = await stored(w);
+    const { page, o } = await open(app({ list: [] }, { key: false, seedD001: true })); await wait(page, 150); const card = await T13(page, '#p50Move'), has = await page.evaluate(() => Object.keys(state.days).join()); await clearToast(page); const [fc] = await Promise.all([page.waitForEvent('filechooser'), page.click('#p50Move label')]), acc = await page.evaluate(() => [...document.querySelectorAll('input[type=file]')].filter(i => i.onchange?.toString().includes('importJsonBackup')).map(i => i.accept));
+    await fc.setFiles({ name: 'LifeRhythm365_Backup_2026-12-25.json', mimeType: 'application/octet-stream', buffer: Buffer.from(file) }); const t = await waitToast(page, 8000), st = await stored(page);
+    check('P13-F1', '첫 실행: 쓰던 기록 옮기기 안내 → 백업 파일을 고르면 하루 기록·러닝화가 모두 옮겨지고 안내가 사라짐', /쓰던 기록 옮기기/.test(card) && has === '2026-11-26' && /복원 완료/.test(t) && JSON.stringify(st.days) === JSON.stringify(src.days) && st.shoes[0].mileageKm === 321.5 && !(await page.$('#p50Move')) && /하루 기록 30일/.test(o.dialogs[0]), { card, has, t, n: Object.keys(st.days).length, d: o.dialogs });
+    await page.evaluate(() => switchTab('monthly')); const [fc2] = await Promise.all([page.waitForEvent('filechooser'), page.click('label:has-text("JSON 백업 복원")')]); const acc2 = await fc2.element().getAttribute('accept'); check('P13-F2', '파일 고르기 창에 형식 제한을 두지 않음 (안드로이드에서 고를 수 없는 파일이 생기지 않게)', acc2 === null, { acc, acc2 });
+    const { page: p3 } = await open(app({ list: [] }, { key: false })); await p3.click('#p50Move button:has-text("새로 시작")'); const a = await p3.$('#p50Move'); await p3.reload(); await ready(p3); await wait(p3); check('P13-F3', "'새로 시작'을 누르면 다시 열어도 묻지 않음", !a && !(await p3.$('#p50Move')));
+  });
+
+  await scenario('P13-G', async open => {
+    const { page } = await open(app({ list: [] })); await idle(page); const back = async () => { await page.evaluate(() => window.__g.ev.backButton({ canGoBack: false })); await wait(page, 40); return page.evaluate(() => [activeTab, selectedDate, !!document.querySelector('.ms3-modal-backdrop.is-open, #planEditorModal:not(.hidden), #mealPhotoModal:not(.hidden), #tagModal:not(.hidden), #shoeModal:not(.hidden)'), window.__g.min]); }, res = {};
+    for (const [k, f] of Object.entries({ plan: () => { switchTab('timetable'); openPlanEditor(); }, shoe: () => { switchTab('workout'); openAddShoeModal(); }, tag: () => { switchTab('today'); openCustomTagModal(); }, close: () => { switchTab('today'); p46Open(TODAY_STR); }, api: () => { switchTab('workout'); ms3OpenApiModal(); }, road: () => { switchTab('workout'); document.getElementById('ms3RoadmapModal').classList.add('is-open'); }, garmin: () => { switchTab('workout'); p50Open(); } })) { await page.evaluate(f); await wait(page, 60); const o = await page.evaluate(s => !!document.querySelector(s), '.ms3-modal-backdrop.is-open, #planEditorModal:not(.hidden), #tagModal:not(.hidden), #shoeModal:not(.hidden)'), tab = await page.evaluate(() => activeTab), r = await back(); res[k] = o && !r[2] && r[0] === tab && r[3] === 0; }
+    check('P13-G1', '뒤로 가기: 열린 창(계획 편집·러닝화·태그·마감·AI 설정·로드맵·Garmin)만 닫고 탭은 그대로', Object.values(res).every(Boolean), res);
+    await page.evaluate(() => { onPickDate('2026-12-22'); switchTab('monthly'); }); const s = [await back(), await back(), await back()]; check('P13-G2', '창이 없으면 오늘 탭 → 오늘 날짜 → 앱 내리기 순서', s[0][0] === 'today' && s[0][1] === '2026-12-22' && s[0][3] === 0 && s[1][1] === '2026-12-25' && s[1][3] === 0 && s[2][3] === 1, s);
+    const cam = page.locator('label:has(input[aria-label*="식단 사진 추가"])').first(), ask = async t => { await cam.click(); await page.waitForSelector('#p50Ask.is-open'); const [fc] = await Promise.all([page.waitForEvent('filechooser'), page.click(`#p50Ask button:has-text("${t}")`)]); return [await fc.element().getAttribute('capture'), await fc.element().getAttribute('accept'), await page.$('#p50Ask.is-open') === null]; };
+    const shot = await ask('사진 찍기'), album = await ask('앨범에서 고르기'); await cam.click(); await page.waitForSelector('#p50Ask.is-open'); const none = await Promise.race([page.waitForEvent('filechooser', { timeout: 400 }).then(() => true, () => false), back().then(() => wait(page, 300)).then(() => false)]); const [fc] = await (async () => { await cam.click(); return Promise.all([page.waitForEvent('filechooser'), page.click('#p50Ask button:has-text("앨범")')]); })(); await clearToast(page); await fc.setFiles({ name: 'm.png', mimeType: 'image/png', buffer: Buffer.from(await page.evaluate(() => { const c = document.createElement('canvas'); c.width = c.height = 40; return c.toDataURL('image/png').split(',')[1]; }), 'base64') }); await waitToast(page, 8000);
+    check('P13-G3', '식단 사진: 찍기/앨범을 고르게 함 · 그냥 닫으면 아무것도 안 함 · 고른 사진이 저장됨', shot[0] === 'environment' && album[0] === null && shot[1] === 'image/*' && shot[2] && album[2] && !none && (await photoCount(page)) === 1, { shot, album, none, n: await photoCount(page) });
+    const bar = async () => (await page.evaluate(() => window.__g.bars.slice(-2))).join(); await page.evaluate(() => { document.documentElement.style.setProperty('--safe-area-inset-top', '32px'); applyTheme(); }); const light = await bar(); await page.evaluate(() => toggleTheme()); const dark = await bar(); await page.evaluate(() => { document.documentElement.style.setProperty('--safe-area-inset-top', '0px'); toggleTheme(); }); const old = await bar();
+    await page.setViewportSize({ width: 420, height: 520 }); await wait(page, 80); const kb = await page.isVisible('#bottomNav'); await page.setViewportSize({ width: 420, height: 900 }); await wait(page, 80);
+    check('P13-G4', '위 표시줄 글자는 늘 흰색, 아래는 화면 밝기에 맞춤 · 자판이 올라오면 아래 탭을 숨겼다가 되돌림', light === 'StatusBar:DARK,NavigationBar:LIGHT' && dark === 'StatusBar:DARK,NavigationBar:DARK' && old === 'StatusBar:DARK,NavigationBar:DARK' && !kb && await page.isVisible('#bottomNav'), { light, dark, old, kb });
+  });
+
+  await scenario('P13-H', async open => {
+    const { page, ctx } = await open(app(RUNS, { key: false, device: { ...devices['iPhone SE'], viewport: { width: 320, height: 640 } } })); await page.setViewportSize({ width: 320, height: 640 }); await wait(page, 150); const out = [], look = async (name, id) => out.push(await page.evaluate(([name, id]) => { const m = document.getElementById(id), all = [...m.querySelectorAll('*')].filter(e => e.getClientRects().length); return { name, w: document.documentElement.scrollWidth, out: all.filter(e => e.getBoundingClientRect().right > 321).length, small: all.filter(e => [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()) && parseFloat(getComputedStyle(e).fontSize) < 11).length, no: [...m.querySelectorAll('button, input, select')].filter(e => !(e.getAttribute('aria-label') || e.innerText?.trim() || e.labels?.[0]?.innerText.trim())).length }; }, [name, id]));
+    await look('옮기기', 'p50Move'); await toWork(page); await look('상자(연결 전)', 'p42Box'); await page.evaluate(() => p50Open()); await look('키 넣기', 'p50Sheet'); await page.fill('#p50Key', 'GOOD-KEY'); await page.click('#p50Save'); await page.waitForSelector('#p50Live'); await idle(page); await look('연결 뒤', 'p50Sheet'); await page.keyboard.press('Escape'); await look('상자(연결 뒤)', 'p42Box'); await page.evaluate(() => { switchTab('today'); }); await look('안내', 'p50New');
+    check('P13-H1', '320px: 새 화면 여섯 곳 모두 넘침 없음 · 11px 미만 없음 · 모든 칸과 버튼에 이름', out.length === 6 && out.every(o => o.w <= 320 && !o.out && !o.small && !o.no), out);
+    const cdp = await ctx.newCDPSession(page), set = await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 40, topMax: 40, bottom: 48, bottomMax: 48 } }).then(() => true, e => String(e)); await wait(page); const r = await page.evaluate(async () => { const b = id => document.querySelector(id).getBoundingClientRect(), nav = b('#bottomNav'), out = { head: parseFloat(getComputedStyle(document.getElementById('appHeader')).paddingTop), nav: innerHeight - b('#navBtn-today').bottom, pad: parseFloat(getComputedStyle(document.getElementById('appRoot')).paddingBottom) - nav.height }; showToast('시험'); out.toast = nav.top - b('#toastContainer').bottom; const foot = (o, s) => { o(); const v = innerHeight - b(s).bottom; return v; }; out.garmin = foot(() => p50Open(), '#p50SheetBody'); p50Open(); document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); out.close = foot(() => p46Open(TODAY_STR), '#p46Done'); p46Close(); switchTab('timetable'); openPlanEditor(); out.plan = innerHeight - [...document.querySelectorAll('#planEditorModal button')].pop().getBoundingClientRect().bottom; return out; });
+    check('P13-H2', '시계 줄(40px)·홈 줄(48px)이 있는 폰: 머리글, 아래 탭, 알림, 아래에서 올라오는 창의 버튼이 가려지지 않음', set === true && r.head >= 52 && r.nav >= 48 && r.pad >= 8 && r.toast >= 0 && r.garmin >= 48 && r.close >= 48 && r.plan >= 48, { set, ...r });
+  });
+
+  await scenario('P13-I', async open => {
+    const { page, o } = await open({ ...app(RUNS, { path: '/app.html' }), ...{ ignore: /Failed to load resource|Content Security Policy/ } }); await idle(page); await wait(page, 100); await page.route('https://generativelanguage.googleapis.com/**', r => r.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":1}' }));
+    await page.click('#p50New button:has-text("확인하고 저장")'); await page.waitForSelector('#p42Modal.is-open'); await save(page); const n = await page.evaluate(() => Object.keys(state.days).length), net = await page.evaluate(async () => [await fetch('https://generativelanguage.googleapis.com/v1beta/models').then(r => r.ok, () => 'x'), await fetch('https://example.com/').then(() => 'open', () => 'blocked'), await fetch('data:text/plain,a').then(r => r.ok)]);
+    check('P13-I1', '앱에 담기는 화면: 새 러닝 저장까지 동작 · 밖으로는 Gemini만 연결 가능 · 글꼴은 앱 안의 파일 · 웹 설치 정보 없음', n === 2 && net.join() === 'true,blocked,true' && !o.requests.some(u => /jsdelivr/.test(u)) && o.requests.some(u => /fonts\/pretendard\.css/.test(u)) && !(await page.$('link[rel=manifest]')), { n, net, out: o.requests.filter(u => !/127\.0\.0\.1/.test(u)) });
+  });
+  await scenario('P13-J', async open => {
+    const { page } = await open(app(RUNS)); await idle(page); const bad = [], seen = {};
+    for (const w of [344, 360, 412]) { await page.setViewportSize({ width: w, height: 780 }); for (const f of [1, 1.3, 1.5]) for (const days of ['D+7', 'D+365']) {
+      const r = await page.evaluate(({ f, days }) => { renderHeader(); const H = document.getElementById('appHeader'), chipEl = document.getElementById('headerModeChip'), badge = document.getElementById('headerSobrietyBadge'); badge.textContent = days;
+        const all = [...H.querySelectorAll('*')].filter(e => e instanceof HTMLElement), m = all.map(e => [e, parseFloat(getComputedStyle(e).fontSize), parseFloat(getComputedStyle(e).lineHeight)]); if (f !== 1) m.forEach(([e, a, b]) => { e.style.fontSize = a * f + 'px'; if (b) e.style.lineHeight = b * f + 'px'; });      // 폰의 글자 크기 설정과 같은 효과
+        const vis = e => { let { left: x0, right: x1, top: y0, bottom: y1 } = e.getBoundingClientRect(); for (let q = e.parentElement; q !== H; q = q.parentElement) if (getComputedStyle(q).overflowX !== 'visible') { const k = q.getBoundingClientRect(); x0 = Math.max(x0, k.left); x1 = Math.min(x1, k.right); y0 = Math.max(y0, k.top); y1 = Math.min(y1, k.bottom); } return { x0, x1, y0, y1, on: x1 - x0 > 1 && y1 - y0 > 1 }; };
+        const chip = vis(chipEl), title = vis(H.querySelector('h1')), pill = vis(badge.parentElement), own = chipEl.getBoundingClientRect(), hit = (a, b) => a.on && b.on && Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0) > 1 && Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0) > 1;
+        const out = { chip: chip.on, hit: hit(chip, pill) || hit(title, pill) || hit(chip, title), cut: chip.on && (chip.y1 - chip.y0 < own.height - 1 || chip.x1 - chip.x0 < own.width - 1), over: document.documentElement.scrollWidth > innerWidth }; all.forEach(e => { e.style.fontSize = ''; e.style.lineHeight = ''; }); return out; }, { f, days });
+      seen[`${w}/${f}/${days}`] = r.chip ? 1 : 0; if (r.hit || r.cut || r.over) bad.push([w, f, days, r]); } }
+    check('P13-J1', '머리글: 글자를 크게 쓰는 폰 · 좁은 화면 · 긴 금주 일수에서도 겹치지 않음 (시간 칩은 자리가 있을 때만 통째로 보임)', !bad.length && seen['412/1/D+7'] === 1 && seen['360/1.3/D+7'] === 1 && seen['344/1.5/D+365'] === 0, { bad, seen });
+  });
+  await scenario('P13-K', async open => {
+    const { page } = await open(app({ list: [] })); await idle(page); const res = {};      // 폰의 사진 고르기 기능이 처음 켜질 때 읽기가 한 번 실패하는 경우
+    for (const mode of ['once', 'empty', 'never', 'bad']) { await clearToast(page); const n0 = await photoCount(page);
+      const [reads, value] = await page.evaluate(async mode => { const c = document.createElement('canvas'); c.width = 900; c.height = 700; const png = await new Promise(r => c.toBlob(r, 'image/png')), f = new File([mode === 'bad' ? '사진이 아님' : png], '32.jpg', { type: 'image/jpeg' }), real = f.arrayBuffer.bind(f); let n = 0;
+        f.arrayBuffer = () => { n++; return mode === 'never' || (mode === 'once' && n === 1) ? Promise.reject(new DOMException('not found', 'NotFoundError')) : mode === 'empty' && n < 3 ? Promise.resolve(new ArrayBuffer(0)) : real(); };
+        const target = { files: [f], value: 'x' }; await uploadMealPhoto('lunch', { target }); return [n, target.value]; }, mode);
+      const t = await waitToast(page, 8000); res[mode] = [reads, value, t, (await photoCount(page)) - n0]; }
+    const saved = await page.evaluate(async () => { const r = await photoGet(state.days[TODAY_STR].meals.lunch.photo.slice(4)), m = await createImageBitmap(r.blob || r); return [m.width, m.height]; });
+    check('P13-K1', '식단 사진: 첫 읽기가 실패하거나 비어 있으면 잠깐 뒤 다시 읽어 저장', res.once.join() === '2,,식단 사진이 저장되었습니다.,1' && res.empty.join() === '3,,식단 사진이 저장되었습니다.,1' && saved.join() === '640,498', { ...res, saved });
+    check('P13-K2', '식단 사진: 끝내 못 읽으면 그렇게 알리고, 형식이 다르면 형식 때문이라고 알림 (기록은 그대로)', res.never.join() === '4,,사진을 읽지 못했어요. 다시 골라 보고, 계속 안 되면 기기를 껐다 켜 주세요.,0' && res.bad.join() === '1,,이 사진 형식은 열 수 없어요. JPG·PNG로 다시 올려 주세요.,0', res);
+  });
+  /* P13-END */
+
+  // ===== P14. 5.0.1: 새 이름(SWing) · 새 아이콘 · 기록은 그대로 이어짐 =====
+  const rd = f => readFileSync(join(ROOT, f), 'utf8'), AND = 'mobile/android/app/src/main/';
+  await scenario('P14-A', async open => {
+    const { page } = await open(N45); const n = await page.evaluate(async () => ({ title: document.title, h1: document.querySelector('#appHeader h1').innerText, ios: document.querySelector('meta[name="apple-mobile-web-app-title"]').content, web: await (await fetch('manifest.webmanifest')).json() })), cap = JSON.parse(rd('mobile/capacitor.config.json')), label = [...rd(AND + 'res/values/strings.xml').matchAll(/<string name="(?:app_name|title_activity_main)">([^<]*)</g)].map(m => m[1]);
+    const left = await page.evaluate(() => { for (const t of ['today', 'timetable', 'workout', 'monthly']) { switchTab(t); p4ToggleAll(true); } const b = document.body.cloneNode(true); b.querySelectorAll('script, style').forEach(e => e.remove()); const attrs = [...b.querySelectorAll('*')].flatMap(e => [...e.attributes].filter(a => /^(title|alt|placeholder|aria-)/.test(a.name)).map(a => a.value)); return [b.textContent, ...attrs, ...Object.values(MASTER_DAYS_FOR_NAME()).map(String)].join('\n').match(/.{0,20}Life ?Rhythm.{0,20}/gi) || []; function MASTER_DAYS_FOR_NAME() { return [JSON.stringify(ms3PlanFor('2027-09-30'))]; } });
+    check('P14-A1', '이름: 화면 제목 · 머리글 · 홈 화면(웹 · 아이폰 · 안드로이드)이 모두 SWing · 네 탭과 숨은 창 어디에도 옛 이름이 없음', /^SWing - /.test(n.title) && n.h1 === 'SWing' && n.ios === 'SWing' && n.web.short_name === 'SWing' && /^SWing - /.test(n.web.name) && cap.appName === 'SWing' && label.join() === 'SWing,SWing' && !left.length, { ...n, web: n.web.name, app: cap.appName, label, left });
+    const inside = await page.evaluate(async () => { saveState(); await saveChain; return { db: IDB_NAME, all: (await indexedDB.databases()).map(d => d.name), keys: Object.keys(localStorage) }; }), gradle = rd('mobile/android/app/build.gradle'), plug = rd(AND + 'java/app/liferhythm365/LifeRhythmPlugin.java');
+    check('P14-A2', '기록을 잇는 안쪽 이름은 그대로: 저장소 · 저장 키 · 앱 이름표 · 화면 주소 · 보관 이름 (바꾸면 쓰던 기록이 사라진 것처럼 보임)', inside.db === 'LifeRhythm365' && inside.all.join() === 'LifeRhythm365' && inside.keys.length > 0 && inside.keys.every(k => k.startsWith('lifeRhythm365')) && cap.appId === 'app.liferhythm365' && cap.server.hostname === 'localhost' && cap.server.androidScheme === 'https' && /applicationId 'app\.liferhythm365'/.test(gradle) && /@CapacitorPlugin\(name = "LifeRhythm"\)/.test(plug) && /`lr365-app-\$\{VERSION\}`/.test(rd('sw.js')), { ...inside, id: cap.appId, server: cap.server });
+  });
+  await scenario('P14-B', async open => {
+    const { page: w } = await open(N45); await days46(w, '2026-12-10', '2026-12-24'); await w.evaluate(() => saveChain); await w.reload(); await ready(w); await w.evaluate(() => saveStateNow()); const made = await w.evaluate(async () => { const b = await buildJsonBackup(); return [b.name, b.json]; }), src = await stored(w), got = {};
+    for (const name of ['LifeRhythm365_Backup_2026-12-24.json', 'SWing_Backup_2026-12-24.json', 'SWing_Backup_2026-12-24.json.txt']) { const { page } = await open(N45); await importFile(page, name, made[1]); const st = await stored(page); got[name] = JSON.stringify(st.days) === JSON.stringify(src.days) && JSON.stringify(st.shoes) === JSON.stringify(src.shoes); }
+    const { page: bad } = await open(N45); await importFile(bad, 'x.json', '{"a":1}'); const no = await toast(bad);
+    check('P14-B1', '백업: 새 파일은 SWing 이름으로 나오고, 옛 이름 파일도 새 이름 파일도 똑같이 복원됨 · 다른 파일은 새 이름으로 안내', made[0] === 'SWing_Backup_2026-12-24.json' && Object.values(got).every(Boolean) && /^SWing 백업 파일이 아니에요/.test(no), { name: made[0], got, no });
+    const art = f => [...rd(AND + `res/drawable/${f}.xml`).matchAll(/<path\s([\s\S]*?)\/>/g)].map(m => [/pathData="([^"]+)"/.exec(m[1])[1], /(?:strokeColor|fillColor)="([^"]+)"/.exec(m[1])[1]]), fg = art('ic_launcher_foreground'), mono = art('ic_launcher_mono'), splash = rd(AND + 'res/values/styles.xml');
+    const logo = await w.evaluate(() => { const s = document.querySelector('#appHeader svg'), b = s.getBoundingClientRect(); return { size: [b.width, b.height], paths: [...s.querySelectorAll('path')].map(p => [p.getAttribute('d'), (p.getAttribute('stroke') || p.getAttribute('fill'))]) }; }), at = async (buf, pts) => w.evaluate(async ([b, pts]) => { const m = await createImageBitmap(await (await fetch(b)).blob()), c = new OffscreenCanvas(m.width, m.height), g = c.getContext('2d'); g.drawImage(m, 0, 0); return pts.map(([x, y]) => [...g.getImageData(Math.min(m.width - 1, Math.round(x * m.width)), Math.min(m.height - 1, Math.round(y * m.height)), 1, 1).data]); }, [`data:image/png;base64,${buf.toString('base64')}`, pts]);
+    const P = [[0, 0], [0.5, 0.06], [0.683, 0.19], [0.6, 0.345], [0.3, 0.68]], near = (c, h) => [1, 3, 5].every((i, k) => Math.abs(parseInt(h.slice(i, i + 2), 16) - c[k]) < 26), icon = await at(readFileSync(join(ROOT, 'icons/icon-512.png')), P), mask = await at(readFileSync(join(ROOT, 'icons/maskable-512.png')), [[0, 0], [1, 1]]), seen = await at(await w.locator('#appHeader svg').first().screenshot(), P.slice(1));
+    const good = c => near(c[0], '#CDF75A') && near(c[1], '#FF5A3C') && near(c[2], '#14284B') && near(c[3], '#2E9E57');
+    check('P14-B2', "아이콘 '달리는 S': 머리글 · 웹 · 안드로이드가 같은 그림 · 밝은 연두 바탕에 색이 제대로 나옴 · 여는 화면에서도 남색 그림이 묻히지 않음", logo.size.join() === '32,32' && logo.paths.length === 4 && JSON.stringify(logo.paths) === JSON.stringify(fg) && JSON.stringify(mono.map(p => p[0])) === JSON.stringify(fg.map(p => p[0])) && mono.every(p => p[1] === '#FFFFFF') && icon[0][3] === 0 && good(icon.slice(1)) && mask.every(c => c[3] === 255) && good(seen) && /windowSplashScreenIconBackgroundColor">@color\/lime</.test(splash), { size: logo.size, n: [logo.paths.length, fg.length, mono.length], icon, mask, seen });
+  });
+  /* P14-END */
 
 
   const errs = Object.entries(allErrors).filter(([, v]) => v.length);

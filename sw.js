@@ -1,12 +1,12 @@
 /*
- * Life Rhythm 365 — 서비스 워커
+ * SWing — 서비스 워커
  * 인터넷이 없어도 앱을 열 수 있게 앱 파일(index.html · 아이콘 · 매니페스트)과 글꼴을 이 기기에 보관합니다.
  * - 화면(index.html): 인터넷이 되면 항상 새 파일을 받고(받을 때마다 보관본 갱신), 안 되면 보관본으로 엽니다.
  * - 아이콘·매니페스트: 보관본 먼저.  - 글꼴(jsDelivr Pretendard): 한 번 받으면 보관본 먼저.
  * 기록 데이터는 여기서 다루지 않습니다 (IndexedDB에 따로 저장).
  * 이 파일의 동작이나 아래 목록을 바꿨다면 VERSION을 올리세요.
  */
-const VERSION = '4.6.1';
+const VERSION = '5.0.1';
 const APP_CACHE = `lr365-app-${VERSION}`;
 const FONT_CACHE = 'lr365-fonts-v1';
 const CORE = ['./index.html'];
