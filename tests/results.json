@@ -1,6 +1,6 @@
 {
-  "ranAt": "2026-12-26T04:21:40.513Z",
-  "total": 465,
+  "ranAt": "2026-12-26T07:15:01.103Z",
+  "total": 524,
   "failed": 0,
   "results": [
     {
@@ -296,13 +296,13 @@
     },
     {
       "id": "N1",
-      "label": "CSV: Phase 2 열은 그대로(미기록 빈칸 · 목표기상), 뒤에 마라톤 열 15개 + 처음 계획 비교 열 4개 + 하루 평가 열 4개 덧붙임 (12/10 목 = MP 11km 처방일이라 운동 칸은 미기록)",
+      "label": "CSV: Phase 2 열은 그대로(미기록 빈칸 · 목표기상), 뒤에 마라톤 열 15개 + 처음 계획 비교 열 4개 + 하루 평가 열 4개 + 수면 열 7개 덧붙임 (12/10 목 = MP 11km 처방일이라 운동 칸은 미기록)",
       "ok": true,
       "detail": {
-        "head": "),처음계획구분,처음계획거리(km),처음계획대비(%),계획조정,하루실천율(%),내평가(1~5),잘한것,바꿀것",
-        "cols": 42,
-        "row10": "2026-12-10,,,,,,0,,안마심,,,,0,,0,,,,05:00,D-015,W03,마라톤페이스(MP),11,,,,,,,,,,,,마라톤페이스(MP),11,,,,,,",
-        "row13": "2026-12-13,05:30,15,,,,0,,안마심,,,,0,,0,,,,05:15,D-018,W03,장거리주(LSD/특화),20,,,,,,,,,,,,장거리주(LSD/특화),20,,,,,,"
+        "head": ",잘한것,바꿀것,취침시각,총수면(분),깊은수면(분),REM수면(분),수면점수,수면HRV평균(ms),HRV상태",
+        "cols": 49,
+        "row10": "2026-12-10,,,,,,0,,안마심,,,,0,,0,,,,05:00,D-015,W03,마라톤페이스(MP),11,,,,,,,,,,,,마라톤페이스(MP),11,,,,,,,,,,,,,",
+        "row13": "2026-12-13,05:30,15,,,,0,,안마심,,,,0,,0,,,,05:15,D-018,W03,장거리주(LSD/특화),20,,,,,,,,,,,,장거리주(LSD/특화),20,,,,,,,,,,,,,"
       }
     },
     {
@@ -771,7 +771,7 @@
       "detail": {
         "n": 12,
         "s4": {
-          "id": "u_mxmffhmowr1v3",
+          "id": "u_mxmffhmowxnhd",
           "start": "09:00",
           "end": "09:30",
           "title": "토요 업무 메일 정리",
@@ -1837,7 +1837,7 @@
       "label": "기록 안의 사진(data:)은 사진 저장소로 옮기고 idb: 참조로",
       "ok": true,
       "detail": {
-        "ref": "idb:p_mxmg57k0lrlc9",
+        "ref": "idb:p_mxmg57k02dx9t",
         "info": {
           "type": "image/jpeg",
           "size": 980,
@@ -1916,7 +1916,7 @@
       "ok": true,
       "detail": {
         "t1": "식단 사진이 저장되었습니다.",
-        "refA": "idb:p_mxmg57k0kllfi",
+        "refA": "idb:p_mxmg57k0v5414",
         "infoA": {
           "type": "image/jpeg",
           "size": 24024,
@@ -1934,7 +1934,7 @@
       "ok": true,
       "detail": {
         "keys": [
-          "p_mxmg57k0kllfi"
+          "p_mxmg57k0v5414"
         ],
         "toast": "백업 파일을 내려받았어요. (사진 1장 포함) 받은 파일을 확인해 두세요."
       }
@@ -1965,7 +1965,7 @@
       "detail": {
         "cnt": 1,
         "left": [
-          "p_mxmg57k0kllfi"
+          "p_mxmg57k0v5414"
         ]
       }
     },
@@ -2035,7 +2035,7 @@
       "ok": true,
       "detail": {
         "days": 9,
-        "ref": "idb:p_mxmg57k089oij",
+        "ref": "idb:p_mxmg57k0pzgzx",
         "info": {
           "type": "image/jpeg",
           "size": 980,
@@ -2130,7 +2130,7 @@
       "detail": {
         "n0": 0,
         "n1": 1,
-        "ref2": "idb:p_mxmg57k0atu26",
+        "ref2": "idb:p_mxmg57k0avayx",
         "thumb2": "blob:",
         "toast": "복원하기 전 상태로 되돌렸어요."
       }
@@ -2188,13 +2188,13 @@
       "ok": true,
       "detail": {
         "hosts": [
-          "127.0.0.1:45563",
+          "127.0.0.1:41777",
           "cdn.jsdelivr.net"
         ],
         "css": {
           "navy": "rgb(27, 42, 74)",
           "shadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0.05) 0px 1px 2px 0px",
-          "twLen": 35616
+          "twLen": 35783
         }
       }
     },
@@ -2205,7 +2205,7 @@
       "detail": {
         "ctl": true,
         "cached": {
-          "lr365-app-5.1.0": [
+          "lr365-app-5.2.0": [
             "/icons/apple-touch-icon.png",
             "/icons/icon-192.png",
             "/icons/icon-512.png",
@@ -2675,6 +2675,7 @@
         "keys": [
           "date",
           "habitHistory",
+          "sleep",
           "patterns",
           "readingPace",
           "library"
@@ -4245,7 +4246,7 @@
               }
             ],
             "fam": [
-              "fp_my5ql7k0cfv7u"
+              "fp_my5ql7k06quy9"
             ],
             "shop": []
           }
@@ -4889,7 +4890,7 @@
       "ok": true,
       "detail": {
         "a": {
-          "id": "sh_mxyhghmo01e",
+          "id": "sh_mxyhghmo7lx",
           "name": "Nike 알파플라이 3 (대회용)",
           "mileageKm": 35.5,
           "maxKm": 400,
@@ -4906,7 +4907,7 @@
       "ok": true,
       "detail": {
         "b": {
-          "id": "sh_mxyhghmof7e",
+          "id": "sh_mxyhghmojet",
           "name": "프로스펙스 <b>마라톤</b>",
           "mileageKm": 1120.5,
           "maxKm": 600,
@@ -5598,7 +5599,7 @@
       "id": "P10-F3",
       "label": "제안을 받아도 계획은 한 글자도 안 바뀜 · 안전 기준 밖 3건(판정 일정 빼기·겹침·없는 일정)은 이유와 함께 뺌",
       "ok": true,
-      "detail": "계획 편집 제안\nGemini · 12/24 20:10 · 컨펌 대기 2\n\n요약 <img src=x onerror=alert(1)>\n\n아침 독서 늦추기\n월~금\n아침 집중 독서 05:15~06:00 → 05:30~06:00\n이유: 8/19\n컨펌\n거절\n산책 넣기\n화\n추가: 20:30~20:45 산책 <b>15분</b>\n휴식 및 자유 시간 20:30~21:30 → 20:45~21:30\n이유: 쉬는 시간\n컨펌\n거절\n\n안전 기준에서 뺀 제안: 독서 빼기 — 아침 집중 독서: 습관 판정에 쓰는 일정은 뺄 수 없어요 / 겹치게 — 겹치는 일정이 있어요 — '기상 스트레칭(5분) + 아침 명상(10분)'(05:00~05:15) · '아침 집중 독서 (최소 20쪽 읽기)'(05:10~06:30) / 없는 일정 — 월요일에 없는 일정이에요\n\nGemini로 계획 편집 제안 다시 받기\n\n누르면 시간표, 최근 4주 실천 기록, 하루 평가 메모가 Google로 전송돼요. 컨펌한 것만 오늘부터 바뀌고, 지난 기록은 그대로예요."
+      "detail": "계획 편집 제안\nGemini · 12/24 20:10 · 컨펌 대기 2\n\n요약 <img src=x onerror=alert(1)>\n\n아침 독서 늦추기\n월~금\n아침 집중 독서 05:15~06:00 → 05:30~06:00\n이유: 8/19\n컨펌\n거절\n산책 넣기\n화\n추가: 20:30~20:45 산책 <b>15분</b>\n휴식 및 자유 시간 20:30~21:30 → 20:45~21:30\n이유: 쉬는 시간\n컨펌\n거절\n\n안전 기준에서 뺀 제안: 독서 빼기 — 아침 집중 독서: 습관 판정에 쓰는 일정은 뺄 수 없어요 / 겹치게 — 겹치는 일정이 있어요 — '기상 스트레칭(5분) + 아침 명상(10분)'(05:00~05:15) · '아침 집중 독서 (최소 20쪽 읽기)'(05:10~06:30) / 없는 일정 — 월요일에 없는 일정이에요\n\nGemini로 계획 편집 제안 다시 받기\n\n누르면 시간표, 최근 4주 실천 기록과 수면 시각, 하루 평가 메모가 Google로 전송돼요. 컨펌한 것만 오늘부터 바뀌고, 지난 기록은 그대로예요."
     },
     {
       "id": "P10-F4",
@@ -6044,12 +6045,12 @@
     },
     {
       "id": "P13-A2",
-      "label": "앱: 서비스 워커를 쓰지 않음 · Garmin 연결하기가 먼저, 파일 가져오기는 접어 둠 · 연결 전에는 Garmin에 묻지 않음",
+      "label": "앱: 서비스 워커를 쓰지 않음 · 워치 연결하기가 먼저, 파일 가져오기는 접어 둠 · 연결 전에는 밖에 묻지 않음",
       "ok": true,
       "detail": {
         "sw": 0,
         "banner": false,
-        "off": "⌚ Garmin 연결하기 파일로 가져오기"
+        "off": "⌚ 워치 연결하기 파일로 가져오기"
       }
     },
     {
@@ -6070,7 +6071,7 @@
       "label": "맞는 키: 연결되고 최근 30일에서 새 러닝을 찾음 · 키는 기기 저장소·기록·백업·화면 어디에도 남지 않음",
       "ok": true,
       "detail": {
-        "live": "연결됨 12/25에 넣은 키 최근 30일에서 아직 없는 러닝 2개 12/25(금) 8.0km · 44:00 12/22(화) 10.0km · 50:45 ⌚ 새 러닝 2개 확인하고 저장 앱을 열 때 새 러닝 확인 최근 30일 최근 90일 최근 180일 지난 러닝 찾기 키 바꾸기 연결 끊기",
+        "live": "Garmin Connect Intervals.icu 연결됨 12/25에 넣은 키 오늘 수면 아직 · 08:12 확인 오늘 수면은 아직 올라오지 않았어요. 최근 30일에서 아직 없는 러닝 2개 12/25(금) 8.0km · 44:00 12/22(화) 10.0km · 50:45 ⌚ 새 러닝 2개 확인하고 저장 지금 동기화 자동 동기화 앱을 열거나 돌아올 때 수면 · HRV · 심박 · 러닝을 받아요 이상 없는 러닝은 확인 창 없이 저장 저장한 뒤에도 운동 정밀 탭에서 되돌릴 수 있어요 연결 확인 (스키마 점검) – 수면 최근 7일 값 없음 – 야간 HRV 최근 7일 값 없음 – 안정시 심박 최근 7일 값 없음 – VO₂max 최근 7일 값 없음 ✓ 러닝 목록 최근 30일 2개 · 12/25 8.0km ✓ 원본 파일 FIT · 8.0km · 랩 8개 · 심박 138 최근 30일 최근 90일 최근 180일 지난 러닝 찾기 키 바꾸기 연결 끊기",
         "ask": {
           "start": "2026-11-26",
           "end": "2026-12-25",
@@ -6117,7 +6118,7 @@
     },
     {
       "id": "P13-B1",
-      "label": "앱을 열면 오늘 탭에 새 러닝 안내 · 파일로 이미 가져온 활동과 걷기는 빼고 셈",
+      "label": "앱을 열면 새 러닝을 받아 확인 창이 바로 열림 · 파일로 이미 가져온 활동과 걷기는 빼고 셈",
       "ok": true,
       "detail": "⌚ Garmin 새 러닝 2개 12/24(목) 6.4km · 32:00 12/23(수) 5.0km · 30:00 확인하고 저장 나중에"
     },
@@ -6194,7 +6195,7 @@
           "offline": "⌚ Garmin 새 러닝 확인 설정 인터넷에 연결되지 않았어요. 연결을 확인하고 다시 눌러 주세요. 파일로 가져오기",
           "rate": "⌚ Garmin 새 러닝 확인 설정 Garmin이 잠시 쉬어 달라고 해요. 1분 뒤에 다시 눌러 주세요. 파일로 가져오기",
           "server": "⌚ Garmin 새 러닝 확인 설정 Garmin 서버가 응답하지 않아요. 조금 뒤에 다시 눌러 주세요. (러닝 목록 503) 파일로 가져오기",
-          "denied": "⌚ Garmin 새 러닝 확인 설정 이 키로는 활동 기록을 볼 수 없어요. 새 키를 만들어 넣어 주세요. (러닝 목록 403) 파일로 가져오기",
+          "denied": "⌚ Garmin 새 러닝 확인 설정 이 키로는 기록을 볼 수 없어요. 새 키를 만들어 넣어 주세요. (러닝 목록 403) 파일로 가져오기",
           "changed": "⌚ Garmin 새 러닝 확인 설정 Garmin 응답이 예상과 달라요. 이 화면을 캡처해 두면 고칠 때 도움이 돼요. (러닝 목록 302) 파일로 가져오기",
           "html": "⌚ Garmin 새 러닝 확인 설정 Garmin 응답이 예상과 달라요. 이 화면을 캡처해 두면 고칠 때 도움이 돼요. (활동 목록을 읽을 수 없음) 파일로 가져오기",
           "shape": "⌚ Garmin 새 러닝 확인 설정 Garmin 응답이 예상과 달라요. 이 화면을 캡처해 두면 고칠 때 도움이 돼요. (활동 번호나 시작 시각이 없음) 파일로 가져오기",
@@ -6245,7 +6246,7 @@
     },
     {
       "id": "P13-D1",
-      "label": "앱으로 돌아올 때 자동 확인은 10분에 한 번만",
+      "label": "앱으로 돌아올 때 자동 확인은 10분에 한 번만 (신호가 겹쳐 와도 한 번)",
       "ok": true,
       "detail": [
         1,
@@ -6285,7 +6286,7 @@
             "limit": 100
           }
         ],
-        "live": "최근 90일에서 아직 없는 러닝 130개 (한 번에 40개씩 가져와요) 12/25(금) 8.0km · 43:20 12/24(목) 8.1km · 43:40 12/23(수) 8.1km · 44:00 12/23(수) 8.2km · 44:20 12/22(화) 8.2km · 44:40 외 125개 ⌚ 새 러닝 130개 확인하고 저장",
+        "live": "오늘 수면은 아직 올라오지 않았어요. 최근 90일에서 아직 없는 러닝 130개 (한 번에 40개씩 가져와요) 12/25(금) 8.0km · 43:20 12/24(목) 8.1km · 43:40 12/23(수) 8.1km · 44:00 12/23(수) 8.2km · 44:20 12/22(화) 8.2km · 44:40 외 125개 ⌚ 새 러닝 130개 확인하고 저장 지금 동기화",
         "files": 40,
         "n": 27
       }
@@ -6297,7 +6298,7 @@
       "detail": {
         "again": "⌚ 새 러닝 4개 확인하고 저장",
         "seen": 40,
-        "past": "최근 30일에서 아직 없는 러닝 43개 (한 번에 40개씩 가져와요) 12/24(목) 8.1km · 43:40 12/23(수) 8.1km · 44:00 12/23(수) 8.2km · 44:20 12/22(화) 8.2km · 44:40 12/21(월) 8.3km · 45:00 외 38개 ⌚ 새 러닝 43개 확인하고 저장"
+        "past": "오늘 수면은 아직 올라오지 않았어요. 최근 30일에서 아직 없는 러닝 43개 (한 번에 40개씩 가져와요) 12/24(목) 8.1km · 43:40 12/23(수) 8.1km · 44:00 12/23(수) 8.2km · 44:20 12/22(화) 8.2km · 44:40 12/21(월) 8.3km · 45:00 외 38개 ⌚ 새 러닝 43개 확인하고 저장 지금 동기화"
       }
     },
     {
@@ -6307,7 +6308,7 @@
       "detail": {
         "name": "SWing_Backup_2026-12-25.json",
         "나눔": 5,
-        "len": 1705664,
+        "len": 1707776,
         "mk": "2026-12-24T23:12:00.000Z",
         "t": "백업 파일을 내보냈어요. (사진 1장 포함) 받은 파일을 확인해 두세요.",
         "label": "💾 백업한 기록이 없어요\n기록 5일을 파일로 받아 두면 휴대폰을 바꿔도 되살릴 수 있어요.\n나중에\n백업 내보내기"
@@ -6357,7 +6358,7 @@
         ],
         "c1": "엑셀 결과 시트 호환 CSV를 내보냈어요.",
         "c2": "읽은 책 41권을 CSV로 내보냈어요.",
-        "st": "저장 위치: 이 앱 안 · 사용 80KB · 앱 5.1.0 · 앱을 지우면 기록도 함께 지워져요. 지우기 전에 꼭 백업하세요."
+        "st": "저장 위치: 이 앱 안 · 사용 80KB · 앱 5.2.0 · 앱을 지우면 기록도 함께 지워져요. 지우기 전에 꼭 백업하세요."
       }
     },
     {
@@ -7088,7 +7089,7 @@
           "body": "눌러서 기록을 확인하세요.",
           "isExactNotification": true,
           "schedule": {
-            "at": "2026-12-24T23:22:00.706Z",
+            "at": "2026-12-24T23:22:00.562Z",
             "allowWhileIdle": true
           }
         },
@@ -7105,7 +7106,7 @@
           "07:00"
         ],
         "re": {
-          "at": "2026-12-24T23:23:00.775Z",
+          "at": "2026-12-24T23:23:00.627Z",
           "allowWhileIdle": true
         },
         "rs": 0
@@ -7150,7 +7151,7 @@
           "body": "눌러서 기록을 확인하세요.",
           "isExactNotification": false,
           "schedule": {
-            "at": "2026-12-24T23:22:00.454Z",
+            "at": "2026-12-24T23:22:00.491Z",
             "allowWhileIdle": true
           }
         },
@@ -7171,9 +7172,9 @@
       "label": "타이머가 가는 중에 앱이 꺼졌다 켜져도 남은 시간부터 이어 가고 알림도 같은 시각 그대로 · 켤 때 권한을 묻지 않음",
       "ok": true,
       "detail": {
-        "a": 1798154520637,
+        "a": 1798154520552,
         "b": [
-          1798154520637,
+          1798154520552,
           "05:58",
           "일시정지"
         ],
@@ -7245,9 +7246,9 @@
       "ok": true,
       "detail": {
         "v": [
-          "5.1.0",
-          "5.1.0",
-          50002
+          "5.2.0",
+          "5.2.0",
+          50003
         ]
       }
     },
@@ -7282,6 +7283,1435 @@
         ".DS_Store",
         "Thumbs.db"
       ]
+    },
+    {
+      "id": "P16-A1",
+      "label": "모든 날짜 기록에 day.sleep 18칸이 정해진 모양으로 · 이상한 값은 빈칸, 0점과 마이너스 회복량은 그대로",
+      "ok": true,
+      "detail": {
+        "a": {
+          "bedTime": "",
+          "wakeTime": "",
+          "durationMin": 0,
+          "deepMin": 0,
+          "lightMin": 0,
+          "remMin": 0,
+          "awakeMin": 0,
+          "score": null,
+          "hrvAvg": 0,
+          "hrv5mHigh": 0,
+          "hrvWeeklyAvg": 0,
+          "hrvBaseline": null,
+          "hrvStatus": "",
+          "rhr": 0,
+          "stressAvg": null,
+          "bodyBatteryGain": null,
+          "source": "",
+          "syncedAt": ""
+        },
+        "none": {
+          "bedTime": "",
+          "wakeTime": "",
+          "durationMin": 0,
+          "deepMin": 0,
+          "lightMin": 0,
+          "remMin": 0,
+          "awakeMin": 0,
+          "score": null,
+          "hrvAvg": 0,
+          "hrv5mHigh": 0,
+          "hrvWeeklyAvg": 0,
+          "hrvBaseline": null,
+          "hrvStatus": "",
+          "rhr": 0,
+          "stressAvg": null,
+          "bodyBatteryGain": null,
+          "source": "",
+          "syncedAt": ""
+        },
+        "bad": {
+          "bedTime": "",
+          "wakeTime": "",
+          "durationMin": 430,
+          "deepMin": 0,
+          "lightMin": 0,
+          "remMin": 0,
+          "awakeMin": 0,
+          "score": null,
+          "hrvAvg": 0,
+          "hrv5mHigh": 0,
+          "hrvWeeklyAvg": 0,
+          "hrvBaseline": null,
+          "hrvStatus": "",
+          "rhr": 0,
+          "stressAvg": null,
+          "bodyBatteryGain": null,
+          "source": "",
+          "syncedAt": ""
+        },
+        "good": {
+          "bedTime": "22:10",
+          "wakeTime": "",
+          "durationMin": 430,
+          "deepMin": 0,
+          "lightMin": 0,
+          "remMin": 0,
+          "awakeMin": 0,
+          "score": 0,
+          "hrvAvg": 68,
+          "hrv5mHigh": 0,
+          "hrvWeeklyAvg": 0,
+          "hrvBaseline": {
+            "low": 48,
+            "balancedLow": 55,
+            "balancedHigh": 72
+          },
+          "hrvStatus": "LOW",
+          "rhr": 0,
+          "stressAvg": 0,
+          "bodyBatteryGain": -4,
+          "source": "intervals",
+          "syncedAt": ""
+        },
+        "one": "bedTime,wakeTime,durationMin,deepMin,lightMin,remMin,awakeMin,score,hrvAvg,hrv5mHigh,hrvWeeklyAvg,hrvBaseline,hrvStatus,rhr,stressAvg,bodyBatteryGain,source,syncedAt"
+      }
+    },
+    {
+      "id": "P16-A2",
+      "label": "웹(PWA): 동기화 버튼 · 저장 칸 · 밖으로 나가는 요청이 없고, 폰에서 옮겨 온 수면 기록은 그대로 저장되고 보임",
+      "ok": true,
+      "detail": {
+        "off": {
+          "row": false,
+          "box": false,
+          "fn": [
+            "undefined",
+            "undefined"
+          ],
+          "keys": [],
+          "ms": 0,
+          "chip": "정기회복"
+        },
+        "same": true,
+        "on": {
+          "box": "😴 수면 6h 31m 22:10 → 04:50 점수 80 깊은 1h 22m(21%) · REM 1h 28m(23%) · 깸 10m 💓 야간 HRV 62ms 균형 내 기준 55~72ms · 7일 평균 61 · 5분 최고 88",
+          "row": false,
+          "refill": false
+        }
+      }
+    },
+    {
+      "id": "P16-B1",
+      "label": "처음 연결: 최근 28일의 수면 · 야간 HRV · 안정시 심박을 한 번에 받아 빈 날짜를 채우고 4주 평균이 바로 생김",
+      "ok": true,
+      "detail": {
+        "before": [
+          0,
+          "워치 자동연동 켜기 수면 · HRV · 러닝"
+        ],
+        "u": [
+          "https://personal.connectapi.garmin.com/sleep-service/sleep/dailySleepSummariesByDate?startDate=2026-11-28&endDate=2026-12-25",
+          "https://personal.connectapi.garmin.com/hrv-service/hrv/daily/2026-11-28/2026-12-25",
+          "https://personal.connectapi.garmin.com/usersummary-service/v2/dailysummaries?startDate=2026-11-28&endDate=2026-12-25",
+          "https://personal.connectapi.garmin.com/sleep-service/sleep/dailySleepSummariesByDate?startDate=2026-12-19&endDate=2026-12-25",
+          "https://personal.connectapi.garmin.com/hrv-service/hrv/daily/2026-12-19/2026-12-25",
+          "https://personal.connectapi.garmin.com/usersummary-service/v2/dailysummaries?startDate=2026-12-19&endDate=2026-12-25",
+          "https://personal.connectapi.garmin.com/metrics-service/metrics/maxmet/daily/2026-12-19/2026-12-25"
+        ],
+        "days": 28,
+        "base": [
+          47,
+          62
+        ]
+      }
+    },
+    {
+      "id": "P16-B2",
+      "label": "오늘 밤 기록이 정해진 칸에 그대로 들어감 (현지 시각 · 분 단위 · 기준선 · 상태)",
+      "ok": true,
+      "detail": {
+        "bedTime": "21:28",
+        "wakeTime": "04:52",
+        "durationMin": 430,
+        "deepMin": 92,
+        "lightMin": 236,
+        "remMin": 102,
+        "awakeMin": 14,
+        "score": 84,
+        "hrvAvg": 68,
+        "hrv5mHigh": 96,
+        "hrvWeeklyAvg": 63,
+        "hrvBaseline": {
+          "low": 48,
+          "balancedLow": 55,
+          "balancedHigh": 72
+        },
+        "hrvStatus": "BALANCED",
+        "rhr": 45,
+        "stressAvg": 14,
+        "bodyBatteryGain": 58,
+        "source": "garmin",
+        "syncedAt": "2026-12-24T20:04:00.000Z"
+      }
+    },
+    {
+      "id": "P16-B3",
+      "label": "버튼 없이 기상 시각 · 안정시 심박 · HRV가 채워져 05:00 판정과 그날의 심박 존이 바로 계산됨 · 요약 칩과 토스트",
+      "ok": true,
+      "detail": {
+        "t": "⌚ 수면 7h 10m · 야간 HRV 68ms(균형) 자동 반영 · 지난 27일 수면 · HRV도 채웠어요",
+        "now": {
+          "wake": "ok",
+          "input": "04:52",
+          "rhr": "45",
+          "hrv": "68",
+          "chip": "정기회복 · RHR 45\n수면 7h10m · HRV 68",
+          "row": "워치 동기화 마지막 05:04"
+        },
+        "zone": "115~128,129~142,143~156,157~170,171~185",
+        "want": "115~128,129~142,143~156,157~170,171~185"
+      }
+    },
+    {
+      "id": "P16-B4",
+      "label": "키와 하루짜리 토큰은 기록 · 백업 · 자동 백업 · 기기 저장 칸 · 화면 어디에도 남지 않음 · 동기화는 브라우저 요청을 쓰지 않음",
+      "ok": true,
+      "detail": {
+        "leak": [
+          false,
+          false,
+          false,
+          false
+        ]
+      }
+    },
+    {
+      "id": "P16-B5",
+      "label": "설정 창의 연결 확인(스키마 점검): 항목마다 받은 날 수와 가장 최근 값을 보여 줌",
+      "ok": true,
+      "detail": "Garmin Connect Intervals.icu 연결됨 12/25에 넣은 키 마지막 05:04 오늘 수면 7h 10m · 야간 HRV 68ms(균형) 최근 30일 러닝은 모두 기록에 있어요. (오늘 05:04 확인) 지금 동기화 자동 동기화 앱을 열거나 돌아올 때 수면 · HRV · 심박 · 러닝을 받아요 이상 없는 러닝은 확인 창 없이 저장 저장한 뒤에도 운동 정밀 탭에서 되돌릴 수 있어요 연결 확인 (스키마 점검) ✓ 수면 7일 중 7일 · 12/25 7h 10m (21:28~04:52) · 깊은 1h 32m · 점수 84 ✓ 야간 HRV 7일 중 7일 · 12/25 68ms 균형 · 내 기준 55~72 ✓ 안정시 심박 7일 중 7일 · 12/25 45bpm ✓ VO₂max 7일 중 7일 · 12/25 48.2 – 러닝 목록 최근 30일 러닝 없음 최근 30일 최근 90일 최근 180일 지난 러닝 찾기 키 바꾸기 연결 끊기"
+    },
+    {
+      "id": "P16-C1",
+      "label": "새벽에 먼저 받은 반쪽 기록은 다 잔 뒤의 값으로 고쳐지고 기상 시각 · 심박 · HRV도 따라 바뀜",
+      "ok": true,
+      "detail": {
+        "half": [
+          "03:10",
+          {
+            "rhr": 49,
+            "hrv": 50,
+            "painArea": "",
+            "painScore": null
+          }
+        ],
+        "full": [
+          "04:55",
+          {
+            "rhr": 46,
+            "hrv": 66,
+            "painArea": "",
+            "painScore": null
+          },
+          415
+        ]
+      }
+    },
+    {
+      "id": "P16-C2",
+      "label": "직접 고친 기상 시각 · 심박 · HRV는 다시 받아도 그대로이고, 워치 값은 day.sleep에만 새로 들어감",
+      "ok": true,
+      "detail": {
+        "kept": [
+          "05:15",
+          {
+            "rhr": 52,
+            "hrv": 71,
+            "painArea": "",
+            "painScore": null
+          },
+          64
+        ]
+      }
+    },
+    {
+      "id": "P16-C3",
+      "label": "값이 다를 때만 '워치 측정값으로 다시 채우기'가 보이고, 누르면 세 값이 워치 값으로 바뀜",
+      "ok": true,
+      "detail": {
+        "label": "⌚ 워치 측정값으로 다시 채우기 (기상 04:40 · 심박 48 · HRV 64)",
+        "re": [
+          "04:40",
+          {
+            "rhr": 48,
+            "hrv": 64,
+            "painArea": "",
+            "painScore": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "P16-C4",
+      "label": "지운 칸은 다음 동기화 때 다시 채움 · 러닝 입력칸에 적은 안정시 심박은 사용자 값으로 보고 둠 · 통증 기록은 건드리지 않음 · 이번에 빠져서 온 값은 지우지 않음",
+      "ok": true,
+      "detail": {
+        "filled": [
+          "04:44",
+          {
+            "rhr": 0,
+            "hrv": 58,
+            "painArea": "",
+            "painScore": 2
+          },
+          55
+        ],
+        "still": {
+          "rhr": 46,
+          "hrv": 66,
+          "painArea": "",
+          "painScore": null
+        }
+      }
+    },
+    {
+      "id": "P16-C5",
+      "label": "값이 없는 날과 앞날에는 기록을 만들지 않음 · 워치가 채우기만 한 날은 '쓰던 기록 옮기기'와 백업 알림에서 내 기록으로 세지 않음",
+      "ok": true,
+      "detail": {
+        "only": [
+          "2026-12-23",
+          true,
+          0,
+          true
+        ],
+        "after": [
+          false,
+          1,
+          false
+        ]
+      }
+    },
+    {
+      "id": "P16-D1",
+      "label": "오늘 수면이나 야간 HRV가 아직이면 10분 간격, 둘 다 받은 뒤에는 3시간 간격",
+      "ok": true,
+      "detail": {
+        "log": {
+          "7분 뒤": 0,
+          "11분 뒤": 3,
+          "수면만 옴": 3,
+          "HRV 기다림": 3,
+          "다 옴": 3,
+          "다 받은 뒤 1시간": 0,
+          "2시간 59분": 0,
+          "3시간": 3
+        },
+        "waiting": "워치 동기화 오늘 수면 아직 · 05:16 확인",
+        "full": "워치 동기화 마지막 05:49"
+      }
+    },
+    {
+      "id": "P16-D2",
+      "label": "평일 17:30부터는 3시간이 안 됐어도 한 번 더 · 처방 러닝이 아직 기록에 없으면 30분 간격 · 주말 저녁은 그대로 3시간 (VO₂max는 기록한 러닝에 비어 있을 때만 물어봄)",
+      "ok": true,
+      "detail": {
+        "eve": {
+          "16:00": 3,
+          "17:20": 0,
+          "17:35": 3,
+          "18:40": 0,
+          "20:36": 3
+        },
+        "run": {
+          "17:20": 0,
+          "17:35": 3,
+          "17:50": 0,
+          "18:06": 3,
+          "기록 뒤 18:40": 0
+        },
+        "sat": {
+          "16:00": 4,
+          "17:35": 0
+        }
+      }
+    },
+    {
+      "id": "P16-D3",
+      "label": "자동 동기화를 껐거나 데모 보기 · 인터넷 끊김 · 앱에서 나갈 때는 묻지 않음 · 켜면 다시 받음 · 폰 시계가 뒤로 가도 멈추지 않음",
+      "ok": true,
+      "detail": {
+        "no": {
+          "꺼 둠": 0,
+          "데모 보기": 0,
+          "인터넷 끊김": 0,
+          "화면에서 나감": 0,
+          "돌아옴": 3,
+          "시계가 뒤로": 3
+        },
+        "demo": [
+          null,
+          null
+        ]
+      }
+    },
+    {
+      "id": "P16-D4",
+      "label": "HRV를 재지 않는 워치면 수면만으로 3시간 간격 · 5.1에서 자동 확인을 꺼 두었으면 꺼진 채로 이어받음",
+      "ok": true,
+      "detail": {
+        "w1": 0,
+        "inherit": [
+          false,
+          0
+        ]
+      }
+    },
+    {
+      "id": "P16-E1",
+      "label": "야간 HRV 경고: 워치 판정이 불균형 · 낮음 · 나쁨이거나 내 기준 하한 미만일 때 · 딱 6시간, 60점은 경고 없음 · 고강도 · 장거리 날이면 이지런 전환 권고",
+      "ok": true,
+      "detail": {
+        "ok": "",
+        "edge": "",
+        "un": "cond/amber/HRV 62ms (워치 판정 불균형) — 오늘 고강도·장거리는 이지런으로 바꾸는 걸 권해요",
+        "poor": "cond/amber/HRV 62ms (워치 판정 나쁨) — 오늘은 가볍게, 잠을 더 자세요",
+        "floor": "cond/amber/HRV 56ms (내 기준 57ms 미만) — 오늘 고강도·장거리는 이지런으로 바꾸는 걸 권해요",
+        "all": "cond/coral/아침 심박 53bpm (4주 평균 47보다 +6) · HRV 52ms (4주 평균 62보다 -16%, 내 기준 55ms 미만, 워치 판정 낮음) — 오늘 고강도·장거리는 이지런으로 바꾸는 걸 권해요"
+      }
+    },
+    {
+      "id": "P16-E2",
+      "label": "4주 평균 규칙(+5bpm · -10%)과 겹치면 한 줄로 묶음",
+      "ok": true,
+      "detail": "cond/coral/아침 심박 53bpm (4주 평균 47보다 +6) · HRV 52ms (4주 평균 62보다 -16%, 내 기준 55ms 미만, 워치 판정 낮음) — 오늘 고강도·장거리는 이지런으로 바꾸는 걸 권해요"
+    },
+    {
+      "id": "P16-E3",
+      "label": "수면 부족 경고: 6시간 미만이거나 60점 미만일 때 이유와 함께 · 0점도 점수로 봄 · 수면 기록이 없으면 예전 규칙과 문장 그대로 · HRV를 직접 고쳤으면 그 값으로 판단 · 통증 경고는 따로",
+      "ok": true,
+      "detail": {
+        "hour": "cond/amber/수면 5h 55m (6시간 미만) — 오늘 고강도·장거리는 이지런으로 바꾸는 걸 권해요",
+        "mark": "cond/amber/수면 7h 10m (점수 55) — 오늘은 가볍게, 잠을 더 자세요",
+        "both": "cond/amber/수면 5h (6시간 미만 · 점수 41) — 오늘 고강도·장거리는 이지런으로 바꾸는 걸 권해요",
+        "only": "cond/amber/수면 (점수 0) — 오늘은 가볍게, 잠을 더 자세요",
+        "mix": "cond/coral/아침 심박 52bpm (4주 평균 47보다 +5) · 수면 5h 30m (6시간 미만) — 오늘 고강도·장거리는 이지런으로 바꾸는 걸 권해요",
+        "none": "",
+        "old": "cond/coral/아침 심박 52bpm (4주 평균 47보다 +5) · HRV 55ms (4주 평균 62보다 -11%) — 오늘 고강도·장거리는 이지런으로 바꾸는 걸 권해요",
+        "mine": "",
+        "pain": "cond/amber/수면 5h (6시간 미만) — 오늘 고강도·장거리는 이지런으로 바꾸는 걸 권해요|pain/amber/통증 4점 (왼 아킬레스) — 내일도 3점 이상이면 고강도를 바꾸세요"
+      }
+    },
+    {
+      "id": "P16-E4",
+      "label": "아침 컨디션 카드에 경고가 한 줄로 보이고, 앱의 오늘 강도 판단도 '강도 완화'로 바뀜",
+      "ok": true,
+      "detail": {
+        "n": 1,
+        "t": "⚠️ HRV 62ms (워치 판정 낮음) · 수면 5h (6시간 미만) — 오늘 고강도·장거리는 이지런으로 바꾸는 걸 권해요",
+        "judge": "강도 완화\n▲\n▼ 강도 완화\n앱 규칙 · 항상 계산\nHRV 62ms (워치 판정 "
+      }
+    },
+    {
+      "id": "P16-F1",
+      "label": "새 러닝이 있으면 동기화가 끝난 뒤 '워치 기록 확인' 창이 바로 열림 · 그냥 닫으면 '나중에'로 보고 저절로 다시 띄우지 않음 · 동기화 버튼을 누르면 다시 열림 · 저절로 열려도 버튼에 초점 테두리가 생기지 않음",
+      "ok": true,
+      "detail": {
+        "foc": [
+          "p42Title",
+          true
+        ],
+        "l": [
+          {
+            "d": "2026-12-25",
+            "on": true,
+            "dis": false,
+            "tag": "새 기록",
+            "t": "12/25 (금) 이지런 새 기록 8.00km · 44:00 · 5:30/km · 심박 138 · 케이던스 180 처방은 휴식 · 👟 선택 안 함"
+          },
+          {
+            "d": "2026-12-22",
+            "on": true,
+            "dis": false,
+            "tag": "새 기록",
+            "t": "12/22 (화) 트랙 인터벌 새 기록 10.00km · 50:45 · 5:05/km · 심박 158 · 케이던스 180 · VO₂max 57 처방 트랙 9km의 111% · 본훈련 5×1000m @3:58 · 👟 선택 안 함"
+          }
+        ],
+        "note1": "",
+        "again": false,
+        "kept": "⌚ 새 러닝 2개 확인하고 저장 설정 마지막 확인 오늘 11:20 파일로 가져오기",
+        "re": true,
+        "t0": ""
+      }
+    },
+    {
+      "id": "P16-F2",
+      "label": "설정에서 켜면 이상 없는 러닝은 창 없이 저장: 거리 · 인터벌 본훈련 · 러닝화 마일리지까지 확인 창과 똑같이 · 그날 수면 기록은 그대로",
+      "ok": true,
+      "detail": {
+        "t1": "⌚ 러닝 18km 자동 저장 · 되돌리기는 운동 정밀 탭",
+        "r22": [
+          10,
+          "Interval",
+          {
+            "reps": 5,
+            "repM": 1000,
+            "paceSec": 238,
+            "recovery": "조깅"
+          },
+          true
+        ],
+        "r25": [
+          8,
+          "Easy"
+        ],
+        "s0": [
+          214.5,
+          136,
+          348
+        ],
+        "s1": [
+          222.5,
+          146,
+          348
+        ]
+      }
+    },
+    {
+      "id": "P16-F3",
+      "label": "되돌리기: 러닝과 마일리지만 가져오기 전으로, 수면 기록은 남음 · 되돌린 러닝을 다음 동기화가 저절로 다시 넣지 않음",
+      "ok": true,
+      "detail": {
+        "u": [
+          false,
+          0
+        ],
+        "s2": [
+          214.5,
+          136,
+          348
+        ],
+        "later": 3
+      }
+    },
+    {
+      "id": "P16-F4",
+      "label": "하나라도 이상하면(1km 2분 20초 등) 자동 저장하지 않고 확인 창으로",
+      "ok": true,
+      "detail": {
+        "w": [
+          {
+            "d": "2026-12-25",
+            "on": true,
+            "dis": false,
+            "tag": "새 기록",
+            "t": "12/25 (금) 이지런 새 기록 8.00km · 44:00 · 5:30/km · 심박 138 · 케이던스 180 처방은 휴식 · 👟 선택 안 함"
+          },
+          {
+            "d": "2026-12-24",
+            "on": false,
+            "dis": false,
+            "tag": "새 기록",
+            "t": "12/24 (목) 마라톤페이스 새 기록 10.00km · 23:20 · 2:20/km · 심박 150 · 케이던스 180 처방 MP 10km의 100% · 👟 선택 안 함 ⚠️ 페이스 2:20/km 확인 필요"
+          }
+        ],
+        "un": {
+          "logged": false,
+          "type": "Easy",
+          "km": 0,
+          "durationSec": 0,
+          "hrZone": "Z2 유산소",
+          "avgHr": 0,
+          "cadence": 0,
+          "vo2": 0,
+          "rhr": 0,
+          "hrv": 0,
+          "rpe": 6,
+          "digestionBufferOk": false,
+          "postLsdFuelOk": false,
+          "shoeId": "",
+          "memo": "",
+          "appliedKm": 0,
+          "appliedShoeId": "",
+          "planStatus": "",
+          "isTreadmill": false,
+          "done": null,
+          "slots": 0
+        }
+      }
+    },
+    {
+      "id": "P16-F5",
+      "label": "적다 만 러닝 입력이 있거나 다른 창을 열어 둔 동안에는 저절로 저장하거나 창을 띄우지 않고 오늘 탭에서 알려 줌",
+      "ok": true,
+      "detail": {
+        "half": [
+          false,
+          false,
+          "5"
+        ],
+        "n3": "⌚ Garmin 새 러닝 2개 12/25(금) 8.0km · 44:00 12/22(화) 10.0km · 50:45 확인하고 저장 나중에",
+        "busy": true,
+        "m3": [
+          false,
+          false
+        ]
+      }
+    },
+    {
+      "id": "P16-F6",
+      "label": "이미 저장한 활동은 건너뜀(파일도 다시 받지 않음) · 저절로 볼 때는 최근 7일만 · 버튼을 눌러도 새 것이 없으면 최신이라고 알림",
+      "ok": true,
+      "detail": {
+        "no": [
+          false,
+          ""
+        ],
+        "c": 0,
+        "ask": {
+          "start": "2026-12-19",
+          "end": "2026-12-25",
+          "from": 0,
+          "limit": 100
+        },
+        "t4": "이미 최신이에요 · 수면 6h 31m · 야간 HRV 62ms(균형)"
+      }
+    },
+    {
+      "id": "P16-G1",
+      "label": "강도 판단 · 달성 확률 · 인사이트에 어젯밤과 앞 7일의 수면 · 야간 HRV가 그대로 전달 (시각 · 단계 · 5분 최고 · 기준선 · 상태)",
+      "ok": true,
+      "detail": {
+        "judge": {
+          "date": "2026-12-25",
+          "bed": "23:05",
+          "wake": "04:52",
+          "sleepMin": 330,
+          "score": 58,
+          "deepMin": 60,
+          "remMin": 70,
+          "awakeMin": 10,
+          "hrvAvgMs": 52,
+          "hrv5minHighMs": 71,
+          "hrvBaselineMs": "55~72",
+          "hrvStatus": "낮음",
+          "restingHr": 53
+        },
+        "prob": true,
+        "brief": true,
+        "keys": {
+          "judge": [
+            "today",
+            "countedThrough",
+            "runnerProfile",
+            "vsInitialPlan",
+            "weeklyAchievementPct",
+            "trends8Weeks",
+            "fitnessEvidence",
+            "gateResults",
+            "trainingLoad",
+            "alerts",
+            "sleep",
+            "appRule",
+            "morning",
+            "recent14Days",
+            "upcoming7Days"
+          ],
+          "prob": [
+            "today",
+            "countedThrough",
+            "runnerProfile",
+            "vsInitialPlan",
+            "weeklyAchievementPct",
+            "trends8Weeks",
+            "fitnessEvidence",
+            "gateResults",
+            "trainingLoad",
+            "alerts",
+            "sleep",
+            "appEstimate"
+          ],
+          "coach": [
+            "selectedDate",
+            "userConditionOrRequest",
+            "cumulativeProgress",
+            "todayPrescription",
+            "todayActualWorkout",
+            "todayLifestyleSignals",
+            "morningCondition",
+            "sleep",
+            "trainingLoad",
+            "appAlerts",
+            "gateResults",
+            "recent7DaysLog",
+            "upcoming7DaysSchedule"
+          ],
+          "brief": [
+            "date",
+            "habitHistory",
+            "sleep",
+            "patterns",
+            "readingPace",
+            "library"
+          ],
+          "plan": [
+            "today",
+            "period",
+            "recordedDays",
+            "scheduleCheckedDays",
+            "adherencePct",
+            "areaPct",
+            "weekdayPct",
+            "plan",
+            "actualWake",
+            "actualSleep",
+            "running",
+            "myNotes",
+            "declined"
+          ]
+        }
+      }
+    },
+    {
+      "id": "P16-G2",
+      "label": "훈련 코칭은 고른 날 기준으로 그날 밤과 앞 7일 · 재지 못한 값은 0이 아니라 null",
+      "ok": true,
+      "detail": {
+        "note": "워치 측정값. date는 일어난 날, 시각은 현지 시각, null은 측정값 없음",
+        "today": {
+          "date": "2026-12-24",
+          "bed": "22:11",
+          "wake": "04:46",
+          "sleepMin": 378,
+          "score": 77,
+          "deepMin": 76,
+          "remMin": 84,
+          "awakeMin": 10,
+          "hrvAvgMs": null,
+          "hrv5minHighMs": null,
+          "hrvBaselineMs": null,
+          "hrvStatus": null,
+          "restingHr": 48
+        },
+        "last7Days": [
+          {
+            "date": "2026-12-23",
+            "bed": "22:05",
+            "wake": "04:44",
+            "sleepMin": 365,
+            "score": 74,
+            "deepMin": 70,
+            "remMin": 80,
+            "awakeMin": 10,
+            "hrvAvgMs": 58,
+            "hrv5minHighMs": 88,
+            "hrvBaselineMs": "55~72",
+            "hrvStatus": "균형",
+            "restingHr": 47
+          },
+          {
+            "date": "2026-12-22",
+            "bed": "22:29",
+            "wake": "04:52",
+            "sleepMin": 417,
+            "score": 86,
+            "deepMin": 94,
+            "remMin": 96,
+            "awakeMin": 10,
+            "hrvAvgMs": 66,
+            "hrv5minHighMs": 88,
+            "hrvBaselineMs": "55~72",
+            "hrvStatus": "균형",
+            "restingHr": 46
+          },
+          {
+            "date": "2026-12-21",
+            "bed": "22:23",
+            "wake": "04:50",
+            "sleepMin": 404,
+            "score": 83,
+            "deepMin": 88,
+            "remMin": 92,
+            "awakeMin": 10,
+            "hrvAvgMs": 64,
+            "hrv5minHighMs": 88,
+            "hrvBaselineMs": "55~72",
+            "hrvStatus": "균형",
+            "restingHr": 48
+          },
+          {
+            "date": "2026-12-20",
+            "bed": "22:17",
+            "wake": "04:48",
+            "sleepMin": 391,
+            "score": 80,
+            "deepMin": 82,
+            "remMin": 88,
+            "awakeMin": 10,
+            "hrvAvgMs": 62,
+            "hrv5minHighMs": 88,
+            "hrvBaselineMs": "55~72",
+            "hrvStatus": "균형",
+            "restingHr": 47
+          },
+          {
+            "date": "2026-12-19",
+            "bed": "22:11",
+            "wake": "04:46",
+            "sleepMin": 378,
+            "score": 77,
+            "deepMin": 76,
+            "remMin": 84,
+            "awakeMin": 10,
+            "hrvAvgMs": 60,
+            "hrv5minHighMs": 88,
+            "hrvBaselineMs": "55~72",
+            "hrvStatus": "균형",
+            "restingHr": 46
+          },
+          {
+            "date": "2026-12-18",
+            "bed": "22:05",
+            "wake": "04:44",
+            "sleepMin": 365,
+            "score": 74,
+            "deepMin": 70,
+            "remMin": 80,
+            "awakeMin": 10,
+            "hrvAvgMs": 58,
+            "hrv5minHighMs": 88,
+            "hrvBaselineMs": "55~72",
+            "hrvStatus": "균형",
+            "restingHr": 48
+          },
+          {
+            "date": "2026-12-17",
+            "bed": "22:29",
+            "wake": "04:52",
+            "sleepMin": 417,
+            "score": 86,
+            "deepMin": 94,
+            "remMin": 96,
+            "awakeMin": 10,
+            "hrvAvgMs": 66,
+            "hrv5minHighMs": 88,
+            "hrvBaselineMs": "55~72",
+            "hrvStatus": "균형",
+            "restingHr": 47
+          }
+        ],
+        "average": {
+          "sleepMin": 389,
+          "score": 80,
+          "hrvAvgMs": 62
+        },
+        "nightsUnder6h": 0,
+        "nights": 8
+      }
+    },
+    {
+      "id": "P16-G3",
+      "label": "계획 편집 제안에는 최근 4주의 실제 취침 · 기상 시각과 잔 시간을 평균과 요일별로",
+      "ok": true,
+      "detail": {
+        "nights": 28,
+        "bed": "22:18",
+        "wake": "04:48",
+        "sleepMin": 387,
+        "nightsUnder6h": 1,
+        "byWakeWeekday": {
+          "일": {
+            "nights": 4,
+            "bed": "22:14",
+            "wake": "04:47",
+            "sleepMin": 385
+          },
+          "월": {
+            "nights": 4,
+            "bed": "22:20",
+            "wake": "04:49",
+            "sleepMin": 398
+          },
+          "화": {
+            "nights": 4,
+            "bed": "22:19",
+            "wake": "04:49",
+            "sleepMin": 394
+          },
+          "수": {
+            "nights": 4,
+            "bed": "22:17",
+            "wake": "04:48",
+            "sleepMin": 391
+          },
+          "목": {
+            "nights": 4,
+            "bed": "22:16",
+            "wake": "04:48",
+            "sleepMin": 388
+          },
+          "금": {
+            "nights": 4,
+            "bed": "22:26",
+            "wake": "04:48",
+            "sleepMin": 369
+          },
+          "토": {
+            "nights": 4,
+            "bed": "22:16",
+            "wake": "04:48",
+            "sleepMin": 388
+          }
+        }
+      }
+    },
+    {
+      "id": "P16-G4",
+      "label": "다섯 요청 모두 지시문에 수면 자료의 뜻과 'null이면 추측 금지'가 있고, 키는 본문에 없음",
+      "ok": true,
+      "detail": {
+        "judge": "판단 근거: 최근 2주 달성률·핵심 훈련 수행, 심박과 같은 심박에서의 페이스 추세, RPE, 아침 컨디션, 수면과 야간 HRV(sleep: 수면 시간·점수, 개인 기준선 대비 상태. null이면 추측 금지), 통증, 훈련 부하.",
+        "prob": "sleep은 워치가 잰 어젯밤과 최근 7일의 수면·야간 HRV입니다. 회복 상태를 볼 때만 참고하고, null이면 수면을 추측하지 마세요.",
+        "coach": "2) 오늘 처방 대비 실제 거리·페이스·심박(HR)·RPE·아침 RHR/HRV·수면(sleep: 어젯밤과 최근 7일의 취침~기상 시각, 수면 시간·점수, 깊은/REM 수면, 야간 HRV와 개인 기준선)·음주·단식·동계 기온/트레드밀 변수를 종합 분석하세요.",
+        "brief": "sleep은 워치가 잰 어젯밤과 최근 7일의 수면·야간 HRV입니다. 취침 시각, 수면 시간, 야간 HRV의 흐름이 습관과 이어지면 habitGood·habitIssue·habitTodayTip의 근거로 쓰고, null이면 ",
+        "plan": "actualSleep은 워치가 잰 실제 취침·기상 시각과 잔 시간(분)이고, 요일은 일어난 날 기준입니다. 저녁 일정, 취침 준비, 목표 기상은 이 값과 수면 확보 시간을 근거로 제안하세요. null이면 수면을 추측하지 마세요."
+      }
+    },
+    {
+      "id": "P16-G5",
+      "label": "워치 기록이 없으면 sleep은 null로 보냄",
+      "ok": true,
+      "detail": [
+        "today",
+        "countedThrough",
+        "runnerProfile",
+        "vsInitialPlan",
+        "weeklyAchievementPct",
+        "trends8Weeks",
+        "fitnessEvidence",
+        "gateResults",
+        "trainingLoad",
+        "alerts",
+        "sleep",
+        "appRule",
+        "morning",
+        "recent14Days",
+        "upcoming7Days"
+      ]
+    },
+    {
+      "id": "P16-G6",
+      "label": "매일 자동 AI 분석은 그날 밤 기록을 받은 뒤에 시작 (기다리는 신호가 받은 뒤에 풀림)",
+      "ok": true,
+      "detail": [
+        391
+      ]
+    },
+    {
+      "id": "P16-H1",
+      "label": "Intervals.icu 연결: 순서 안내와 한계 표시 · 틀린 키, 잘못 적은 번호, 남의 번호는 이유를 알려 주고 저장하지 않음",
+      "ok": true,
+      "detail": {
+        "m1": "Intervals.icu가 이 키를 받지 않아요. 잘못 붙여 넣었거나 기간이 끝난 키예요. 새 키를 만들어 넣어 주세요.",
+        "m2": "선수 번호는 i12345처럼 적거나 비워 두세요.",
+        "m3": "이 키로는 기록을 볼 수 없어요. 선수 번호가 맞는지 확인하거나 비워 두고 다시 해 보세요. (키 확인 404)",
+        "nothing": null
+      }
+    },
+    {
+      "id": "P16-H2",
+      "label": "총 수면 · 점수 · 야간 HRV · 안정시 심박을 28일치 받고 HRV와 심박 칸을 채움 · 주지 않는 취침 · 기상 시각, 단계, 기준선은 빈칸이고 기상 시각도 비워 둠",
+      "ok": true,
+      "detail": {
+        "sleep": {
+          "bedTime": "",
+          "wakeTime": "",
+          "durationMin": 391,
+          "deepMin": 0,
+          "lightMin": 0,
+          "remMin": 0,
+          "awakeMin": 0,
+          "score": 80,
+          "hrvAvg": 62,
+          "hrv5mHigh": 0,
+          "hrvWeeklyAvg": 0,
+          "hrvBaseline": null,
+          "hrvStatus": "",
+          "rhr": 46,
+          "stressAvg": null,
+          "bodyBatteryGain": null,
+          "source": "intervals",
+          "syncedAt": "2026-12-24T20:30:00.000Z"
+        },
+        "list1": "✓ 수면 7일 중 7일 · 12/25 6h 31m · 점수 80 ✓ 야간 HRV 7일 중 7일 · 12/25 62ms ✓ 안정시 심박 7일 중 7일 · 12/25 46bpm ✓ VO₂max 7일 중 7일 · 12/25 48.2 ✓ 러닝 목록 최근 30일 2개 · 12/25 8.0km ✓ 원본 파일 FIT · 8.0km · 랩 8개 · 심박 138"
+      }
+    },
+    {
+      "id": "P16-H3",
+      "label": "요청은 정해진 주소로만, 키는 Basic 인증으로만 (주소에는 없음)",
+      "ok": true,
+      "detail": [
+        "https://intervals.icu/api/v1/athlete/0/wellness?oldest=2026-12-19&newest=2026-12-25",
+        "https://intervals.icu/api/v1/athlete/i99999/wellness?oldest=2026-12-19&newest=2026-12-25",
+        "https://intervals.icu/api/v1/athlete/0/wellness?oldest=2026-12-19&newest=2026-12-25",
+        "https://intervals.icu/api/v1/athlete/0/wellness?oldest=2026-11-28&newest=2026-12-25",
+        "https://intervals.icu/api/v1/athlete/0/activities?oldest=2026-11-26&newest=2026-12-26",
+        "https://intervals.icu/api/v1/athlete/0/wellness?oldest=2026-12-19&newest=2026-12-25",
+        "https://intervals.icu/api/v1/athlete/0/activities?oldest=2026-11-26&newest=2026-12-26",
+        "https://intervals.icu/api/v1/activity/i555/file"
+      ]
+    },
+    {
+      "id": "P16-H4",
+      "label": "러닝: 원본 파일을 받아 같은 확인 창으로 (인터벌 본훈련까지) · 자전거와 Strava에서 온 빈 활동은 빠짐",
+      "ok": true,
+      "detail": {
+        "l": [
+          {
+            "d": "2026-12-25",
+            "on": true,
+            "dis": false,
+            "tag": "새 기록",
+            "t": "12/25 (금) 이지런 새 기록 8.00km · 44:00 · 5:30/km · 심박 138 · 케이던스 180 처방은 휴식 · 👟 선택 안 함"
+          },
+          {
+            "d": "2026-12-22",
+            "on": true,
+            "dis": false,
+            "tag": "새 기록",
+            "t": "12/22 (화) 트랙 인터벌 새 기록 10.00km · 50:45 · 5:05/km · 심박 158 · 케이던스 180 · VO₂max 57 처방 트랙 9km의 111% · 본훈련 5×1000m @3:58 · 👟 선택 안 함"
+          }
+        ],
+        "r22": {
+          "reps": 5,
+          "repM": 1000,
+          "paceSec": 238,
+          "recovery": "조깅"
+        },
+        "src": {
+          "src": "FIT",
+          "parts": [
+            {
+              "s": "2026-12-25T06:10",
+              "km": 8,
+              "sec": 2640
+            }
+          ],
+          "maxHr": 138,
+          "asc": 0
+        }
+      }
+    },
+    {
+      "id": "P16-H5",
+      "label": "Intervals.icu 키는 이 폰의 따로 둔 칸에만 있고 기록 · JSON 백업 · 자동 백업 · CSV · 화면에는 없음",
+      "ok": true,
+      "detail": [
+        "IV-KEY",
+        false,
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "id": "P16-H6",
+      "label": "원본 파일이 없는 활동은 거리 · 시간 · 심박만 가져와 확인 창에서 알림",
+      "ok": true,
+      "detail": {
+        "l2": [
+          {
+            "d": "2026-12-24",
+            "on": true,
+            "dis": false,
+            "tag": "새 기록",
+            "t": "12/24 (목) 마라톤페이스 새 기록 8.00km · 44:00 · 5:30/km · 심박 138 · 케이던스 180 처방 MP 10km의 80% · 👟 선택 안 함"
+          }
+        ],
+        "brief": "⌚ 워치 기록 확인 닫기 원본 파일이 없는 활동 1개는 거리·시간·심박만 가져와요. 체감 강도(RPE)는 훈련 종류로 어림잡은 값이에요. 훈련 부하 계산에 쓰이니 다르면 '고치기'에서 바꿔 주세요. 러닝화를 고르지 않은 날은 신발 누적 거리에 더해지지 않아요. 12/24 (목) 마라톤페이스 새 기록 8.00km · 44:00 · 5:30/km · 심박 138 · 케이던스 180 처방 MP 10km의 80% · 👟 선택 안 함 고치기 1일 저장"
+      }
+    },
+    {
+      "id": "P16-H7",
+      "label": "두 곳을 바꿔도 이미 받은 밤의 값은 그대로 두고 빈칸(취침 · 기상 시각, 단계, 기준선)만 채움 · 기상 시각도 이때 채워짐",
+      "ok": true,
+      "detail": {
+        "conn": [
+          "garmin",
+          "garmin"
+        ],
+        "src": "intervals",
+        "after": {
+          "bedTime": "22:01",
+          "wakeTime": "04:41",
+          "durationMin": 391,
+          "deepMin": 99,
+          "lightMin": 200,
+          "remMin": 99,
+          "awakeMin": 10,
+          "score": 80,
+          "hrvAvg": 62,
+          "hrv5mHigh": 88,
+          "hrvWeeklyAvg": 61,
+          "hrvBaseline": {
+            "low": 48,
+            "balancedLow": 55,
+            "balancedHigh": 72
+          },
+          "hrvStatus": "BALANCED",
+          "rhr": 46,
+          "stressAvg": 14,
+          "bodyBatteryGain": 58,
+          "source": "intervals",
+          "syncedAt": "2026-12-25T00:00:00.000Z"
+        },
+        "wake": "04:41"
+      }
+    },
+    {
+      "id": "P16-H8",
+      "label": "연결 끊기: 키를 지우고 기록은 그대로",
+      "ok": true,
+      "detail": [
+        null,
+        28,
+        true
+      ]
+    },
+    {
+      "id": "P16-I1",
+      "label": "컨디션 카드의 요약 상자: 총 수면 · 취침→기상 · 점수 · 깊은/REM 비중 · 야간 HRV · 상태와 내 기준 범위 · 기록 없는 날은 상자 없음 · 접힌 칩에도 요약",
+      "ok": true,
+      "detail": {
+        "box": "😴 수면 6h 18m 22:11 → 04:46 점수 77 깊은 1h 16m(20%) · REM 1h 24m(22%) · 깸 10m 💓 야간 HRV 60ms 균형 내 기준 55~72ms · 7일 평균 61 · 5분 최고 88",
+        "old": false,
+        "chip": [
+          "정기회복 · RHR 46\n수면 6h31m · HRV 62",
+          true,
+          1
+        ]
+      }
+    },
+    {
+      "id": "P16-I2",
+      "label": "기상 시각 옆 [워치 동기화]: 받는 동안 화살표가 돌고, 끝나면 마지막 시각",
+      "ok": true,
+      "detail": {
+        "a": [
+          "워치 동기화",
+          false,
+          "false"
+        ],
+        "c": [
+          "동기화 중…",
+          true,
+          "true"
+        ],
+        "d": [
+          "워치 동기화",
+          false,
+          "false"
+        ],
+        "t": "마지막 06:20",
+        "near": true
+      }
+    },
+    {
+      "id": "P16-I3",
+      "label": "현황 분석의 '야간 수면 HRV'와 '수면 시간' 추세: 기존 추세선 아래 같은 모양으로 · 내 기준선(점선)과 4주 이동평균(진한 선) · 4주/8주/전체 필터 (12주가 넘으면 주 평균 점) · 짚으면 그날 값",
+      "ok": true,
+      "detail": {
+        "w4": {
+          "P": [
+            "p41PHr",
+            "p41PAch",
+            "p41PEff",
+            "lrPHrv",
+            "lrPSleep"
+          ],
+          "hrv": {
+            "dots": 28,
+            "line": 1,
+            "label": "야간 HRV: 점 28개, 뚜렷한 변화 없음"
+          },
+          "sleep": {
+            "dots": 28,
+            "line": 1,
+            "label": "수면 시간: 점 28개, 평균 6h 30m · 점수 80"
+          },
+          "text": "야간 수면 HRV 뚜렷한 변화 없음 밤사이 평균 rMSSD (높을수록 회복) · 진한 선 4주 이동평균 · 점선 내 기준 55~72ms 60 70 10/31 오늘 최근 12/25 · 62ms 균형 · 5분 최고 88|수면 시간 평균 6h 30m · 점수 80 총 수면 시간 · 진한 선 4주 이동평균 · 점선 6시간 6h 7h 10/31 오늘 최근 12/25 · 6h 31m (22:17~04:48) · 점수 80"
+        },
+        "cnt": {
+          "28": [
+            "28",
+            "28"
+          ],
+          "56": [
+            "56",
+            "56"
+          ],
+          "all": [
+            "21",
+            "21"
+          ]
+        },
+        "tip": "11/28 · 58ms 균형 · 5분 최고 88"
+      }
+    },
+    {
+      "id": "P16-I4",
+      "label": "표로 보기와 월간 리포트: 월평균 수면 시간(점수) · 야간 HRV와 날 수 · 기록 없는 달은 기록 없음",
+      "ok": true,
+      "detail": {
+        "tab": [
+          28,
+          "12/25 6h 31m 80 62ms 균형"
+        ],
+        "month": [
+          "6h 31m (80점) 25일",
+          "62ms 25일"
+        ],
+        "want": [
+          "6h 31m (80점) 25일",
+          "62ms 25일"
+        ],
+        "back": "— 기록 없음"
+      }
+    },
+    {
+      "id": "P16-I5",
+      "label": "CSV 맨 끝에 수면 7열 추가 · 기존 열 순서는 그대로",
+      "ok": true,
+      "detail": {
+        "h": [
+          "잘한것",
+          "바꿀것",
+          "취침시각",
+          "총수면(분)",
+          "깊은수면(분)",
+          "REM수면(분)",
+          "수면점수",
+          "수면HRV평균(ms)",
+          "HRV상태"
+        ],
+        "row": [
+          "",
+          "",
+          "22:17",
+          "391",
+          "82",
+          "88",
+          "80",
+          "62",
+          "균형"
+        ],
+        "n": [
+          49,
+          49
+        ]
+      }
+    },
+    {
+      "id": "P16-I6",
+      "label": "320px 화면(밝게 · 어둡게): 새 화면 일곱 곳 모두 넘침 없음 · 11px 미만 없음 · 모든 칸과 버튼에 이름",
+      "ok": true,
+      "detail": [
+        {
+          "name": "동기화 줄",
+          "w": 320,
+          "over": 0,
+          "cut": [],
+          "small": 0,
+          "no": 0
+        },
+        {
+          "name": "요약 상자",
+          "w": 320,
+          "over": 0,
+          "cut": [],
+          "small": 0,
+          "no": 0
+        }
+      ]
+    },
+    {
+      "id": "P16-J1",
+      "label": "인터넷이 안 되면: 저절로 받을 때는 아무 말 없이 넘어가고, 버튼을 눌렀을 때만 이유를 알림 · 10분 뒤 다시 열면 받음",
+      "ok": true,
+      "detail": {
+        "s": [
+          true,
+          0,
+          0,
+          ""
+        ],
+        "t": "인터넷에 연결되지 않았어요. 연결을 확인하고 다시 눌러 주세요.",
+        "n": 3,
+        "days": 28
+      }
+    },
+    {
+      "id": "P16-J2",
+      "label": "한 항목만 막혀도(403) 나머지는 받음 · 저절로 받을 때는 그 이유를 띄우지 않고 버튼을 누르면 알림",
+      "ok": true,
+      "detail": {
+        "s": [
+          "⌚ 수면 6h 31m 자동 반영 · 지난 27일 수면 · HRV도 채웠어요",
+          "garmin",
+          391,
+          0,
+          46
+        ],
+        "n1": 0,
+        "t": "이 키로는 기록을 볼 수 없어요. 새 키를 만들어 넣어 주세요. (야간 HRV 403)"
+      }
+    },
+    {
+      "id": "P16-J3",
+      "label": "서버 오류(500)는 한 번 더 해 보고, 그래도 안 되면 다음에 열 때 28일을 다시 채움",
+      "ok": true,
+      "detail": {
+        "s": [
+          0,
+          62,
+          "",
+          0
+        ],
+        "n": 3,
+        "after": 391,
+        "full": "garmin"
+      }
+    },
+    {
+      "id": "P16-J4",
+      "label": "'잠시 쉬어 달라'(429)와 끊긴 연결은 잠깐 기다렸다 한 번 더 해서 받음",
+      "ok": true,
+      "detail": {
+        "sleep": 391,
+        "hrv": 62
+      }
+    },
+    {
+      "id": "P16-J5",
+      "label": "하루짜리 토큰이 먼저 끝나면(401) 새로 받아 한 번만 다시 함",
+      "ok": true,
+      "detail": {
+        "k": [
+          false,
+          true,
+          false,
+          false
+        ],
+        "sleep": 391
+      }
+    },
+    {
+      "id": "P16-J6",
+      "label": "키 자체가 거절되면 오늘 탭에 '연결이 끊겼어요'와 새 키 넣기를 보이고, 자주 묻지 않음",
+      "ok": true,
+      "detail": {
+        "n": "⌚ Garmin 연결이 끊겼어요 Garmin이 이 키를 받지 않아요. 잘못 붙여 넣었거나 기간이 끝난 키예요. 새 키를 만들어 넣어 주세요. 새 키 넣기",
+        "row": "키 확인 필요 아직 동기화 전",
+        "days": 0,
+        "later": 0,
+        "t": true,
+        "back": [
+          "워치 동기화 아직 동기화 전",
+          false
+        ],
+        "sync": "⌚ 수면 6h 31m · 야간 HRV 62ms(균형) 자동 반영 · 지난 27일 수면 · HRV도 채웠어요"
+      }
+    },
+    {
+      "id": "P16-J8",
+      "label": "거절됐던 키가 다시 통하면 '연결 확인'만 해도 안내가 사라지고, 버튼이 바로 동기화함",
+      "ok": true,
+      "detail": {
+        "back": [
+          "워치 동기화 아직 동기화 전",
+          false
+        ],
+        "sync": "⌚ 수면 6h 31m · 야간 HRV 62ms(균형) 자동 반영 · 지난 27일 수면 · HRV도 채웠어요"
+      }
+    },
+    {
+      "id": "P16-J7",
+      "label": "응답 모양이 달라져도 기록을 건드리지 않고, 스키마 점검이 항목마다 무엇이 다른지(받은 칸 이름까지) 보여 줌",
+      "ok": true,
+      "detail": {
+        "days": 0,
+        "list": "! 수면 Garmin 응답이 예상과 달라요. 이 화면을 캡처해 두면 고칠 때 도움이 돼요. (수면 목록 없음) ! 야간 HRV Garmin 응답이 예상과 달라요. 이 화면을 캡처해 두면 고칠 때 도움이 돼요. (야간 HRV 형식) – 안정시 심박 읽을 값이 없음 · 받은 칸: day, bpm ✓ VO₂max 7일 중 7일 · 12/25 48.2 – 러닝 목록 최근 30일 러닝 없음",
+        "t": "저장 완료"
+      }
+    },
+    {
+      "id": "P16-K1",
+      "label": "칸에 적는 중에 기록이 도착해도 적던 글과 커서가 그대로이고, 적은 값이 남으며, 다 적은 뒤에 화면을 새로 그림",
+      "ok": true,
+      "detail": {
+        "mid": [
+          "ms3CondRhr",
+          "51",
+          391,
+          false
+        ],
+        "end": [
+          51,
+          62,
+          true,
+          "51"
+        ]
+      }
+    },
+    {
+      "id": "P16-K2",
+      "label": "밤새 켜 둔 앱을 다음 날 아침에 열면 날짜가 넘어가고 새 밤의 기록을 받음",
+      "ok": true,
+      "detail": {
+        "n": 3,
+        "t": [
+          "2026-12-26",
+          "2026-12-26",
+          "05:31"
+        ]
+      }
+    },
+    {
+      "id": "P16-K3",
+      "label": "예전 백업을 불러와 수면 기록이 비면 다음 동기화가 28일을 다시 채움",
+      "ok": true,
+      "detail": {
+        "empty": 0,
+        "first": "https://personal.connectapi.garmin.com/sleep-service/sleep/dailySleepSummariesByDate?startDate=2026-11-29&endDate=2026-12-26",
+        "full": 28
+      }
+    },
+    {
+      "id": "P16-K4",
+      "label": "VO₂max는 뛴 기록이 있는데 값이 빈 날에만 채움 · 채울 날이 없으면 묻지 않음",
+      "ok": true,
+      "detail": {
+        "v": [
+          48.2,
+          51,
+          0,
+          1
+        ],
+        "v2": 0
+      }
+    },
+    {
+      "id": "P16-K5",
+      "label": "버튼을 여러 번 눌러도 한 번만 받음 · 받는 중에 연결이 바뀌면 받던 것은 버림",
+      "ok": true,
+      "detail": {
+        "two": [
+          true,
+          true
+        ],
+        "off": false
+      }
     },
     {
       "id": "Z",

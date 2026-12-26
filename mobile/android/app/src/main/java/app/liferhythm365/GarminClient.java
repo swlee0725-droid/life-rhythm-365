@@ -17,8 +17,9 @@ import java.util.regex.Pattern;
  * Garmin Connect 개인용 API를 읽기만 하는 통신.
  *
  * 주소와 헤더는 Garmin이 공개한 예제(github.com/garmin/connect-personal-api-python)를 따랐습니다.
- * 할 수 있는 일은 세 가지뿐입니다: 키 확인, 러닝 목록 읽기, 활동 원본 파일 받기.
- * 키와 토큰은 이 클래스 밖(화면 쪽)으로 나가지 않습니다. 안드로이드 기능을 쓰지 않아 PC에서도 시험할 수 있습니다.
+ * 할 수 있는 일은 네 가지뿐입니다: 키 확인, 러닝 목록 읽기, 활동 원본 파일 받기, 하루짜리 토큰 내주기.
+ * 키는 이 클래스 밖(화면 쪽)으로 나가지 않습니다. 수면·HRV를 읽는 화면 쪽 동기화에는 하루 뒤 저절로 끝나는 토큰만 줍니다.
+ * 안드로이드 기능을 쓰지 않아 PC에서도 시험할 수 있습니다.
  */
 final class GarminClient {
 
@@ -104,6 +105,13 @@ final class GarminClient {
         until = 0;
     }
 
+    /** 화면 쪽 동기화(CapacitorHttp)가 수면·HRV를 읽을 때 쓰는 하루짜리 토큰. fresh면 지금 것을 버리고 새로 받습니다. */
+    synchronized String token(KeySource keys, boolean fresh) throws IOException {
+        if (fresh) forget();
+        if (token.isEmpty() || until - clock.seconds() <= REFRESH) connect(keys.key());
+        return token;
+    }
+
     /** 러닝 목록(JSON 글자 그대로). 날짜는 양 끝을 포함합니다. */
     String runs(KeySource keys, String start, String end, int from, int limit) throws IOException {
         if (!DAY.matcher(start).matches() || !DAY.matcher(end).matches()) throw new Problem("changed", "날짜 형식");
@@ -121,13 +129,10 @@ final class GarminClient {
     }
 
     private synchronized Answer get(KeySource keys, String path, String accept, int max, String what) throws IOException {
-        if (token.isEmpty() || until - clock.seconds() <= REFRESH) connect(keys.key());
-        Answer a = send("GET", path, "Bearer " + token, accept, max);
+        Answer a = send("GET", path, "Bearer " + token(keys, false), accept, max);
         if (a.status == 401) {
             // 토큰이 먼저 끝난 경우: 키로 한 번만 다시 받아 봄
-            forget();
-            connect(keys.key());
-            a = send("GET", path, "Bearer " + token, accept, max);
+            a = send("GET", path, "Bearer " + token(keys, true), accept, max);
             if (a.status == 401) throw new Problem("bad_key", what + " 401");
         }
         if (a.status == 403) throw new Problem("denied", what + " 403");

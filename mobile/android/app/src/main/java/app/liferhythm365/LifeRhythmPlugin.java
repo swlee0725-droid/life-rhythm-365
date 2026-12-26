@@ -16,7 +16,7 @@ import java.security.GeneralSecurityException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-/** 화면(index.html)에서 window.Capacitor.Plugins.LifeRhythm 으로 부르는 기능. 키를 돌려주는 기능은 일부러 없습니다. */
+/** 화면(index.html)에서 window.Capacitor.Plugins.LifeRhythm 으로 부르는 기능. 키를 돌려주는 기능은 일부러 없고, 화면 쪽에는 하루짜리 토큰만 줍니다. */
 @CapacitorPlugin(name = "LifeRhythm")
 public class LifeRhythmPlugin extends Plugin {
 
@@ -115,6 +115,13 @@ public class LifeRhythmPlugin extends Plugin {
     public void garminFile(PluginCall call) {
         String id = call.getString("id", "");
         run(net, call, () -> new JSObject().put("data", Base64.encodeToString(garmin.file(this::key, id), Base64.NO_WRAP)));
+    }
+
+    /** 수면·HRV를 읽는 화면 쪽 동기화용 하루짜리 토큰과 접속 주소. fresh: 토큰이 거절됐을 때 새로 받기 */
+    @PluginMethod
+    public void garminToken(PluginCall call) {
+        boolean fresh = Boolean.TRUE.equals(call.getBoolean("fresh", false));
+        run(net, call, () -> new JSObject().put("token", garmin.token(this::key, fresh)).put("base", BuildConfig.GARMIN_BASE));
     }
 
     /** 기본 브라우저로 엶. 그냥 열면 Garmin Connect 앱이 주소를 가로챌 수 있어 브라우저를 콕 집음 */

@@ -76,6 +76,27 @@ public class GarminClientTest {
     }
 
     @Test
+    public void 화면_쪽에는_토큰만_주고_필요할_때만_새로_받음() throws IOException {
+        server.reply(200, jwt(NOW + 86400)).reply(200, "[]").reply(200, jwt(NOW + 90000)).reply(200, jwt(NOW + 200000));
+        assertEquals(jwt(NOW + 86400), client.token(() -> KEY, false));
+        assertEquals(jwt(NOW + 86400), client.token(() -> KEY, false));
+        runs(); // 러닝 목록도 같은 토큰을 씀
+        assertEquals(jwt(NOW + 90000), client.token(() -> KEY, true));
+        now = NOW + 90000 - 3600;
+        assertEquals(jwt(NOW + 200000), client.token(() -> KEY, false));
+        assertEquals(Arrays.asList("POST", "GET", "POST", "POST"), server.methods());
+        assertFalse(client.token(() -> KEY, false).contains(KEY));
+    }
+
+    @Test
+    public void 토큰을_새로_못_받으면_이유를_알리고_쓰던_토큰도_버림() throws IOException {
+        server.reply(200, jwt(NOW + 86400)).reply(401, "").reply(200, jwt(NOW + 90000));
+        client.token(() -> KEY, false);
+        assertProblem("bad_key", () -> client.token(() -> KEY, true));
+        assertEquals(jwt(NOW + 90000), client.token(() -> KEY, false));
+    }
+
+    @Test
     public void 토큰이_먼저_끝나면_키로_한_번만_다시_받음() throws IOException {
         server.reply(200, jwt(NOW + 86400)).reply(401, "").reply(200, jwt(NOW + 90000)).reply(200, "[]");
         assertEquals("[]", runs());
