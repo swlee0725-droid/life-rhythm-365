@@ -1,23 +1,15 @@
 package app.liferhythm365;
 
-import android.app.PendingIntent;
 import android.content.ActivityNotFoundException;
-import android.content.BroadcastReceiver;
-import android.content.Context;
 import android.content.Intent;
-import android.content.IntentFilter;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.net.Uri;
-import android.os.Build;
 import android.util.Base64;
-import androidx.activity.result.ActivityResult;
-import androidx.core.content.ContextCompat;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
-import com.getcapacitor.annotation.ActivityCallback;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import java.io.IOException;
 import java.security.GeneralSecurityException;
@@ -38,26 +30,19 @@ public class LifeRhythmPlugin extends Plugin {
     private KeyVault vault;
     private OutFiles files;
 
-    private static final String PICKED = "app.liferhythm365.PICKED";
-    private boolean picked; // 보내기 창에서 앱을 골랐는지
-    private final BroadcastReceiver onPick = new BroadcastReceiver() {
-        @Override
-        public void onReceive(Context context, Intent intent) {
-            picked = true;
-        }
-    };
+    private final SharePick pick = new SharePick();
 
     @Override
     public void load() {
         vault = new KeyVault(getContext());
         files = new OutFiles(getContext());
         disk.execute(files::tidy);
-        ContextCompat.registerReceiver(getContext(), onPick, new IntentFilter(PICKED), ContextCompat.RECEIVER_NOT_EXPORTED);
+        pick.start(getContext());
     }
 
     @Override
     protected void handleOnDestroy() {
-        getContext().unregisterReceiver(onPick);
+        pick.stop(getContext());
         net.shutdown();
         disk.shutdown();
     }
@@ -152,7 +137,7 @@ public class LifeRhythmPlugin extends Plugin {
         }
     }
 
-    /* ---------- 파일 내보내기 ---------- */
+    /* ---------- 다운로드 폴더에 바로 저장 · 공유 확인 ---------- */
 
     @PluginMethod
     public void fileOpen(PluginCall call) {
@@ -179,31 +164,12 @@ public class LifeRhythmPlugin extends Plugin {
     }
 
     /**
-     * 보내기 창을 엶. 창이 닫힌 뒤 오는 결과값은 취소와 전송이 같아서(드라이브 저장처럼 작은 창으로 뜨는 앱),
-     * 앱을 골랐다는 알림을 따로 받아 그것으로만 판단합니다.
+     * 공유 창에서 고른 앱 (since 뒤에 고른 것이 없으면 빈 글자). 드라이브 저장처럼 작은 창으로 뜨는 앱은
+     * 골라서 보냈어도 @capacitor/share가 '취소'로 알려 주므로, 화면이 여기서 한 번 더 확인합니다.
      */
     @PluginMethod
-    public void fileShare(PluginCall call) {
-        String id = call.getString("id", ""), title = call.getString("title", "");
-        disk.execute(() -> {
-            try {
-                Intent send = files.send(id), told = new Intent(PICKED).setPackage(getContext().getPackageName());
-                int flags = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ? PendingIntent.FLAG_MUTABLE : 0);
-                Intent chooser = Intent.createChooser(send, title, PendingIntent.getBroadcast(getContext(), 0, told, flags).getIntentSender());
-                getActivity().runOnUiThread(() -> {
-                    picked = false;
-                    startActivityForResult(call, chooser, "shareClosed");
-                });
-            } catch (IOException | RuntimeException e) {
-                call.reject(e.getClass().getSimpleName(), "failed");
-            }
-        });
-    }
-
-    /** 골랐다는 알림이 창이 닫힌 뒤에 올 수도 있어 잠깐 기다렸다가 답함 */
-    @ActivityCallback
-    private void shareClosed(PluginCall call, ActivityResult result) {
-        getBridge().getWebView().postDelayed(() -> call.resolve(new JSObject().put("sent", picked)), 700);
+    public void shareTarget(PluginCall call) {
+        call.resolve(new JSObject().put("app", pick.since(call.getLong("since", Long.MAX_VALUE))));
     }
 
     @PluginMethod

@@ -1,8 +1,7 @@
 apply plugin: 'com.android.application'
 
-// 앱 버전은 mobile/package.json 한 곳에서만 바꿈: 5.0.0 → 이름 "5.0.0", 번호 50000 (번호가 커져야 덮어 설치됨)
+// 앱 버전은 mobile/package.json 한 곳에서만 바꿈: version = 화면에 보이는 이름, versionCode = 업데이트 번호 (커져야 덮어 설치됨)
 def info = new groovy.json.JsonSlurper().parse(new File(rootDir, '../package.json'))
-def part = info.version.tokenize('.')*.toInteger()
 
 // 서명 키는 저장소에 올리지 않음: android/signing.properties (storeFile, storePassword, keyAlias, keyPassword)
 def signFile = rootProject.file('signing.properties')
@@ -17,7 +16,7 @@ android {
         applicationId 'app.liferhythm365'
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode part[0] * 10000 + part[1] * 100 + part[2]
+        versionCode info.versionCode
         versionName info.version
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
         buildConfigField 'String', 'GARMIN_BASE', '"https://personal.connectapi.garmin.com"'
@@ -47,6 +46,11 @@ android {
         release {
             minifyEnabled false
             if (signFile.exists()) signingConfig signingConfigs.release
+        }
+    }
+    packaging {
+        resources {
+            excludes += 'DebugProbesKt.bin' // 코루틴 디버거용 파일. 앱을 쓰는 데는 필요 없음
         }
     }
     dependenciesInfo {

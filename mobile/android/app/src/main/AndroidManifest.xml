@@ -1,8 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- 필요한 권한은 인터넷 하나 (Garmin · Gemini). 카메라 · 파일은 안드로이드의 고르기 창을 거치므로 권한이 필요 없음 -->
+    <!-- 인터넷: Garmin · Gemini. 카메라 · 파일은 안드로이드의 고르기 창을 거치므로 권한이 필요 없음 -->
     <uses-permission android:name="android.permission.INTERNET" />
+
+    <!-- 10분 명상 완료 알림. 사용자에게 묻는 권한은 POST_NOTIFICATIONS 하나뿐이고, 명상 타이머의 [시작]을 처음 누를 때 물음.
+         알람 권한은 화면이 꺼져 있어도 제시간에 울리게 함: 안드로이드 13부터는 USE_EXACT_ALARM, 12는 SCHEDULE_EXACT_ALARM -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
+
+    <!-- 알림 플러그인이 넣는 것 중 쓰지 않는 것: 폰을 켤 때 앱을 깨워 알림을 되살리는 기능 (10분짜리 타이머에는 필요 없음) -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" tools:node="remove" />
 
     <!-- 안드로이드 11부터는 다른 앱을 찾으려면 미리 적어 두어야 함: 브라우저(Garmin 키 만들기) · 카메라(식단 사진) -->
     <queries>
@@ -45,6 +54,10 @@
             </intent-filter>
 
         </activity>
+
+        <receiver
+            android:name="com.capacitorjs.plugins.localnotifications.LocalNotificationRestoreReceiver"
+            tools:node="remove" />
 
         <provider
             android:name="androidx.core.content.FileProvider"

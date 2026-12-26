@@ -27,15 +27,16 @@ if (!slot.test(html)) throw new Error('index.html에 <!-- icon:logo --> 자리�
 writeFileSync(page, html.replace(slot, (m, a, b) => `${a}<svg viewBox="0 0 512 512" aria-hidden="true" class="block w-full h-full">${inner('swLogo')}</svg>${b}`));
 console.log('index.html 머리글');
 
-// 2) 안드로이드: 108dp 판에서 가운데 72dp가 보이는 자리
+// 2) 안드로이드: 앱 아이콘은 108dp 판에서 가운데 72dp가 보이는 자리, 알림 아이콘은 24dp에 꽉 차게(흰색 한 가지)
 const res = join(root, 'mobile/android/app/src/main/res/drawable');
 if (existsSync(res)) {
-  const file = (note, body, extra = '') => `<?xml version="1.0" encoding="utf-8"?>\n<!-- ${note}. 직접 고치지 말고 tools/make-icons.mjs를 고친 뒤 npm run icons -->\n<vector xmlns:android="http://schemas.android.com/apk/res/android"${extra}\n    android:width="108dp"\n    android:height="108dp"\n    android:viewportWidth="108"\n    android:viewportHeight="108">\n${body}\n</vector>\n`;
-  const art = one => `    <group\n        android:scaleX="0.140625"\n        android:scaleY="0.140625"\n        android:translateX="18"\n        android:translateY="18">\n${SHAPES.map(s => `        <path\n            android:pathData="${s.d}"\n${s.line ? `            android:strokeWidth="${s.line}"\n            android:strokeLineCap="round"\n            android:strokeColor` : '            android:fillColor'}="${one || s.color}" />`).join('\n')}\n    </group>`;
+  const file = (note, body, extra = '', dp = 108) => `<?xml version="1.0" encoding="utf-8"?>\n<!-- ${note}. 직접 고치지 말고 tools/make-icons.mjs를 고친 뒤 npm run icons -->\n<vector xmlns:android="http://schemas.android.com/apk/res/android"${extra}\n    android:width="${dp}dp"\n    android:height="${dp}dp"\n    android:viewportWidth="${dp}"\n    android:viewportHeight="${dp}">\n${body}\n</vector>\n`;
+  const art = (one, k = 0.140625, x = 18, y = 18) => `    <group\n        android:scaleX="${k}"\n        android:scaleY="${k}"\n        android:translateX="${x}"\n        android:translateY="${y}">\n${SHAPES.map(s => `        <path\n            android:pathData="${s.d}"\n${s.line ? `            android:strokeWidth="${s.line}"\n            android:strokeLineCap="round"\n            android:strokeColor` : '            android:fillColor'}="${one || s.color}" />`).join('\n')}\n    </group>`;
   writeFileSync(join(res, 'ic_launcher_background.xml'), file('앱 아이콘 바탕', `    <path android:pathData="M0 0H108V108H0Z">\n        <aapt:attr name="android:fillColor">\n            <gradient\n                android:type="linear"\n                android:startX="18"\n                android:startY="18"\n                android:endX="90"\n                android:endY="90"\n                android:startColor="${FROM}"\n                android:endColor="${TO}" />\n        </aapt:attr>\n    </path>`, '\n    xmlns:aapt="http://schemas.android.com/aapt"'));
   writeFileSync(join(res, 'ic_launcher_foreground.xml'), file('앱 아이콘 그림', art()));
   writeFileSync(join(res, 'ic_launcher_mono.xml'), file('테마 아이콘(한 가지 색)', art('#FFFFFF')));
-  console.log('안드로이드 아이콘 3개');
+  writeFileSync(join(res, 'ic_stat_swing.xml'), file('알림 아이콘(상태 표시줄)', art('#FFFFFF', 0.055, -2.08, -1.93), '', 24));
+  console.log('안드로이드 아이콘 4개');
 }
 
 // 3) 웹 아이콘 (iOS와 maskable은 기기가 모서리를 깎으므로 꽉 찬 사각형)

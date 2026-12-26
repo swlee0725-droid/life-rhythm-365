@@ -1,0 +1,35 @@
+# 이 저장소는 공개 — 아래 파일은 어느 폴더에 두어도 git에 올라가지 않음
+# (주의: GitHub 웹 화면의 'Add file > Upload files'는 이 목록을 따르지 않으니 직접 고르지 말 것)
+
+# 앱 서명 키와 비밀번호
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.pem
+*.key
+signing.properties
+keystore.properties
+*signing_key*
+
+# 설치 파일 · 배포 묶음
+*.apk
+*.aab
+*.idsig
+SWing_*.zip
+LifeRhythm365_*.zip
+
+# 개인 기록 (백업 · CSV)
+SWing_Backup_*.json*
+SWing_auto_backup_*.json*
+SWing_복원전_자동백업_*.json*
+SWing_내서재_*.csv
+LifeRhythm365_Backup_*.json*
+생활시간표_결과트래커_*.csv
+.env
+.env.*
+
+# 이 컴퓨터에서만 쓰는 것
+node_modules/
+.DS_Store
+Thumbs.db

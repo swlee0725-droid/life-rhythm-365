@@ -5,6 +5,8 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
+import android.app.PendingIntent;
+import android.content.ComponentName;
 import android.content.ContentResolver;
 import android.content.Context;
 import android.content.Intent;
@@ -20,6 +22,7 @@ import androidx.test.platform.app.InstrumentationRegistry;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
+import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -31,7 +34,7 @@ import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
-/** 폰(또는 에뮬레이터) 안에서만 확인할 수 있는 것: 키 보관 · 다운로드 폴더 저장 · 보내기용 파일 주소. ./gradlew :app:connectedDebugAndroidTest */
+/** 폰(또는 에뮬레이터) 안에서만 확인할 수 있는 것: 키 보관 · 다운로드 폴더 저장 · 공유할 파일 주소 · 공유 창에서 고른 앱. ./gradlew :app:connectedDebugAndroidTest */
 @RunWith(AndroidJUnit4.class)
 public class PhoneTest {
 
@@ -148,33 +151,56 @@ public class PhoneTest {
     }
 
     @Test
-    public void 보낼_파일은_다른_앱이_읽을_수_있는_주소로_바뀜() throws Exception {
-        String id = files.begin("SWing_Backup_2026-12-25.json", "application/json");
-        files.write(id, "{\"a\":1}".getBytes(StandardCharsets.UTF_8));
-        Intent send = files.send(id);
-        Uri give = send.getClipData().getItemAt(0).getUri();
+    public void 공유할_임시_파일은_다른_앱이_읽을_수_있고_하루_뒤에_정리됨() throws Exception {
+        // 화면(lr365-native-bridge-addon)이 @capacitor/filesystem으로 쓰는 자리: cache/out/<번호>/<파일 이름>
+        File place = new File(app.getCacheDir(), "out/test" + System.nanoTime()), file = new File(place, "SWing_내서재_2026-12-25.csv");
+        assertTrue(place.mkdirs());
+        try (FileOutputStream out = new FileOutputStream(file)) {
+            out.write("{\"a\":1}".getBytes(StandardCharsets.UTF_8));
+        }
+        Uri give = FileProvider.getUriForFile(app, app.getPackageName() + ".fileprovider", file);
         assertEquals("content", give.getScheme());
-        assertEquals("application/json", send.getType());
-        assertTrue((send.getFlags() & Intent.FLAG_GRANT_READ_URI_PERMISSION) != 0);
-        assertTrue(give.toString().endsWith("/SWing_Backup_2026-12-25.json"));
+        assertEquals("SWing_내서재_2026-12-25.csv", give.getLastPathSegment());
         assertEquals("{\"a\":1}", new String(all(app.getContentResolver().openInputStream(give)), StandardCharsets.UTF_8));
         files.tidy();
-        assertTrue("받는 앱이 읽는 중일 수 있어 바로 지우지 않음", new File(app.getCacheDir(), "out/" + id).exists());
-        assertTrue(new File(app.getCacheDir(), "out/" + id).setLastModified(System.currentTimeMillis() - 25L * 60 * 60 * 1000));
+        assertTrue("받는 앱이 읽는 중일 수 있어 바로 지우지 않음", file.exists());
+        assertTrue(place.setLastModified(System.currentTimeMillis() - 25L * 60 * 60 * 1000));
         files.tidy();
-        assertFalse("하루가 지나면 정리", new File(app.getCacheDir(), "out/" + id).exists());
+        assertFalse("하루가 지나면 정리", place.exists());
+    }
+
+    @Test
+    public void 공유_창에서_고른_앱_신호를_받음() throws Exception {
+        SharePick pick = new SharePick();
+        pick.start(app);
+        try {
+            // @capacitor/share와 같은 신호: 받는 앱을 적지 않고, 고른 앱은 안드로이드가 나중에 채워 넣음
+            int flags = PendingIntent.FLAG_UPDATE_CURRENT;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) flags |= PendingIntent.FLAG_MUTABLE;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) flags |= PendingIntent.FLAG_ALLOW_UNSAFE_IMPLICIT_INTENT;
+            PendingIntent signal = PendingIntent.getBroadcast(app, 0, new Intent(Intent.EXTRA_CHOSEN_COMPONENT), flags);
+            long since = System.currentTimeMillis();
+            assertEquals("", pick.since(since));
+            signal.send(app, 0, new Intent().putExtra(Intent.EXTRA_CHOSEN_COMPONENT, new ComponentName("com.example.drive", "Save")));
+            for (int i = 0; i < 100 && pick.since(since).isEmpty(); i++) Thread.sleep(100);
+            assertEquals("com.example.drive", pick.since(since));
+            assertEquals("예전에 고른 것은 치지 않음", "", pick.since(System.currentTimeMillis() + 1000));
+        } finally {
+            pick.stop(app);
+        }
     }
 
     @Test
     public void 카메라_사진_자리도_주소를_만들_수_있고_다른_폴더는_막힘() throws Exception {
         File shot = new File(app.getExternalFilesDir(Environment.DIRECTORY_PICTURES), "JPEG_1.jpg");
         assertEquals("content", FileProvider.getUriForFile(app, app.getPackageName() + ".fileprovider", shot).getScheme());
-        File secret = new File(app.getApplicationInfo().dataDir, "shared_prefs/garmin.xml");
-        try {
-            FileProvider.getUriForFile(app, app.getPackageName() + ".fileprovider", secret);
-            throw new AssertionError("키 파일의 주소가 만들어지면 안 됨");
-        } catch (IllegalArgumentException expected) {
-            // 허용한 폴더(out, Pictures) 밖은 거절
+        for (File secret : new File[] { new File(app.getApplicationInfo().dataDir, "shared_prefs/garmin.xml"), new File(app.getFilesDir(), "auto_backups/auto_backup_2026-12-25.json") }) {
+            try {
+                FileProvider.getUriForFile(app, app.getPackageName() + ".fileprovider", secret);
+            } catch (IllegalArgumentException expected) {
+                continue; // 허용한 폴더(out, Pictures) 밖은 거절
+            }
+            throw new AssertionError("주소가 만들어지면 안 되는 파일: " + secret.getName());
         }
     }
 }

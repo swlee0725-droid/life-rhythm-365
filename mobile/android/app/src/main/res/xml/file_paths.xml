@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 다른 앱에 잠깐 보여 줄 수 있는 폴더: 보내는 백업 파일 · 카메라로 찍는 식단 사진 -->
+<!-- 다른 앱에 잠깐 보여 줄 수 있는 폴더: 공유 창으로 보내는 파일 · 카메라로 찍는 식단 사진. 기기 자동 백업(files/auto_backups)은 넣지 않음 -->
 <paths>
     <cache-path name="out" path="out/" />
     <external-files-path name="photos" path="Pictures/" />

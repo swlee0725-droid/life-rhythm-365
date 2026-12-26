@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 알림 아이콘(상태 표시줄). 직접 고치지 말고 tools/make-icons.mjs를 고친 뒤 npm run icons -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <group
+        android:scaleX="0.055"
+        android:scaleY="0.055"
+        android:translateX="-2.08"
+        android:translateY="-1.93">
+        <path
+            android:pathData="M103 210H168M82 264H133"
+            android:strokeWidth="25"
+            android:strokeLineCap="round"
+            android:strokeColor="#FFFFFF" />
+        <path
+            android:pathData="M223.6 303.4L215.6 309.3L208 313.2L199 316.2L190.1 317.9L178 318.8L166.2 318.4L155.2 317.2L135.2 314L129.8 314.5L124.5 316L119.6 318.6L115.4 322L111.9 326.2L109.2 331.1L107.6 336.3L107 341.8L107.5 347.2L109 352.5L111.6 357.4L115 361.6L119.2 365.1L124.1 367.8L129.3 369.4L138.2 371.2L156.4 373.7L176.3 374.8L195.2 373.7L213.1 370.4L229.8 364.8L242.6 358.5L254.8 350.3L265.6 340.5L275.2 329.4L245.9 316.8L234.1 310.4Z"
+            android:fillColor="#FFFFFF" />
+        <path
+            android:pathData="M410 231C385 195 348 175 306 175C247 175 218 212 235 250C252 289 325 285 343 327C358 367 323 400 262 421"
+            android:strokeWidth="65"
+            android:strokeLineCap="round"
+            android:strokeColor="#FFFFFF" />
+        <path
+            android:pathData="M306 97a44 44 0 1 0 88 0a44 44 0 1 0 -88 0Z"
+            android:fillColor="#FFFFFF" />
+    </group>
+</vector>

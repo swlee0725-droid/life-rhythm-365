@@ -1,16 +1,13 @@
 package app.liferhythm365;
 
-import android.content.ClipData;
 import android.content.ContentResolver;
 import android.content.ContentValues;
 import android.content.Context;
-import android.content.Intent;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Environment;
 import android.provider.MediaStore;
 import androidx.annotation.RequiresApi;
-import androidx.core.content.FileProvider;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
@@ -25,8 +22,8 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * 화면에서 조각으로 받은 파일(백업·CSV)을 모아 다운로드 폴더에 저장하거나, 보내기 창에 넘깁니다.
- * 웹뷰에는 내려받기와 공유가 없어서 필요합니다. 사진이 든 백업은 커서 한 번에 넘기지 않습니다.
+ * 화면에서 조각으로 받은 백업 파일을 모아 다운로드 폴더에 저장합니다. 사진이 든 백업은 커서 한 번에 넘기지 않습니다.
+ * 공유 창으로 보내는 파일은 @capacitor/filesystem이 같은 임시 폴더(out)에 쓰고, 지난 것을 치우는 일만 여기서 합니다.
  */
 final class OutFiles {
 
@@ -71,19 +68,6 @@ final class OutFiles {
         try (OutputStream out = new FileOutputStream(item(id).file, true)) {
             out.write(part);
         }
-    }
-
-    /** 다른 앱에 파일 하나를 보내는 요청 */
-    Intent send(String id) throws IOException {
-        Item it = item(id);
-        Uri give = FileProvider.getUriForFile(context, context.getPackageName() + ".fileprovider", it.file);
-        Intent send = new Intent(Intent.ACTION_SEND)
-            .setType(it.type)
-            .putExtra(Intent.EXTRA_STREAM, give)
-            .putExtra(Intent.EXTRA_SUBJECT, it.file.getName())
-            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-        send.setClipData(ClipData.newRawUri(it.file.getName(), give)); // 읽기 허락은 ClipData를 따라감
-        return send;
     }
 
     void save(String id) throws IOException {
