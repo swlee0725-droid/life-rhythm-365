@@ -1,9 +1,9 @@
 {
   "name": "life-rhythm-365-mobile",
-  "version": "5.3.0",
-  "versionCode": 50004,
+  "version": "5.4.0",
+  "versionCode": 50005,
   "private": true,
-  "description": "SWing 안드로이드 앱 (웹 화면을 그대로 담고 Garmin 연결 · 폰 달력 읽기 · 공유 창 · 자동 백업 · 알림을 더함)",
+  "description": "SWing 안드로이드 앱 (웹 화면을 그대로 담고 Garmin 연결 · 폰 달력 · 홈 화면 위젯 · 공유 창 · 자동 백업 · 알림을 더함)",
   "type": "module",
   "scripts": {
     "www": "node build-www.mjs",

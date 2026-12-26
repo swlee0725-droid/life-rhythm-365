@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 홈 화면 위젯의 색. 어두운 화면은 values-night/widget.xml -->
+    <color name="w_bg">#F1F5F9</color>
+    <color name="w_card">#FFFFFF</color>
+    <color name="w_ink">#1B2A4A</color>
+    <color name="w_sub">#56657D</color>
+    <color name="w_line">#E2E8F0</color>
+    <color name="w_mute">#94A3B8</color>
+    <color name="w_ok">#059669</color>
+    <color name="w_ok_bg">#D1FAE5</color>
+    <color name="w_ok_ink">#065F46</color>
+    <color name="w_bad_bg">#FEE2E2</color>
+    <color name="w_bad_ink">#991B1B</color>
+    <color name="w_blue">#2563EB</color>
+    <color name="w_ind">#4F46E5</color>
+    <color name="w_btn">#E8EEF7</color>
+    <color name="w_run">#1B2A4A</color>
+    <color name="w_end_bg">#1B2A4A</color>
+    <color name="w_end_ink">#CBF654</color>
+    <color name="w_press">#1F1B2A4A</color>
+
+    <!-- 어두운 화면에서도 같은 색: 러닝 칸의 글자, 파란 · 보라 버튼, 겹침 표시 -->
+    <color name="w_run_sub">#C7D3E8</color>
+    <color name="w_blue_btn">#2563EB</color>
+    <color name="w_ind_btn">#4F46E5</color>
+    <color name="w_warn">#FCD34D</color>
+
+    <dimen name="w_corner">26dp</dimen>
+
+    <string name="widget_name">SWing 오늘</string>
+    <string name="widget_about">지금 할 일 · 오늘 러닝 · 습관을 한눈에 보고, 누르면 바로 기록해요</string>
+</resources>

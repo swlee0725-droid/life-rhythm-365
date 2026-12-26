@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- 홈 화면 위젯의 글자. 폰의 글꼴과 글자 크기 설정을 그대로 따름 -->
+    <style name="W">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:fallbackLineSpacing" tools:targetApi="28">false</item><!-- 한글이 든 줄과 숫자만 있는 줄의 높이를 같게 -->
+        <item name="android:maxLines">1</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textSize">12sp</item>
+        <item name="android:textColor">@color/w_ink</item>
+    </style>
+    <style name="W.Sub">
+        <item name="android:textColor">@color/w_sub</item>
+    </style>
+    <style name="W.Strong">
+        <item name="android:textSize">16sp</item>
+        <item name="android:fontFeatureSettings">tnum</item>
+    </style>
+    <style name="W.Button">
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:gravity">center</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:background">@drawable/w_btn</item>
+    </style>
+    <style name="W.Bar" parent="@android:style/Widget.ProgressBar.Horizontal">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">6dp</item>
+        <item name="android:max">100</item>
+    </style>
+</resources>

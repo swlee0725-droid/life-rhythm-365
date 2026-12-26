@@ -27,6 +27,9 @@ android {
     buildFeatures {
         buildConfig = true
     }
+    sourceSets {
+        androidTest.resources.srcDir 'src/test/resources' // 폰 안 시험도 같은 견본(widget-cases.json)을 씀
+    }
     signingConfigs {
         release {
             if (signFile.exists()) {
@@ -71,6 +74,7 @@ dependencies {
     implementation project(':capacitor-android')
     implementation project(':capacitor-cordova-android-plugins')
     testImplementation "junit:junit:$junitVersion"
+    testImplementation "org.json:json:$orgJsonVersion" // 안드로이드에 들어 있는 org.json을 컴퓨터에서 도는 시험에서도 쓰게
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
     androidTestImplementation "androidx.test:runner:$androidxTestRunnerVersion"
 }

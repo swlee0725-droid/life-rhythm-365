@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 5칸 × 7칸으로 놓임(안드로이드 12 이상). 한 화면이 7줄이 안 되는 홈 화면은 minHeight로 줄 수를 정하므로 거의 한 화면이 되게 크게 잡음.
+     놓은 뒤 길게 눌러 크기를 바꿀 수 있음. updatePeriodMillis는 알람이 막힌 폰을 위한 예비 -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:description="@string/widget_about"
+    android:initialLayout="@layout/widget_empty"
+    android:minWidth="320dp"
+    android:minHeight="500dp"
+    android:minResizeWidth="250dp"
+    android:minResizeHeight="170dp"
+    android:previewImage="@drawable/widget_preview"
+    android:resizeMode="horizontal|vertical"
+    android:targetCellWidth="5"
+    android:targetCellHeight="7"
+    android:updatePeriodMillis="10800000"
+    android:widgetCategory="home_screen" />

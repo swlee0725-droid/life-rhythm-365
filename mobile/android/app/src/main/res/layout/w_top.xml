@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 업무 한 칸: 남은 일 -->
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/w_cell"
+    style="@style/W"
+    android:layout_width="0dp"
+    android:layout_height="match_parent"
+    android:layout_marginHorizontal="3dp"
+    android:layout_weight="1"
+    android:background="@drawable/w_btn"
+    android:gravity="center_vertical"
+    android:maxLines="2"
+    android:paddingHorizontal="8dp"
+    android:textColor="@color/w_ink" />

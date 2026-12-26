@@ -1,6 +1,8 @@
 package app.liferhythm365;
 
+import android.appwidget.AppWidgetManager;
 import android.content.ActivityNotFoundException;
+import android.content.ComponentName;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
@@ -39,10 +41,14 @@ public class LifeRhythmPlugin extends Plugin {
         files = new OutFiles(getContext());
         disk.execute(files::tidy);
         pick.start(getContext());
+        live = this;
+        Intent first = getActivity().getIntent();
+        if (first != null && (first.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0) go(first); // 최근 앱 목록에서 다시 연 것이면 지난번 누름이 되풀이되지 않게
     }
 
     @Override
     protected void handleOnDestroy() {
+        if (live == this) live = null;
         pick.stop(getContext());
         net.shutdown();
         disk.shutdown();
@@ -204,5 +210,57 @@ public class LifeRhythmPlugin extends Plugin {
             files.drop(id);
             return new JSObject();
         });
+    }
+
+    /* ---------- 홈 화면 위젯 ---------- */
+
+    private static volatile LifeRhythmPlugin live; // 앱이 살아 있을 때만
+
+    /** 위젯을 눌렀음: 화면이 떠 있거나 뒤에 살아 있으면 바로 받아 가게 알림. 아니면 다음에 앱을 열 때 */
+    static void tapped() {
+        LifeRhythmPlugin p = live;
+        if (p != null) p.notifyListeners("widgetTap", new JSObject());
+    }
+
+    @Override
+    protected void handleOnNewIntent(Intent intent) {
+        super.handleOnNewIntent(intent);
+        go(intent);
+    }
+
+    /** 위젯에서 앱을 열었으면 어느 화면인지 알려 줌. 화면이 아직 준비되지 않았으면 준비될 때까지 남아 있음 */
+    private void go(Intent intent) {
+        String a = String.valueOf(intent.getAction());
+        if (a.startsWith(HomeWidget.GO)) notifyListeners("widgetGo", new JSObject().put("to", a.substring(HomeWidget.GO.length())), true);
+    }
+
+    /** 새 요약(json)을 넘겨받아 위젯을 다시 그림. id · upTo: 앱이 저장까지 마친 위젯 입력 */
+    @PluginMethod
+    public void widgetPut(PluginCall call) {
+        String json = call.getString("json", ""), id = call.getString("id", "");
+        long upTo = call.getData().optLong("upTo"); // getLong은 작은 수를 못 읽음 (Integer로 넘어와 기본값이 됨)
+        run(disk, call, () -> {
+            HomeWidget.store(getContext()).put(json, id, upTo);
+            HomeWidget.refresh(getContext());
+            return new JSObject().put("widgets", HomeWidget.ids(getContext()).length);
+        });
+    }
+
+    /** 위젯에서 눌렀지만 아직 기록에 들어가지 않은 것 { id, taps } */
+    @PluginMethod
+    public void widgetTaps(PluginCall call) {
+        run(disk, call, () -> JSObject.fromJSONObject(HomeWidget.store(getContext()).taps()));
+    }
+
+    @PluginMethod
+    public void widgetInfo(PluginCall call) {
+        call.resolve(new JSObject().put("widgets", HomeWidget.ids(getContext()).length).put("pin", AppWidgetManager.getInstance(getContext()).isRequestPinAppWidgetSupported()));
+    }
+
+    /** 홈 화면 앱에 '위젯 추가' 창을 띄워 달라고 함. 지원하지 않는 홈 화면이면 asked가 false */
+    @PluginMethod
+    public void widgetPin(PluginCall call) {
+        boolean asked = AppWidgetManager.getInstance(getContext()).requestPinAppWidget(new ComponentName(getContext(), HomeWidget.class), null, null);
+        call.resolve(new JSObject().put("asked", asked));
     }
 }

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 러닝 7일의 하루: 오늘 · 뛴 뒤 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/w_cell"
+    android:layout_width="0dp"
+    android:layout_height="match_parent"
+    android:layout_marginHorizontal="2dp"
+    android:layout_weight="1"
+    android:background="@drawable/w_day_today"
+    android:gravity="center"
+    android:orientation="vertical">
+
+    <TextView
+        android:id="@+id/w_day_name"
+        style="@style/W"
+        android:textColor="@color/w_ok" />
+
+    <TextView
+        android:id="@+id/w_day_run"
+        style="@style/W"
+        android:layout_marginTop="2dp"
+        android:ellipsize="none"
+        android:textColor="@color/w_ok" />
+
+    <TextView
+        android:id="@+id/w_day_km"
+        style="@style/W"
+        android:layout_marginTop="1dp"
+        android:ellipsize="none"
+        android:fontFeatureSettings="tnum"
+        android:textColor="@color/w_ok"
+        android:textStyle="normal" />
+</LinearLayout>

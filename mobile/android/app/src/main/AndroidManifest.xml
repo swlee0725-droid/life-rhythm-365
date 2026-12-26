@@ -5,7 +5,7 @@
     <uses-permission android:name="android.permission.INTERNET" />
 
     <!-- 10분 명상 완료 알림. 사용자에게 묻는 권한은 POST_NOTIFICATIONS 하나뿐이고, 명상 타이머의 [시작]을 처음 누를 때 물음.
-         알람 권한은 화면이 꺼져 있어도 제시간에 울리게 함: 안드로이드 13부터는 USE_EXACT_ALARM, 12는 SCHEDULE_EXACT_ALARM -->
+         알람 권한은 화면이 꺼져 있어도 제시간에 울리게 함: 안드로이드 13부터는 USE_EXACT_ALARM, 12는 SCHEDULE_EXACT_ALARM. 홈 화면 위젯이 제시간에 바뀌는 데도 씀 -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
@@ -13,8 +13,10 @@
     <!-- 알림 플러그인이 넣는 것 중 쓰지 않는 것: 폰을 켤 때 앱을 깨워 알림을 되살리는 기능 (10분짜리 타이머에는 필요 없음) -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" tools:node="remove" />
 
-    <!-- 폰 달력 읽기: 러닝 시간과 겹치는 일정을 찾음. '시간표 · 주간' 탭에서 달력 연동을 켤 때만 물음. 달력을 고치지 않으므로 WRITE_CALENDAR는 넣지 않음 -->
+    <!-- 폰 달력 읽기: 러닝 시간과 겹치는 일정을 찾음. '시간표 · 주간' 탭에서 달력 연동을 켤 때만 물음 -->
     <uses-permission android:name="android.permission.READ_CALENDAR" />
+    <!-- 폰 달력 쓰기: 러닝 계획 · 대회를 달력에 넣음. 같은 칸에서 '달력에 쓰기'를 켤 때만 물음. 고치거나 지우는 것은 앱이 넣은 일정뿐 -->
+    <uses-permission android:name="android.permission.WRITE_CALENDAR" />
 
     <!-- 안드로이드 11부터는 다른 앱을 찾으려면 미리 적어 두어야 함: 브라우저(Garmin 키 만들기) · 카메라(식단 사진) -->
     <queries>
@@ -61,6 +63,21 @@
         <receiver
             android:name="com.capacitorjs.plugins.localnotifications.LocalNotificationRestoreReceiver"
             tools:node="remove" />
+
+        <!-- 홈 화면 위젯. 폰의 시각이나 시간대가 바뀌면 다시 그림 -->
+        <receiver
+            android:name=".HomeWidget"
+            android:exported="false"
+            android:label="@string/widget_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info" />
+        </receiver>
 
         <provider
             android:name="androidx.core.content.FileProvider"

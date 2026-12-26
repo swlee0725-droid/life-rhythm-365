@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 하루 평가 한 칸: 고르지 않은 점수 -->
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/w_cell"
+    style="@style/W.Button"
+    android:layout_width="0dp"
+    android:layout_marginHorizontal="3dp"
+    android:layout_weight="1"
+    android:background="@drawable/w_btn"
+    android:textColor="@color/w_ink" />

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 머리글의 달리는 S. 알림 아이콘(ic_stat_swing)과 같은 그림 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="34dp" android:height="34dp" android:viewportWidth="34" android:viewportHeight="34">
+    <path android:pathData="M11 0h12a11 11 0 0 1 11 11v12a11 11 0 0 1 -11 11h-12a11 11 0 0 1 -11 -11v-12a11 11 0 0 1 11 -11Z" android:fillColor="@color/lime" />
+    <group android:scaleX="0.06" android:scaleY="0.06" android:translateX="-1.9" android:translateY="2.2">
+        <path android:pathData="M410 231C385 195 348 175 306 175C247 175 218 212 235 250C252 289 325 285 343 327C358 367 323 400 262 421" android:strokeWidth="65" android:strokeLineCap="round" android:strokeColor="@color/navy" />
+        <path android:pathData="M306 97a44 44 0 1 0 88 0a44 44 0 1 0 -88 0Z" android:fillColor="@color/navy" />
+    </group>
+</vector>
