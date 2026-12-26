@@ -13,6 +13,9 @@
     <!-- 알림 플러그인이 넣는 것 중 쓰지 않는 것: 폰을 켤 때 앱을 깨워 알림을 되살리는 기능 (10분짜리 타이머에는 필요 없음) -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" tools:node="remove" />
 
+    <!-- 폰 달력 읽기: 러닝 시간과 겹치는 일정을 찾음. '시간표 · 주간' 탭에서 달력 연동을 켤 때만 물음. 달력을 고치지 않으므로 WRITE_CALENDAR는 넣지 않음 -->
+    <uses-permission android:name="android.permission.READ_CALENDAR" />
+
     <!-- 안드로이드 11부터는 다른 앱을 찾으려면 미리 적어 두어야 함: 브라우저(Garmin 키 만들기) · 카메라(식단 사진) -->
     <queries>
         <intent>

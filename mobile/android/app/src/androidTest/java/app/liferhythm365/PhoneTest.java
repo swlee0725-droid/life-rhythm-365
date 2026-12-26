@@ -5,9 +5,13 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
+import android.Manifest;
 import android.app.PendingIntent;
+import android.app.UiAutomation;
 import android.content.ComponentName;
 import android.content.ContentResolver;
+import android.content.ContentUris;
+import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
 import android.database.Cursor;
@@ -15,6 +19,10 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Environment;
 import android.os.ParcelFileDescriptor;
+import android.provider.CalendarContract;
+import android.provider.CalendarContract.Attendees;
+import android.provider.CalendarContract.Calendars;
+import android.provider.CalendarContract.Events;
 import android.provider.MediaStore;
 import androidx.core.content.FileProvider;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -27,14 +35,17 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
+import java.util.HashSet;
 import java.util.Random;
+import java.util.Set;
+import org.json.JSONArray;
 import org.junit.After;
 import org.junit.Assume;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
-/** 폰(또는 에뮬레이터) 안에서만 확인할 수 있는 것: 키 보관 · 다운로드 폴더 저장 · 공유할 파일 주소 · 공유 창에서 고른 앱. ./gradlew :app:connectedDebugAndroidTest */
+/** 폰(또는 에뮬레이터) 안에서만 확인할 수 있는 것: 키 보관 · 다운로드 폴더 저장 · 공유할 파일 주소 · 공유 창에서 고른 앱 · 달력에서 거절한 일정. ./gradlew :app:connectedDebugAndroidTest */
 @RunWith(AndroidJUnit4.class)
 public class PhoneTest {
 
@@ -187,6 +198,79 @@ public class PhoneTest {
             assertEquals("예전에 고른 것은 치지 않음", "", pick.since(System.currentTimeMillis() + 1000));
         } finally {
             pick.stop(app);
+        }
+    }
+
+    private static final long HOUR = 60L * 60 * 1000;
+
+    /** answer: 내 참석 응답 (0이면 참석자 없는 내 일정) */
+    private long event(ContentResolver r, long calendar, String title, long start, String rule, int answer) {
+        ContentValues v = new ContentValues();
+        v.put(Events.CALENDAR_ID, calendar);
+        v.put(Events.TITLE, title);
+        v.put(Events.DTSTART, start);
+        if (rule == null) v.put(Events.DTEND, start + HOUR);
+        else {
+            v.put(Events.RRULE, rule);
+            v.put(Events.DURATION, "PT1H");
+        }
+        v.put(Events.EVENT_TIMEZONE, "Asia/Seoul");
+        long id = ContentUris.parseId(r.insert(Events.CONTENT_URI, v));
+        if (answer == 0) return id;
+        ContentValues me = new ContentValues();
+        me.put(Attendees.EVENT_ID, id);
+        me.put(Attendees.ATTENDEE_EMAIL, "swing-test");
+        me.put(Attendees.ATTENDEE_RELATIONSHIP, Attendees.RELATIONSHIP_ATTENDEE);
+        me.put(Attendees.ATTENDEE_TYPE, Attendees.TYPE_REQUIRED);
+        me.put(Attendees.ATTENDEE_STATUS, answer);
+        r.insert(Attendees.CONTENT_URI, me);
+        return id;
+    }
+
+    private static Set<String> set(JSONArray a) throws Exception {
+        Set<String> out = new HashSet<>();
+        for (int i = 0; i < a.length(); i++) out.add(a.getString(i));
+        return out;
+    }
+
+    /** 이 시험에서만 셸의 권한으로 시험용 달력을 만들고, 끝나면 달력째 지움. 앱 자체에는 달력을 고치는 권한이 없음 */
+    @Test
+    public void 달력에서_내가_거절한_일정의_번호와_시각만_골라냄() throws Exception {
+        Assume.assumeTrue(Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q);
+        UiAutomation shell = InstrumentationRegistry.getInstrumentation().getUiAutomation();
+        shell.adoptShellPermissionIdentity(Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR);
+        ContentResolver r = app.getContentResolver();
+        Uri mine = Calendars.CONTENT_URI.buildUpon().appendQueryParameter(CalendarContract.CALLER_IS_SYNCADAPTER, "true").appendQueryParameter(Calendars.ACCOUNT_NAME, "swing-test").appendQueryParameter(Calendars.ACCOUNT_TYPE, CalendarContract.ACCOUNT_TYPE_LOCAL).build();
+        long calendar = 0;
+        try {
+            ContentValues v = new ContentValues();
+            v.put(Calendars.ACCOUNT_NAME, "swing-test");
+            v.put(Calendars.ACCOUNT_TYPE, CalendarContract.ACCOUNT_TYPE_LOCAL);
+            v.put(Calendars.NAME, "swing-test");
+            v.put(Calendars.CALENDAR_DISPLAY_NAME, "SWing 시험");
+            v.put(Calendars.CALENDAR_COLOR, 0xFF2563EB);
+            v.put(Calendars.CALENDAR_ACCESS_LEVEL, Calendars.CAL_ACCESS_OWNER);
+            v.put(Calendars.OWNER_ACCOUNT, "swing-test");
+            v.put(Calendars.VISIBLE, 1);
+            v.put(Calendars.SYNC_EVENTS, 1);
+            calendar = ContentUris.parseId(r.insert(mine, v));
+            long now = System.currentTimeMillis() / HOUR * HOUR, day = 24 * HOUR;
+            Set<String> before = set(Declined.between(r, now, now + 7 * day));
+            long no = event(r, calendar, "거절한 회의", now + day, null, Attendees.ATTENDEE_STATUS_DECLINED);
+            event(r, calendar, "참석하는 회의", now + day, null, Attendees.ATTENDEE_STATUS_ACCEPTED);
+            event(r, calendar, "아직 답하지 않은 회의", now + day, null, Attendees.ATTENDEE_STATUS_INVITED);
+            event(r, calendar, "내 일정", now + day, null, 0);
+            event(r, calendar, "범위 밖에서 거절한 회의", now + 20 * day, null, Attendees.ATTENDEE_STATUS_DECLINED);
+            long series = event(r, calendar, "거절한 반복 회의", now + 2 * day, "FREQ=DAILY;INTERVAL=3;COUNT=5", Attendees.ATTENDEE_STATUS_DECLINED);
+            Set<String> got = set(Declined.between(r, now, now + 7 * day)), want = new HashSet<>();                    // 반복 회의는 2 · 5 · 8일 뒤라 앞의 두 번만
+            got.removeAll(before);
+            want.add(no + "@" + (now + day));
+            want.add(series + "@" + (now + 2 * day));
+            want.add(series + "@" + (now + 5 * day));
+            assertEquals(want, got);
+        } finally {
+            if (calendar > 0) r.delete(ContentUris.withAppendedId(mine, calendar), null, null);
+            shell.dropShellPermissionIdentity();
         }
     }
 

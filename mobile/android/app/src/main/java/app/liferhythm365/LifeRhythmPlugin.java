@@ -5,6 +5,7 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.net.Uri;
+import android.provider.Settings;
 import android.util.Base64;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
@@ -142,6 +143,23 @@ public class LifeRhythmPlugin extends Plugin {
         } catch (ActivityNotFoundException | SecurityException e) {
             call.reject("브라우저를 열지 못함", "failed");
         }
+    }
+
+    /* ---------- 폰 달력 ---------- */
+
+    /** 거절한 일정의 '번호@시작 시각' 목록. 권한은 달력 플러그인이 물어 받은 것(READ_CALENDAR)을 그대로 씀 */
+    @PluginMethod
+    public void calendarDeclined(PluginCall call) {
+        long from = call.getLong("from", 0L), to = call.getLong("to", 0L);
+        run(disk, call, () -> new JSObject().put("keys", Declined.between(getContext().getContentResolver(), from, to)));
+    }
+
+    /** 폰 설정의 이 앱 화면. 권한을 두 번 거절하면 안드로이드가 더 묻지 않아, 직접 켤 수 있는 곳으로 데려감 */
+    @PluginMethod
+    public void openSettings(PluginCall call) {
+        Uri me = Uri.fromParts("package", getContext().getPackageName(), null);
+        getContext().startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, me).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        call.resolve();
     }
 
     /* ---------- 다운로드 폴더에 바로 저장 · 공유 확인 ---------- */
