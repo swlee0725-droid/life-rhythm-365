@@ -1,0 +1,777 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 홈 화면 위젯의 내용. 색은 껍데기(widget.xml 폰 설정 · widget_day.xml 밝게 · widget_night.xml 어둡게)의 테마(values/look.xml)에서 옴.
+     바탕과 그 위에 바로 놓이는 것은 그 테마가 가리키는 wHead의 색을 씀.
+     바탕과 칸은 저마다 그림 하나(…_back)라서 그 그림만 비치게 할 수 있음 -->
+<merge xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    tools:ignore="HardcodedText">
+
+    <ImageView
+        android:id="@+id/w_back"
+        style="@style/W.Back"
+        android:src="@drawable/w_bg"
+        android:theme="?attr/wHead" />
+
+    <!-- 앱이 아직 오늘 계획을 넘겨주지 않았을 때 -->
+    <LinearLayout
+        android:id="@+id/w_empty"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:padding="16dp"
+        android:theme="?attr/wHead">
+
+        <ImageView
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/w_icon" />
+
+        <TextView
+            style="@style/W"
+            android:shadowColor="?attr/wBack"
+            android:layout_marginTop="12dp"
+            android:gravity="center"
+            android:maxLines="2"
+            android:text="앱을 한 번 열어 주세요"
+            android:textSize="16sp" />
+
+        <TextView
+            style="@style/W.Sub"
+            android:shadowColor="?attr/wBack"
+            android:layout_marginTop="4dp"
+            android:gravity="center"
+            android:maxLines="2"
+            android:text="오늘 계획과 기록이 여기에 보여요"
+            android:textSize="13sp"
+            android:textStyle="normal" />
+    </LinearLayout>
+
+    <!-- 칸마다 layout_weight = 꼭 필요한 높이(dp, WidgetViews.NEED와 같게). 자리가 모자란 칸은 WidgetViews가 숨기고, 남는 높이는 나눠 가짐 -->
+    <LinearLayout
+        android:id="@+id/w_full"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:padding="12dp"
+        android:visibility="gone">
+
+        <!-- 머리글 -->
+        <LinearLayout
+            android:id="@+id/w_head"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:minHeight="40dp">
+
+            <ImageView
+                android:id="@+id/w_logo"
+                android:layout_width="34dp"
+                android:layout_height="34dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/w_icon" />
+
+            <FrameLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:layout_weight="1"
+                android:theme="?attr/wHead">
+
+                <!-- 바탕이 옅을 때만: 같은 글자를 밑에 한 번 더 깔아 둘레의 그림자를 진하게. 밝은 곳과 어두운 곳이 섞인 배경화면에서도 읽힘 -->
+                <LinearLayout
+                    android:id="@+id/w_under"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:importantForAccessibility="noHideDescendants"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:id="@+id/w_date_under"
+                        style="@style/W.Date" />
+
+                    <TextView
+                        android:id="@+id/w_sub_under"
+                        style="@style/W.Under" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/w_date"
+                        style="@style/W.Date" />
+
+                    <TextView
+                        android:id="@+id/w_sub"
+                        style="@style/W.Under"
+                        android:textColor="?attr/wSub" />
+
+                    <TextView
+                        android:id="@+id/w_sub_clear"
+                        style="@style/W.Under"
+                        android:visibility="gone" />
+                </LinearLayout>
+            </FrameLayout>
+
+            <FrameLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp">
+
+                <ImageView
+                    android:id="@+id/w_score_back"
+                    style="@style/W.Back"
+                    android:src="@drawable/w_pill" />
+
+                <TextView
+                    android:id="@+id/w_score"
+                    style="@style/W"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:paddingHorizontal="11dp"
+                    android:paddingVertical="8dp" />
+            </FrameLayout>
+
+            <ImageView
+                android:id="@+id/w_sync"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:layout_marginStart="4dp"
+                android:contentDescription="앱을 열어 워치 기록 가져오기"
+                android:scaleType="center"
+                android:src="@drawable/w_sync"
+                android:theme="?attr/wHead" />
+        </LinearLayout>
+
+        <!-- 지금 할 일 -->
+        <FrameLayout
+            android:id="@+id/w_now"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_marginTop="8dp"
+            android:layout_weight="56"
+            android:foreground="@drawable/w_touch">
+
+            <ImageView
+                android:id="@+id/w_now_back"
+                style="@style/W.Back"
+                android:src="@drawable/w_card" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:gravity="center_vertical"
+                android:paddingStart="12dp"
+                android:paddingEnd="8dp">
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:minWidth="44dp"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/w_now_tag"
+                        style="@style/W"
+                        android:textColor="?attr/wBlueInk" />
+
+                    <TextView
+                        android:id="@+id/w_now_time"
+                        style="@style/W.Sub"
+                        android:fontFeatureSettings="tnum"
+                        android:lineSpacingExtra="1dp"
+                        android:maxLines="2"
+                        android:textStyle="normal" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="10dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/w_now_title"
+                        style="@style/W"
+                        android:textSize="15sp" />
+
+                    <TextView
+                        android:id="@+id/w_now_next"
+                        style="@style/W.Sub"
+                        android:layout_marginTop="2dp"
+                        android:textStyle="normal" />
+                </LinearLayout>
+
+                <ImageView
+                    android:id="@+id/w_now_check"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:padding="3dp" />
+            </LinearLayout>
+        </FrameLayout>
+
+        <!-- 오늘 러닝 -->
+        <FrameLayout
+            android:id="@+id/w_run"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_marginTop="8dp"
+            android:layout_weight="92"
+            android:foreground="@drawable/w_touch">
+
+            <ImageView
+                android:id="@+id/w_run_back"
+                style="@style/W.Back"
+                android:src="@drawable/w_run" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:gravity="center_vertical"
+                android:paddingHorizontal="12dp">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical">
+
+                        <TextView
+                            android:id="@+id/w_run_tag"
+                            style="@style/W"
+                            android:shadowColor="?attr/wRun"
+                            android:fontFeatureSettings="tnum"
+                            android:textColor="@color/lime" />
+
+                        <TextView
+                            android:id="@+id/w_run_hit"
+                            style="@style/W"
+                            android:shadowRadius="0"
+                            android:layout_marginStart="7dp"
+                            android:background="@drawable/w_warn"
+                            android:paddingHorizontal="6dp"
+                            android:paddingVertical="2dp"
+                            android:textColor="@color/navy"
+                            android:textSize="11sp" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp">
+
+                        <TextView
+                            android:id="@+id/w_run_name"
+                            style="@style/W"
+                            android:shadowColor="?attr/wRun"
+                            android:textColor="@android:color/white"
+                            android:textSize="20sp" />
+
+                        <TextView
+                            android:id="@+id/w_run_pace"
+                            style="@style/W"
+                            android:shadowColor="?attr/wRun"
+                            android:layout_width="0dp"
+                            android:layout_marginStart="6dp"
+                            android:layout_weight="1"
+                            android:textColor="@color/w_run_sub"
+                            android:textSize="13sp" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/w_run_line"
+                        style="@style/W"
+                        android:shadowColor="?attr/wRun"
+                        android:layout_width="match_parent"
+                        android:layout_marginTop="2dp"
+                        android:maxLines="2"
+                        android:textColor="@color/w_run_sub"
+                        android:textStyle="normal" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/w_run_go"
+                    style="@style/W"
+                    android:shadowRadius="0"
+                    android:layout_marginStart="10dp"
+                    android:background="@drawable/w_btn_lime"
+                    android:gravity="center"
+                    android:minHeight="42dp"
+                    android:paddingHorizontal="13dp"
+                    android:text="자세히"
+                    android:textColor="@color/navy"
+                    android:textSize="13sp" />
+            </LinearLayout>
+        </FrameLayout>
+
+        <!-- 습관 6가지 (w_tile*.xml) -->
+        <LinearLayout
+            android:id="@+id/w_tiles"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_marginStart="-3dp"
+            android:layout_marginEnd="-3dp"
+            android:layout_marginTop="8dp"
+            android:layout_weight="54" />
+
+        <!-- 물 · 독서 -->
+        <LinearLayout
+            android:id="@+id/w_fill"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_marginTop="8dp"
+            android:baselineAligned="false"
+            android:layout_weight="86">
+
+            <FrameLayout
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_marginEnd="4dp"
+                android:layout_weight="1">
+
+                <ImageView
+                    android:id="@+id/w_water_back"
+                    style="@style/W.Back"
+                    android:src="@drawable/w_card" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:orientation="vertical"
+                    android:paddingHorizontal="12dp"
+                    android:paddingVertical="8dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content">
+
+                        <TextView
+                            style="@style/W.Sub"
+                            android:layout_width="0dp"
+                            android:layout_weight="1"
+                            android:text="물" />
+
+                        <TextView
+                            android:id="@+id/w_water"
+                            style="@style/W.Strong" />
+
+                        <TextView
+                            style="@style/W.Sub"
+                            android:layout_marginStart="2dp"
+                            android:text="/2,000ml" />
+                    </LinearLayout>
+
+                    <ProgressBar
+                        android:id="@+id/w_water_bar"
+                        style="@style/W.Bar"
+                        android:layout_marginTop="5dp"
+                        android:importantForAccessibility="no"
+                        android:progressDrawable="@drawable/w_bar_blue" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="0dp"
+                        android:layout_marginTop="6dp"
+                        android:layout_weight="1">
+
+                        <TextView
+                            android:id="@+id/w_water_less"
+                            style="@style/W.Button"
+                            android:layout_width="42dp"
+                            android:contentDescription="물 250ml 빼기"
+                            android:text="−" />
+
+                        <TextView
+                            android:id="@+id/w_water_more"
+                            style="@style/W.Button"
+                            android:layout_width="0dp"
+                            android:layout_marginStart="6dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/w_btn_blue"
+                            android:contentDescription="물 250ml 더하기"
+                            android:text="+250"
+                            android:textColor="@android:color/white" />
+                    </LinearLayout>
+                </LinearLayout>
+            </FrameLayout>
+
+            <FrameLayout
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_marginStart="4dp"
+                android:layout_weight="1">
+
+                <ImageView
+                    android:id="@+id/w_pages_back"
+                    style="@style/W.Back"
+                    android:src="@drawable/w_card" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:orientation="vertical"
+                    android:paddingHorizontal="12dp"
+                    android:paddingVertical="8dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content">
+
+                        <TextView
+                            android:id="@+id/w_book"
+                            style="@style/W.Sub"
+                            android:layout_width="0dp"
+                            android:layout_marginEnd="4dp"
+                            android:layout_weight="1" />
+
+                        <TextView
+                            android:id="@+id/w_pages"
+                            style="@style/W.Strong" />
+
+                        <TextView
+                            style="@style/W.Sub"
+                            android:layout_marginStart="2dp"
+                            android:text="/20쪽" />
+                    </LinearLayout>
+
+                    <ProgressBar
+                        android:id="@+id/w_pages_bar"
+                        style="@style/W.Bar"
+                        android:layout_marginTop="5dp"
+                        android:importantForAccessibility="no"
+                        android:progressDrawable="@drawable/w_bar_ind" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="0dp"
+                        android:layout_marginTop="6dp"
+                        android:layout_weight="1">
+
+                        <TextView
+                            android:id="@+id/w_pages_less"
+                            style="@style/W.Button"
+                            android:layout_width="42dp"
+                            android:contentDescription="독서 10쪽 빼기"
+                            android:text="−" />
+
+                        <TextView
+                            android:id="@+id/w_pages_more"
+                            style="@style/W.Button"
+                            android:layout_width="0dp"
+                            android:layout_marginStart="6dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/w_btn_ind"
+                            android:contentDescription="독서 10쪽 더하기"
+                            android:text="+10"
+                            android:textColor="@android:color/white" />
+                    </LinearLayout>
+                </LinearLayout>
+            </FrameLayout>
+        </LinearLayout>
+
+        <!-- 시간대 칸: 아침 컨디션 · 낮 업무 Top 3 · 저녁 평가 가운데 하나 -->
+        <FrameLayout
+            android:id="@+id/w_part"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_marginTop="8dp"
+            android:layout_weight="74">
+
+            <ImageView
+                android:id="@+id/w_part_back"
+                style="@style/W.Back"
+                android:src="@drawable/w_card" />
+
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:paddingHorizontal="12dp"
+                android:paddingVertical="8dp">
+
+                <LinearLayout
+                    android:id="@+id/w_am"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:gravity="center_vertical">
+
+                    <LinearLayout
+                        android:id="@+id/w_body"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
+                        android:baselineAligned="false"
+                        android:gravity="center_vertical">
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                style="@style/W.Sub"
+                                android:text="수면" />
+
+                            <TextView
+                                android:id="@+id/w_sleep"
+                                style="@style/W.Strong"
+                                android:layout_marginTop="2dp" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                style="@style/W.Sub"
+                                android:text="HRV" />
+
+                            <TextView
+                                android:id="@+id/w_hrv"
+                                style="@style/W.Strong"
+                                android:layout_marginTop="2dp" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                style="@style/W.Sub"
+                                android:text="심박" />
+
+                            <TextView
+                                android:id="@+id/w_rhr"
+                                style="@style/W.Strong"
+                                android:layout_marginTop="2dp" />
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <TextView
+                        style="@style/W.Sub"
+                        android:layout_marginEnd="8dp"
+                        android:text="통증" />
+
+                    <TextView
+                        android:id="@+id/w_pain_less"
+                        style="@style/W.Button"
+                        android:layout_width="42dp"
+                        android:layout_height="42dp"
+                        android:contentDescription="통증 1 낮추기"
+                        android:text="−"
+                        android:textSize="17sp" />
+
+                    <TextView
+                        android:id="@+id/w_pain"
+                        style="@style/W.Strong"
+                        android:gravity="center"
+                        android:minWidth="34dp"
+                        android:textSize="19sp" />
+
+                    <TextView
+                        android:id="@+id/w_pain_more"
+                        style="@style/W.Button"
+                        android:layout_width="42dp"
+                        android:layout_height="42dp"
+                        android:contentDescription="통증 1 높이기"
+                        android:text="+"
+                        android:textSize="17sp" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/w_day"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:orientation="vertical">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content">
+
+                        <TextView
+                            style="@style/W.Sub"
+                            android:layout_width="0dp"
+                            android:layout_weight="1"
+                            android:text="이번 주 핵심 업무 Top 3" />
+
+                        <TextView
+                            android:id="@+id/w_top_sum"
+                            style="@style/W.Sub"
+                            android:fontFeatureSettings="tnum" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/w_tops"
+                        android:layout_width="match_parent"
+                        android:layout_height="0dp"
+                        android:layout_marginStart="-3dp"
+                        android:layout_marginEnd="-3dp"
+                        android:layout_marginTop="6dp"
+                        android:layout_weight="1" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/w_pm"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/w_rate_ask"
+                        style="@style/W.Sub"
+                        android:text="오늘 하루는 어땠나요?" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="0dp"
+                        android:layout_marginTop="6dp"
+                        android:layout_weight="1">
+
+                        <LinearLayout
+                            android:id="@+id/w_rates"
+                            android:layout_width="0dp"
+                            android:layout_height="match_parent"
+                            android:layout_marginStart="-3dp"
+                            android:layout_weight="1" />
+
+                        <TextView
+                            android:id="@+id/w_close"
+                            style="@style/W.Button"
+                            android:layout_marginStart="3dp"
+                            android:background="@drawable/w_btn_end"
+                            android:paddingHorizontal="13dp"
+                            android:textColor="?attr/wEndInk"
+                            android:textSize="13sp" />
+                    </LinearLayout>
+                </LinearLayout>
+            </FrameLayout>
+        </FrameLayout>
+
+        <!-- 이번 주 -->
+        <FrameLayout
+            android:id="@+id/w_week"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_marginTop="8dp"
+            android:layout_weight="50"
+            android:foreground="@drawable/w_touch">
+
+            <ImageView
+                android:id="@+id/w_week_back"
+                style="@style/W.Back"
+                android:src="@drawable/w_card" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:baselineAligned="false"
+                android:gravity="center_vertical"
+                android:paddingHorizontal="12dp">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="7dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content">
+
+                        <TextView
+                            style="@style/W.Sub"
+                            android:layout_width="0dp"
+                            android:layout_weight="1"
+                            android:text="이번 주 실천율" />
+
+                        <TextView
+                            android:id="@+id/w_rate"
+                            style="@style/W.Strong"
+                            android:textSize="15sp" />
+                    </LinearLayout>
+
+                    <ProgressBar
+                        android:id="@+id/w_rate_bar"
+                        style="@style/W.Bar"
+                        android:layout_marginTop="5dp"
+                        android:importantForAccessibility="no"
+                        android:progressDrawable="@drawable/w_bar_ok" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="7dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content">
+
+                        <TextView
+                            style="@style/W.Sub"
+                            android:layout_width="0dp"
+                            android:layout_weight="1"
+                            android:text="러닝" />
+
+                        <TextView
+                            android:id="@+id/w_km"
+                            style="@style/W.Strong"
+                            android:textSize="15sp" />
+
+                        <TextView
+                            android:id="@+id/w_km_plan"
+                            style="@style/W.Sub"
+                            android:layout_marginStart="2dp" />
+                    </LinearLayout>
+
+                    <ProgressBar
+                        android:id="@+id/w_km_bar"
+                        style="@style/W.Bar"
+                        android:layout_marginTop="5dp"
+                        android:importantForAccessibility="no"
+                        android:progressDrawable="@drawable/w_bar_blue" />
+                </LinearLayout>
+            </LinearLayout>
+        </FrameLayout>
+
+        <!-- 러닝 7일 (w_day_*.xml) -->
+        <FrameLayout
+            android:id="@+id/w_days_box"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_marginTop="8dp"
+            android:layout_weight="66"
+            android:foreground="@drawable/w_touch">
+
+            <ImageView
+                android:id="@+id/w_days_back"
+                style="@style/W.Back"
+                android:src="@drawable/w_card" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:id="@+id/w_days"
+                android:paddingHorizontal="4dp"
+                android:paddingVertical="6dp" />
+        </FrameLayout>
+    </LinearLayout>
+</merge>

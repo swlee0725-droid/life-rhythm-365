@@ -10,10 +10,21 @@
         <item name="android:ellipsize">end</item>
         <item name="android:textStyle">bold</item>
         <item name="android:textSize">12sp</item>
-        <item name="android:textColor">@color/w_ink</item>
+        <item name="android:textColor">?attr/wInk</item>
+        <item name="android:shadowColor">?attr/wCard</item><!-- 칸과 같은 색이라 평소에는 보이지 않고, 칸이 비칠 때만 글자 둘레를 받쳐 줌 -->
+        <item name="android:shadowRadius">5</item>
+    </style>
+    <!-- 바탕 위에 바로 놓이는 날짜와 그 밑의 줄 -->
+    <style name="W.Date">
+        <item name="android:textSize">17sp</item>
+        <item name="android:shadowColor">?attr/wBack</item>
+    </style>
+    <style name="W.Under">
+        <item name="android:layout_marginTop">1dp</item>
+        <item name="android:shadowColor">?attr/wBack</item>
     </style>
     <style name="W.Sub">
-        <item name="android:textColor">@color/w_sub</item>
+        <item name="android:textColor">?attr/wSub</item>
     </style>
     <style name="W.Strong">
         <item name="android:textSize">16sp</item>
@@ -24,10 +35,18 @@
         <item name="android:gravity">center</item>
         <item name="android:textSize">14sp</item>
         <item name="android:background">@drawable/w_btn</item>
+        <item name="android:shadowRadius">0</item>
     </style>
     <style name="W.Bar" parent="@android:style/Widget.ProgressBar.Horizontal">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">6dp</item>
         <item name="android:max">100</item>
+    </style>
+    <!-- 바탕과 칸의 그림. 비치는 정도는 WidgetViews가 정함 -->
+    <style name="W.Back">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:importantForAccessibility">no</item>
+        <item name="android:scaleType">fitXY</item>
     </style>
 </resources>

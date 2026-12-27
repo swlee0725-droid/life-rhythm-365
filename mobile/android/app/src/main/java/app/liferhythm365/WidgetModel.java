@@ -15,7 +15,7 @@ import org.json.JSONObject;
 
 /**
  * 홈 화면 위젯이 보여 줄 값과, 눌렀을 때의 새 값.
- * 앱(index.html의 lr365-home-widget)이 넘겨준 2주치 요약에, 위젯에서 눌렀지만 앱이 아직 받아 가지 않은 입력을 얹어 계산합니다.
+ * 앱(index.html의 lr365-home-widget)이 넘겨준 2주치 요약에, 앱이 닫혀 있는 동안 폰이 받은 워치 기록(got)과 위젯에서 눌렀지만 앱이 아직 받아 가지 않은 입력(taps)을 차례로 얹어 계산합니다.
  * O · X · — 판정과 실천율은 앱의 evaluateExcelVerdicts · LR_P45.evalDay와 같은 규칙입니다. 한쪽을 고치면 다른 쪽도 고칠 것 (WidgetModelTest가 앱이 계산한 답과 견줍니다)
  */
 final class WidgetModel {
@@ -54,13 +54,20 @@ final class WidgetModel {
 
     final LocalDate today;
     final int now; // 0시부터 몇 분
-    private final JSONObject snap, days;
+    private final JSONObject snap, days, got;
+    boolean cut; // 워치 연결 키가 거절됨 (WidgetStore가 알려 줌)
 
     WidgetModel(JSONObject snapshot, JSONArray taps, LocalDate today, int now) {
+        this(snapshot, null, taps, today, now);
+    }
+
+    WidgetModel(JSONObject snapshot, JSONObject got, JSONArray taps, LocalDate today, int now) {
         this.today = today;
         this.now = now;
+        this.got = got == null ? new JSONObject() : got;
         snap = copy(snapshot);
         days = snap.optJSONObject("days") == null ? new JSONObject() : snap.optJSONObject("days");
+        for (Iterator<String> it = this.got.keys(); it.hasNext(); ) receive(it.next());
         for (int i = 0; taps != null && i < taps.length(); i++) {
             JSONObject t = taps.optJSONObject(i);
             if (t != null) apply(t);
@@ -244,8 +251,9 @@ final class WidgetModel {
         return DOW[d.getDayOfWeek().getValue() - 1];
     }
 
-    /** '하프 TT 검증 D-54 · 금주 12일째' */
+    /** '하프 TT 검증 D-54 · 금주 12일째'. 워치 연결이 끊겼으면 그것부터 알림 */
     String subtitle() {
+        if (cut) return "⌚ 워치 연결 끊김 · 새 키를 넣어 주세요";
         List<String> out = new ArrayList<>();
         JSONArray races = snap.optJSONArray("races");
         for (int i = 0; races != null && i < races.length() && out.isEmpty(); i++) {
@@ -318,6 +326,11 @@ final class WidgetModel {
         return here().isNull("pain") ? -1 : here().optInt("pain");
     }
 
+    /** 쪽수를 더하고 뺄 책(앱에서 마지막으로 쪽수를 적은 책). 읽는 책을 등록하지 않았으면 빈 글자 */
+    String book() {
+        return snap.optString("book");
+    }
+
     /** 0: 잠든 시간(분), 1: HRV, 2: 안정 시 심박. 모르면 0 */
     int body(int i) {
         return here().optJSONArray("body") == null ? 0 : here().optJSONArray("body").optInt(i);
@@ -348,6 +361,103 @@ final class WidgetModel {
         for (int t : new int[] { WAKE_FROM, MORNING_END, WAKE_TO, EVENING }) if (t > now && t < next) next = t;
         for (Slot s : slots(here())) for (int t : new int[] { s.from(), s.to() }) if (t > now && t < next) next = t;
         return next;
+    }
+
+    /* ---------- 앱이 닫혀 있는 동안 폰이 받은 워치 기록 ---------- */
+
+    /** 폰이 워치 기록을 받으러 갈 때의 설정 { src, athlete, save, hrv }. 받지 않기로 했으면 null */
+    JSONObject away() {
+        return snap.optJSONObject("away");
+    }
+
+    /** 켜 둔 알림 { run 시작 몇 분 전, clash · close 0시부터 몇 분 } */
+    JSONObject notice() {
+        return snap.optJSONObject("notice") == null ? new JSONObject() : snap.optJSONObject("notice");
+    }
+
+    /** 겹침을 볼 달력 설정 { ids, mute, done }. 달력 연동을 켜지 않았으면 null */
+    JSONObject calendar() {
+        return snap.optJSONObject("cal");
+    }
+
+    private static boolean mine(JSONObject day, String k) {
+        return set(day.optJSONArray("mine")).contains(k); // 직접 적거나 고친 칸
+    }
+
+    /** 화면 쪽 규칙과 같음: 빈칸이거나 전에 워치가 채운 칸만. 앱이 더 나중에 받은 값(sync)이 있으면 그것을 둠 */
+    private void receive(String date) {
+        JSONObject day = days.optJSONObject(date), g = got.optJSONObject(date);
+        if (day == null || g == null) return;
+        boolean newer = g.optLong("at") > day.optLong("sync");
+        try {
+            JSONArray body = day.optJSONArray("body");
+            String[] keys = { "min", "hrv", "rhr" };
+            for (int i = 0; body != null && i < keys.length; i++) {
+                int v = g.optInt(keys[i]);
+                if (v > 0 && !mine(day, keys[i]) && (newer || body.optInt(i) == 0)) body.put(i, v);
+            }
+            String wake = g.optString("wake");
+            if (!wake.isEmpty() && !mine(day, "wake") && (newer || day.optString("wake").isEmpty())) day.put("wake", wake);
+            JSONObject run = fresh(day, g);
+            if (run == null) return;
+            if (away() == null || !away().optBoolean("save") || run.optBoolean("odd")) {
+                day.put("fresh", run);
+                return;
+            }
+            // '확인 창 없이 저장'을 켜 두었으면 앱을 열 때 저장되므로 이미 뛴 것으로 셈
+            day.put("did", run).put("ran", true).put("rec", true);
+            together(day, "workout", true);
+        } catch (JSONException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** 그날 받은 러닝 중 앱이 아직 모르는 것을 더해서 { km, pace, time, odd }. odd: 1km가 안 되거나 페이스가 이상해 화면 쪽도 저절로 저장하지 않는 것. 앱에 이미 러닝 기록이 있는 날이면 null */
+    private JSONObject fresh(JSONObject day, JSONObject g) throws JSONException {
+        JSONArray runs = g.optJSONArray("runs");
+        Set<String> seen = set(snap.optJSONArray("seen"));
+        double m = 0;
+        long sec = 0;
+        for (int i = 0; runs != null && i < runs.length(); i++) {
+            JSONObject r = runs.optJSONObject(i);
+            if (r == null || seen.contains(r.optString("id"))) continue;
+            m += r.optDouble("m", 0);
+            sec += r.optLong("sec");
+        }
+        if (m < 100 || day.optBoolean("ran") || day.optJSONObject("did") != null) return null;
+        double km = Math.round(m / 10) / 100.0;
+        long pace = Math.round(sec / km);
+        String time = (sec >= 3600 ? sec / 3600 + "시간 " : "") + (sec % 3600) / 60 + "분 " + (sec % 60) + "초";
+        return new JSONObject().put("odd", km < 1 || pace < 150 || pace > 900).put("km", Math.round(km * 10) / 10.0).put("pace", sec > 0 ? pace / 60 + ":" + String.format(Locale.US, "%02d", pace % 60) + "/km" : "").put("time", sec > 0 ? time : "");
+    }
+
+    /** 앱이나 폰이 러닝 기록을 이미 가지고 있는 날. 위젯에서 운동 O만 눌러 둔 날은 아직 아님 */
+    boolean logged(LocalDate d) {
+        JSONObject came = arrived(d);
+        return ran(d) != null || (came != null && !came.optBoolean("odd")) || (day(d) != null && day(d).optBoolean("ran"));
+    }
+
+    /** 받았지만 앱에서 확인해야 저장되는 러닝. 없으면 null */
+    JSONObject arrived(LocalDate d) {
+        return day(d) == null ? null : day(d).optJSONObject("fresh");
+    }
+
+    /** 오늘 밤 기록이 다 왔는지. HRV를 재지 않는 워치면 수면만으로 충분 */
+    boolean nightWhole() {
+        return body(0) > 0 && (body(1) > 0 || (away() != null && !away().optBoolean("hrv", true)));
+    }
+
+    JSONObject got(LocalDate d) {
+        return got.optJSONObject(d.toString()) == null ? new JSONObject() : got.optJSONObject(d.toString());
+    }
+
+    /** 앱이 오늘 밤 기록을 받은 때 (1970년부터 밀리초). 받지 않았으면 0 */
+    long synced() {
+        return here().optLong("sync");
+    }
+
+    int aim(LocalDate d) {
+        return day(d) == null ? 6 * 60 : day(d).optInt("aim");
     }
 
     /* ---------- 누름 ---------- */

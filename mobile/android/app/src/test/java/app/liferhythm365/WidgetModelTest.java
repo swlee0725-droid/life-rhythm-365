@@ -22,13 +22,17 @@ import org.junit.Test;
 /** 위젯의 계산이 앱의 계산과 같은지. widget-cases.json은 웹 테스트(P19-B)가 앱을 실제로 눌러 만든 답 */
 public class WidgetModelTest {
 
-    static JSONArray cases() throws Exception {
-        try (InputStream in = WidgetModelTest.class.getResourceAsStream("/widget-cases.json")) {
+    static String text(String name) throws Exception {
+        try (InputStream in = WidgetModelTest.class.getResourceAsStream(name)) {
             ByteArrayOutputStream out = new ByteArrayOutputStream();
             byte[] part = new byte[8192];
             for (int n; (n = in.read(part)) > 0; ) out.write(part, 0, n);
-            return new JSONArray(out.toString("UTF-8"));
+            return out.toString("UTF-8");
         }
+    }
+
+    static JSONArray cases() throws Exception {
+        return new JSONArray(text("/widget-cases.json"));
     }
 
     private static String word(WidgetModel.Mark m) {
@@ -161,6 +165,60 @@ public class WidgetModelTest {
         WidgetModel m = new WidgetModel(new JSONObject().put("days", days), new JSONArray("[{d:'2026-12-28',k:'sober',v:true}]"), LocalDate.parse("2026-12-29"), 0);
         assertEquals(WidgetModel.Mark.NONE, m.mark("sober"));
         assertEquals(1, m.soberDays());
+    }
+
+    /* ---------- 앱이 닫혀 있는 동안 폰이 받은 것 ---------- */
+
+    private static final String RUNS = ",runs:[{id:'1',start:'2026-12-29T17:46',m:8020,sec:2650}]";
+
+    /** more: 그날 요약에 더할 것, got: 폰이 받은 것, set: 받기 설정에 더할 것 */
+    private static WidgetModel away(String more, String got, String set) throws Exception {
+        JSONObject days = new JSONObject().put("2026-12-29", day(more)).put("2026-12-30", day(""));
+        return new WidgetModel(new JSONObject("{away:{src:garmin" + set + "},seen:['77']}").put("days", days), new JSONObject("{'2026-12-29':{" + got + "}}"), null, LocalDate.parse("2026-12-29"), 600);
+    }
+
+    private static String body(WidgetModel m) {
+        return m.body(0) + " " + m.body(1) + " " + m.body(2) + " " + m.wake();
+    }
+
+    @Test
+    public void 밤_기록은_빈칸에_넣고_직접_고친_칸은_두며_더_나중_것을_씀() throws Exception {
+        String night = "at:500,min:390,hrv:62,rhr:47,wake:'04:52'";
+        assertEquals("390 62 47 04:52", body(away(",body:[0,0,0]", night, "")));
+        assertEquals("390 70 47 05:10", body(away(",body:[0,70,0],wake:'05:10',mine:[hrv,wake]", night, "")));
+        assertEquals("420 60 47 05:00", body(away(",body:[420,60,0],wake:'05:00',sync:900", night, ""))); // 앱이 더 나중에 받은 값은 그대로, 앱에 없던 것만
+        assertEquals("390 62 47 04:52", body(away(",body:[300,55,50],wake:'04:20',sync:400", night, ""))); // 자다 깼을 때 받은 반쪽
+        assertEquals(WidgetModel.Mark.OK, away(",body:[0,0,0]", night, "").mark("wake"));
+        assertTrue(away(",body:[0,0,0]", night, "").nightWhole());
+        assertFalse(away(",body:[0,0,0]", "at:500,min:390", "").nightWhole());
+        assertTrue(away(",body:[0,0,0]", "at:500,min:390", ",hrv:false").nightWhole()); // HRV를 재지 않는 워치
+    }
+
+    @Test
+    public void 새_러닝은_확인할_것으로_보이고_저절로_저장을_켰으면_뛴_것으로_셈() throws Exception {
+        LocalDate d = LocalDate.parse("2026-12-29");
+        WidgetModel m = away("", "at:0" + RUNS, "");
+        assertEquals("8 5:30/km 44분 10초", m.arrived(d).optDouble("km") == 8 ? "8 " + m.arrived(d).optString("pace") + " " + m.arrived(d).optString("time") : "");
+        assertNull(m.ran(d));
+        assertEquals(WidgetModel.Mark.NONE, m.mark("workout"));
+        assertTrue(m.logged(d) && !m.trained(d));
+        m = away("", "at:0" + RUNS, ",save:true");
+        assertNull(m.arrived(d));
+        assertEquals(WidgetModel.Mark.OK, m.mark("workout"));
+        assertTrue(m.trained(d) && m.ticked(m.slots().get(2)) && m.weekKm()[0] == 8);
+        assertNull(m.tap("work", ""));
+        for (String had : new String[] { ",ran:true", ",ran:true,did:{km:8,pace:'',time:''}" }) assertNull(away(had, "at:0" + RUNS, "").arrived(d)); // 앱에 이미 있는 날
+        assertNull(away("", "at:0,runs:[{id:'77',m:8020,sec:2650}]", "").arrived(d)); // 앱에서 저장했거나 넘긴 활동
+        assertNull(away("", "at:0,runs:[]", "").arrived(d));
+        m = away("", "at:0,runs:[{id:'5',m:640,sec:300}]", ",save:true"); // 너무 짧은 것은 저절로 저장하지 않고, 진짜 러닝을 계속 기다림
+        assertTrue(m.arrived(d) != null && m.ran(d) == null && !m.logged(d));
+    }
+
+    @Test
+    public void 키가_거절되면_머리글에서_먼저_알림() throws Exception {
+        WidgetModel m = at("09:00", "");
+        m.cut = true;
+        assertEquals("⌚ 워치 연결 끊김 · 새 키를 넣어 주세요", m.subtitle());
     }
 
     @Test

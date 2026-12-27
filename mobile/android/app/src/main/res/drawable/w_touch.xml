@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 칸을 누를 때 번지는 표시. 칸의 색과 비치는 정도에 상관없이 그 위에 그려짐 -->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android" android:color="?attr/wPress">
+    <item android:id="@android:id/mask">
+        <shape android:shape="rectangle">
+            <solid android:color="#FFFFFF" />
+            <corners android:radius="16dp" />
+        </shape>
+    </item>
+</ripple>

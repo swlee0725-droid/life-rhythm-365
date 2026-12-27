@@ -22,6 +22,10 @@ LifeRhythm365_*.zip
 # 개인 기록 (백업 · CSV)
 SWing_Backup_*.json*
 SWing_auto_backup_*.json*
+SWing_auto_*.json*
+SWing_자동백업*.json*
+SWing_backup/
+auto_backup_*.json*
 SWing_복원전_자동백업_*.json*
 SWing_내서재_*.csv
 LifeRhythm365_Backup_*.json*

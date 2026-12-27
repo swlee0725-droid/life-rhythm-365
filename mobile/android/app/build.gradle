@@ -20,6 +20,7 @@ android {
         versionName info.version
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
         buildConfigField 'String', 'GARMIN_BASE', '"https://personal.connectapi.garmin.com"'
+        buildConfigField 'String', 'INTERVALS_BASE', '"https://intervals.icu/api/v1"'
         aaptOptions {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
@@ -45,6 +46,7 @@ android {
             applicationIdSuffix '.debug'
             // 시험용: ./gradlew assembleDebug -PgarminBase=http://10.0.2.2:8099
             if (project.hasProperty('garminBase')) buildConfigField 'String', 'GARMIN_BASE', "\"${project.property('garminBase')}\""
+            if (project.hasProperty('garminBase')) buildConfigField 'String', 'INTERVALS_BASE', "\"${project.property('garminBase')}/iv\""
         }
         release {
             minifyEnabled false

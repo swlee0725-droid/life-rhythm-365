@@ -7,4 +7,4 @@
     android:layout_marginHorizontal="3dp"
     android:layout_weight="1"
     android:background="@drawable/w_btn"
-    android:textColor="@color/w_ink" />
+    android:textColor="?attr/wInk" />

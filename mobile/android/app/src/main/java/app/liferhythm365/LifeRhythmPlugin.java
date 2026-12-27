@@ -1,5 +1,6 @@
 package app.liferhythm365;
 
+import android.app.Activity;
 import android.appwidget.AppWidgetManager;
 import android.content.ActivityNotFoundException;
 import android.content.ComponentName;
@@ -9,10 +10,13 @@ import android.content.pm.ResolveInfo;
 import android.net.Uri;
 import android.provider.Settings;
 import android.util.Base64;
+import android.util.Log;
+import androidx.activity.result.ActivityResult;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
+import com.getcapacitor.annotation.ActivityCallback;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import java.io.IOException;
 import java.security.GeneralSecurityException;
@@ -29,16 +33,19 @@ public class LifeRhythmPlugin extends Plugin {
 
     private final ExecutorService net = Executors.newSingleThreadExecutor();
     private final ExecutorService disk = Executors.newSingleThreadExecutor();
-    private final GarminClient garmin = new GarminClient(BuildConfig.GARMIN_BASE);
+    private final ExecutorService slow = Executors.newSingleThreadExecutor(); // 앱 밖 폴더: 드라이브 · SD 카드가 느려도 위젯과 기록은 기다리지 않게
+    private final GarminClient garmin = WatchJob.GARMIN;
     private KeyVault vault;
     private OutFiles files;
+    private OutFolder place;
 
     private final SharePick pick = new SharePick();
 
     @Override
     public void load() {
-        vault = new KeyVault(getContext());
+        vault = new KeyVault(getContext(), "garmin");
         files = new OutFiles(getContext());
+        place = new OutFolder(getContext());
         disk.execute(files::tidy);
         pick.start(getContext());
         live = this;
@@ -52,13 +59,14 @@ public class LifeRhythmPlugin extends Plugin {
         pick.stop(getContext());
         net.shutdown();
         disk.shutdown();
+        slow.shutdown();
     }
 
     private void run(ExecutorService on, PluginCall call, Work work) {
         on.execute(() -> {
             try {
                 call.resolve(work.run());
-            } catch (GarminClient.Problem p) {
+            } catch (Web.Problem p) {
                 call.reject(p.getMessage(), p.code);
             } catch (UnsupportedOperationException e) {
                 call.reject("이 안드로이드 버전에서는 쓸 수 없음", "old");
@@ -72,7 +80,7 @@ public class LifeRhythmPlugin extends Plugin {
 
     private String key() throws IOException {
         String k = vault.read();
-        if (k.isEmpty()) throw new GarminClient.Problem("no_key", "키 없음");
+        if (k.isEmpty()) throw new Web.Problem("no_key", "키 없음");
         return k;
     }
 
@@ -96,8 +104,9 @@ public class LifeRhythmPlugin extends Plugin {
                 vault.save(k);
             } catch (GeneralSecurityException | IOException | RuntimeException e) {
                 garmin.forget();
-                throw new GarminClient.Problem("vault", e.getClass().getSimpleName());
+                throw new Web.Problem("vault", e.getClass().getSimpleName());
             }
+            HomeWidget.store(getContext()).fine();
             return status();
         });
     }
@@ -149,6 +158,41 @@ public class LifeRhythmPlugin extends Plugin {
         } catch (ActivityNotFoundException | SecurityException e) {
             call.reject("브라우저를 열지 못함", "failed");
         }
+    }
+
+    /* ---------- 앱을 닫아 둔 동안 (WatchJob · Notices) ---------- */
+
+    /**
+     * 앱이 닫혀 있을 때 쓸 Intervals.icu 키의 사본을 암호화해 넣음. 빈 글자면 지움 (키는 다시 돌려주지 않음)
+     * again: 앱에서 키가 다시 통했으므로, 거절된 줄 알고 쉬고 있었으면 다시 받으러 감
+     */
+    @PluginMethod
+    public void awayKey(PluginCall call) {
+        String k = call.getString("key", "");
+        boolean again = Boolean.TRUE.equals(call.getBoolean("again", false));
+        run(disk, call, () -> {
+            KeyVault box = new KeyVault(getContext(), "intervals");
+            String had = box.read();
+            if (k.isEmpty()) box.clear();
+            else if (!k.equals(had)) box.save(k);
+            if (again || !k.equals(had)) {
+                HomeWidget.store(getContext()).fine();
+                HomeWidget.refresh(getContext());
+            }
+            return new JSObject();
+        });
+    }
+
+    /** 닫아 둔 동안 받은 형편 { ok 마지막으로 다녀온 때, at · err 마지막 시도와 문제, next 다음에 갈 때, limited 배터리 제한, widgets } */
+    @PluginMethod
+    public void awayInfo(PluginCall call) {
+        run(disk, call, () -> WatchJob.info(getContext()));
+    }
+
+    /** 알림이 오는지 바로 확인: 다음 러닝의 알림을 지금 보냄. 폰에서 이 앱의 알림이 꺼져 있으면 shown이 false */
+    @PluginMethod
+    public void noticeTest(PluginCall call) {
+        run(disk, call, () -> new JSObject().put("shown", Notices.sample(getContext())));
     }
 
     /* ---------- 폰 달력 ---------- */
@@ -212,6 +256,87 @@ public class LifeRhythmPlugin extends Plugin {
         });
     }
 
+    /* ---------- 앱 밖에 매일 사본 (고른 폴더 · 파일) ---------- */
+
+    /** 폴더(또는 file: 파일 하나)를 고르는 안드로이드 화면을 엶. 고르지 않고 닫으면 picked가 false */
+    @PluginMethod
+    public void placePick(PluginCall call) {
+        try {
+            startActivityForResult(call, OutFolder.ask(Boolean.TRUE.equals(call.getBoolean("file", false)), call.getString("name", "SWing.json")), "placePicked");
+        } catch (ActivityNotFoundException e) {
+            call.reject("고르는 화면이 없음", "none");
+        }
+    }
+
+    @ActivityCallback
+    private void placePicked(PluginCall call, ActivityResult result) {
+        Uri to = result.getResultCode() == Activity.RESULT_OK && result.getData() != null ? result.getData().getData() : null;
+        if (call == null) { // 고르는 동안 폰이 앱을 정리해 다시 켜진 경우: 고른 곳만 적어 두면 화면이 켜지면서 이어 씀
+            if (to != null) slow.execute(() -> {
+                try {
+                    place.use(to);
+                } catch (IOException e) {
+                    Log.w("LifeRhythm", e.getClass().getSimpleName());
+                }
+            });
+            return;
+        }
+        run(slow, call, () -> {
+            if (to != null) place.use(to);
+            return place.info().put("picked", to != null);
+        });
+    }
+
+    @PluginMethod
+    public void placeInfo(PluginCall call) {
+        run(slow, call, () -> place.info());
+    }
+
+    @PluginMethod
+    public void placeForget(PluginCall call) {
+        run(slow, call, () -> {
+            place.forget();
+            return place.info();
+        });
+    }
+
+    @PluginMethod
+    public void placeList(PluginCall call) {
+        boolean photos = Boolean.TRUE.equals(call.getBoolean("photos", false));
+        run(slow, call, () -> new JSObject().put("files", place.list(photos)));
+    }
+
+    /** id: fileOpen · fileWrite로 모은 파일 */
+    @PluginMethod
+    public void placeSave(PluginCall call) {
+        String id = call.getString("id", ""), name = call.getString("name", "");
+        boolean photo = Boolean.TRUE.equals(call.getBoolean("photo", false)), over = Boolean.TRUE.equals(call.getBoolean("over", false));
+        run(slow, call, () -> {
+            try {
+                place.save(files.whole(id), name, files.type(id), photo, over);
+            } finally {
+                files.drop(id);
+            }
+            return new JSObject();
+        });
+    }
+
+    @PluginMethod
+    public void placeRead(PluginCall call) {
+        String name = call.getString("name", "");
+        boolean photo = Boolean.TRUE.equals(call.getBoolean("photo", false));
+        run(slow, call, () -> new JSObject().put("data", Base64.encodeToString(place.read(name, photo), Base64.NO_WRAP)));
+    }
+
+    @PluginMethod
+    public void placeDelete(PluginCall call) {
+        String name = call.getString("name", "");
+        run(slow, call, () -> {
+            place.delete(name);
+            return new JSObject();
+        });
+    }
+
     /* ---------- 홈 화면 위젯 ---------- */
 
     private static volatile LifeRhythmPlugin live; // 앱이 살아 있을 때만
@@ -254,7 +379,18 @@ public class LifeRhythmPlugin extends Plugin {
 
     @PluginMethod
     public void widgetInfo(PluginCall call) {
-        call.resolve(new JSObject().put("widgets", HomeWidget.ids(getContext()).length).put("pin", AppWidgetManager.getInstance(getContext()).isRequestPinAppWidgetSupported()));
+        run(disk, call, () -> {
+            WidgetLook look = HomeWidget.store(getContext()).look();
+            return new JSObject().put("widgets", HomeWidget.ids(getContext()).length).put("pin", AppWidgetManager.getInstance(getContext()).isRequestPinAppWidgetSupported()).put("back", look.back).put("card", look.card).put("tone", look.tone);
+        });
+    }
+
+    /** 위젯 배경 창을 홈 화면 위에 띄움: 앱은 뒤로 물러나고, 고르는 대로 진짜 위젯이 바뀌는 것을 보게 함 */
+    @PluginMethod
+    public void widgetLook(PluginCall call) {
+        getActivity().startActivity(new Intent(getContext(), LookActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        getActivity().moveTaskToBack(true);
+        call.resolve();
     }
 
     /** 홈 화면 앱에 '위젯 추가' 창을 띄워 달라고 함. 지원하지 않는 홈 화면이면 asked가 false */

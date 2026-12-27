@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 홈 화면 위젯의 색. 껍데기 레이아웃(widget*.xml)이 하나를 고름 -->
+<resources>
+    <attr name="wHead" format="reference" /><!-- 바탕과, 그 위에 바로 놓이는 글자(날짜)의 색. 칸과 다를 수 있음: 어두운 배경화면 위의 흰 칸 -->
+    <attr name="wBack" format="color" /><!-- 바탕 -->
+    <attr name="wCard" format="color" /><!-- 칸 -->
+    <attr name="wInk" format="color" />
+    <attr name="wSub" format="color" />
+    <attr name="wLine" format="color" />
+    <attr name="wMute" format="color" />
+    <attr name="wOk" format="color" />
+    <attr name="wOnOk" format="color" />
+    <attr name="wOkBg" format="color" />
+    <attr name="wOkInk" format="color" />
+    <attr name="wBadBg" format="color" />
+    <attr name="wBadInk" format="color" />
+    <attr name="wBlue" format="color" />
+    <attr name="wBlueInk" format="color" /><!-- 파란 글자. 칸이 비쳐도 읽히게 막대의 파랑보다 또렷한 색 -->
+    <attr name="wInd" format="color" />
+    <attr name="wBtn" format="color" />
+    <attr name="wRun" format="color" />
+    <attr name="wEndBg" format="color" />
+    <attr name="wEndInk" format="color" />
+    <attr name="wPress" format="color" />
+
+    <style name="LookDay" parent="">
+        <item name="android:clipChildren">false</item><!-- 배경화면이 비칠 때 글자를 받쳐 주는 그림자가 글자 칸의 네모난 끝에서 잘려 보이지 않게 -->
+        <item name="wHead">@style/LookDay</item>
+        <item name="wBack">#F1F5F9</item>
+        <item name="wCard">#FFFFFF</item>
+        <item name="wInk">#1B2A4A</item>
+        <item name="wSub">#4A5970</item>
+        <item name="wLine">#294B70A2</item><!-- 칸이 비치면 함께 비침. 흰 칸 위에서는 #E2E8F0 -->
+        <item name="wMute">#94A3B8</item>
+        <item name="wOk">#059669</item>
+        <item name="wOnOk">#FFFFFF</item>
+        <item name="wOkBg">#D1FAE5</item>
+        <item name="wOkInk">#065F46</item>
+        <item name="wBadBg">#FEE2E2</item>
+        <item name="wBadInk">#991B1B</item>
+        <item name="wBlue">#2563EB</item>
+        <item name="wBlueInk">#1D4ED8</item>
+        <item name="wInd">#4F46E5</item>
+        <item name="wBtn">#1F3F71BC</item><!-- 흰 칸 위에서는 #E8EEF7 -->
+        <item name="wRun">#1B2A4A</item>
+        <item name="wEndBg">#1B2A4A</item>
+        <item name="wEndInk">#CBF654</item>
+        <item name="wPress">#1F1B2A4A</item>
+    </style>
+
+    <style name="LookNight" parent="">
+        <item name="android:clipChildren">false</item>
+        <item name="wHead">@style/LookNight</item>
+        <item name="wBack">#0B1220</item>
+        <item name="wCard">#1A2438</item>
+        <item name="wInk">#F1F5F9</item>
+        <item name="wSub">#B0BFD4</item>
+        <item name="wLine">#337492C9</item><!-- 짙은 칸 위에서는 #2C3A55 -->
+        <item name="wMute">#64748B</item>
+        <item name="wOk">#34D399</item>
+        <item name="wOnOk">#1A2438</item>
+        <item name="wOkBg">#0B3B2E</item>
+        <item name="wOkInk">#A7F3D0</item>
+        <item name="wBadBg">#4A1D22</item>
+        <item name="wBadInk">#FECACA</item>
+        <item name="wBlue">#3B82F6</item>
+        <item name="wBlueInk">#93C5FD</item>
+        <item name="wInd">#818CF8</item>
+        <item name="wBtn">#297DA0E6</item><!-- 짙은 칸 위에서는 #2A3854 -->
+        <item name="wRun">#22345C</item>
+        <item name="wEndBg">#CBF654</item>
+        <item name="wEndInk">#1B2A4A</item>
+        <item name="wPress">#33FFFFFF</item>
+    </style>
+
+    <!-- 칸의 색을 배경화면과 반대로 골랐을 때 -->
+    <style name="LookDayOnNight" parent="LookDay">
+        <item name="wHead">@style/LookNight</item>
+    </style>
+    <style name="LookNightOnDay" parent="LookNight">
+        <item name="wHead">@style/LookDay</item>
+    </style>
+
+    <!-- 칸까지 옅어서 작은 글자가 배경화면 위에 바로 놓일 때: 흐린 색 글자도 또렷하게 -->
+    <style name="LookDayClear" parent="LookDay">
+        <item name="wHead">@style/LookDayClear</item>
+        <item name="wSub">#24344F</item>
+        <item name="wMute">#4A5970</item>
+        <item name="wBlueInk">#1E40AF</item>
+    </style>
+    <style name="LookNightClear" parent="LookNight">
+        <item name="wHead">@style/LookNightClear</item>
+        <item name="wSub">#E8EEF6</item>
+        <item name="wMute">#CBD5E1</item>
+        <item name="wBlueInk">#C7DFFE</item>
+    </style>
+
+    <!-- 폰의 밝은 · 어두운 화면을 따라감 (어두운 화면은 values-night/look.xml) -->
+    <style name="Look" parent="LookDay" />
+</resources>

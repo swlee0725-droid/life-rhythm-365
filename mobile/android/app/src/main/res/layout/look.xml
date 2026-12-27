@@ -1,0 +1,139 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 위젯 배경 창. 위쪽은 비워 두어 홈 화면의 위젯이 보이고, 그곳을 누르면 닫힘 -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    tools:ignore="HardcodedText"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:theme="@style/Look">
+
+    <View
+        android:id="@+id/look_out"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:contentDescription="닫기" />
+
+    <LinearLayout
+        android:id="@+id/look_panel"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|center_horizontal"
+        android:background="@drawable/look_panel"
+        android:clickable="true"
+        android:focusable="true"
+        android:orientation="vertical"
+        android:paddingHorizontal="20dp"
+        android:paddingTop="14dp"
+        android:paddingBottom="12dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:accessibilityHeading="true"
+                android:text="위젯 배경"
+                android:textColor="?attr/wInk"
+                android:textSize="18sp"
+                android:textStyle="bold"
+                tools:targetApi="28" />
+
+            <TextView
+                android:id="@+id/look_plain"
+                style="@style/LookButton"
+                android:text="처음 모양"
+                android:textColor="?attr/wSub" />
+
+            <TextView
+                android:id="@+id/look_done"
+                style="@style/LookButton"
+                android:layout_marginEnd="-10dp"
+                android:text="완료"
+                android:textColor="?attr/wBlue" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp">
+
+            <TextView
+                style="@style/LookName"
+                android:labelFor="@+id/look_back"
+                android:text="바탕" />
+
+            <TextView
+                android:id="@+id/look_back_text"
+                style="@style/LookValue" />
+        </LinearLayout>
+
+        <SeekBar
+            android:id="@+id/look_back"
+            style="@style/LookBar"
+            android:contentDescription="바탕 진하기" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp">
+
+            <TextView
+                style="@style/LookName"
+                android:labelFor="@+id/look_card"
+                android:text="글자가 놓인 칸" />
+
+            <TextView
+                android:id="@+id/look_card_text"
+                style="@style/LookValue" />
+        </LinearLayout>
+
+        <SeekBar
+            android:id="@+id/look_card"
+            style="@style/LookBar"
+            android:contentDescription="글자가 놓인 칸 진하기" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical">
+
+            <TextView
+                style="@style/LookName"
+                android:text="색" />
+
+            <RadioGroup
+                android:id="@+id/look_tone"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <RadioButton
+                    android:id="@+id/look_auto"
+                    style="@style/LookPick"
+                    android:text="자동" />
+
+                <RadioButton
+                    android:id="@+id/look_day"
+                    style="@style/LookPick"
+                    android:text="밝게" />
+
+                <RadioButton
+                    android:id="@+id/look_night"
+                    style="@style/LookPick"
+                    android:layout_marginEnd="0dp"
+                    android:text="어둡게" />
+            </RadioGroup>
+        </LinearLayout>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="자동은 폰의 밝은 · 어두운 화면을 따라요.\n많이 옅으면 글자가 읽히게 배경화면에 맞는 색을 써요."
+            android:textColor="?attr/wSub"
+            android:textSize="12sp" />
+    </LinearLayout>
+</FrameLayout>

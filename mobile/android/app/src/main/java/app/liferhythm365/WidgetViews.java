@@ -23,6 +23,7 @@ import org.json.JSONObject;
 /**
  * WidgetModel의 값을 홈 화면에 그릴 모양(RemoteViews)으로 바꿉니다.
  * 상태마다 색이 다른 칸은 코드에서 색을 칠하지 않고 색이 정해진 작은 레이아웃을 골라 넣습니다. 그래야 폰이 밝은 화면과 어두운 화면을 오갈 때 위젯을 다시 그리지 않아도 색이 따라갑니다.
+ * 작은 레이아웃의 색은 껍데기(widget*.xml)의 테마를 물려받습니다.
  */
 final class WidgetViews {
 
@@ -39,8 +40,10 @@ final class WidgetViews {
         section("now", R.id.w_now, 56);
         section("part", R.id.w_part, 74);
         section("week", R.id.w_week, 50);
-        section("days", R.id.w_days, 66);
+        section("days", R.id.w_days_box, 66);
     }
+
+    private static final int[] CARDS = { R.id.w_score_back, R.id.w_now_back, R.id.w_water_back, R.id.w_pages_back, R.id.w_part_back, R.id.w_week_back, R.id.w_days_back };
 
     private static void section(String name, int id, int need) {
         NEED.put(name, need);
@@ -49,30 +52,34 @@ final class WidgetViews {
 
     private final Context c;
     private final WidgetModel m;
+    private final WidgetLook look;
+    private final Boolean bright; // 배경화면이 밝은지. 모르면 null
 
-    private WidgetViews(Context c, WidgetModel m) {
+    private WidgetViews(Context c, WidgetModel m, WidgetLook look, Boolean bright) {
         this.c = c;
         this.m = m;
+        this.look = look;
+        this.bright = bright;
     }
 
     /** 안드로이드 12부터는 크기별로 여러 벌을 넘기면 홈 화면이 실제 크기에 맞는 것을 고름. 알려 주는 크기(size)가 실제와 다른 홈 화면이 있어 그편이 정확함 */
-    static RemoteViews of(Context c, WidgetModel m, Bundle size) {
-        return Build.VERSION.SDK_INT >= 31 ? new RemoteViews(each(c, m)) : two(c, m, size);
+    static RemoteViews of(Context c, WidgetModel m, WidgetLook look, Boolean bright, Bundle size) {
+        return Build.VERSION.SDK_INT >= 31 ? new RemoteViews(each(c, m, look, bright)) : two(c, m, look, bright, size);
     }
 
     /** 안드로이드 11까지: 알려 준 크기로 세로 화면과 가로 화면, 두 벌 */
-    static RemoteViews two(Context c, WidgetModel m, Bundle size) {
+    static RemoteViews two(Context c, WidgetModel m, WidgetLook look, Boolean bright, Bundle size) {
         int w = size.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH), h = size.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT);
         int wideW = size.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH), wideH = size.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT);
-        WidgetViews v = new WidgetViews(c, m);
+        WidgetViews v = new WidgetViews(c, m, look, bright);
         if (w <= 0 || h <= 0) return v.draw(WIDTH, HEIGHT);
         RemoteViews tall = v.draw(w, h);
         return wideW <= 0 || wideH <= 0 || (wideW == w && wideH == h) ? tall : new RemoteViews(v.draw(wideW, wideH), tall);
     }
 
     /** 그 그림이 들어가는 가장 작은 크기(dp) → 그림. 넓은 것은 큰 높이부터, 모두 합쳐 16벌까지만 받아 줌 */
-    static Map<SizeF, RemoteViews> each(Context c, WidgetModel m) {
-        WidgetViews v = new WidgetViews(c, m);
+    static Map<SizeF, RemoteViews> each(Context c, WidgetModel m, WidgetLook look, Boolean bright) {
+        WidgetViews v = new WidgetViews(c, m, look, bright);
         Map<SizeF, RemoteViews> all = new LinkedHashMap<>();
         List<Integer> steps = steps(c.getResources().getConfiguration().fontScale, m.hidden());
         int wide = (int) Math.ceil(ROOMY * v.font());
@@ -95,9 +102,21 @@ final class WidgetViews {
         return out;
     }
 
-    static RemoteViews empty(Context c) {
-        RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_empty);
-        v.setOnClickPendingIntent(android.R.id.background, open(c, "today"));
+    /** 껍데기: 색을 정하고 바탕을 고른 만큼 비치게 */
+    private static RemoteViews shell(Context c, WidgetLook look, Boolean bright, boolean full) {
+        String card = look.card(bright), head = look.head(bright);
+        int day = look.bare() ? R.layout.widget_day_clear : head.equals(WidgetLook.NIGHT) ? R.layout.widget_day_on_night : R.layout.widget_day;
+        int night = look.bare() ? R.layout.widget_night_clear : head.equals(WidgetLook.DAY) ? R.layout.widget_night_on_day : R.layout.widget_night;
+        RemoteViews v = new RemoteViews(c.getPackageName(), card.equals(WidgetLook.DAY) ? day : card.equals(WidgetLook.NIGHT) ? night : R.layout.widget);
+        fade(v, R.id.w_back, look.back);
+        see(v, R.id.w_full, full);
+        see(v, R.id.w_empty, !full);
+        return v;
+    }
+
+    static RemoteViews empty(Context c, WidgetLook look, Boolean bright) {
+        RemoteViews v = shell(c, look, bright, false);
+        v.setOnClickPendingIntent(R.id.w_empty, open(c, "today"));
         return v;
     }
 
@@ -115,7 +134,9 @@ final class WidgetViews {
     }
 
     private RemoteViews draw(int width, int height) {
-        RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget);
+        RemoteViews v = shell(c, look, bright, true);
+        for (int id : CARDS) fade(v, id, look.card);
+        fade(v, R.id.w_run_back, look.run());
         Set<String> show = fit(height, c.getResources().getConfiguration().fontScale, m.hidden());
         for (Map.Entry<String, Integer> one : ID.entrySet()) see(v, one.getValue(), show.contains(one.getKey()));
         head(v, width);
@@ -133,9 +154,13 @@ final class WidgetViews {
 
     private void head(RemoteViews v, int width) {
         int[] score = m.score();
-        text(v, R.id.w_date, m.title());
-        text(v, R.id.w_sub, m.subtitle());
-        see(v, R.id.w_sub, !m.subtitle().isEmpty());
+        boolean clear = look.clear(), more = !m.subtitle().isEmpty();
+        for (int id : new int[] { R.id.w_date, R.id.w_date_under }) text(v, id, m.title());
+        for (int id : new int[] { R.id.w_sub, R.id.w_sub_clear, R.id.w_sub_under }) text(v, id, m.subtitle());
+        see(v, R.id.w_under, clear);
+        see(v, R.id.w_sub, more && !clear);
+        see(v, R.id.w_sub_clear, more && clear);
+        see(v, R.id.w_sub_under, more);
         see(v, R.id.w_logo, width / font() >= ROOMY); // 좁으면 그림보다 날짜와 남은 날을 먼저
         text(v, R.id.w_score, "오늘 " + score[0] + "/" + score[1]);
         v.setContentDescription(R.id.w_score, "오늘 습관 " + score[1] + "개 중 " + score[0] + "개 지킴");
@@ -162,13 +187,18 @@ final class WidgetViews {
     }
 
     private void run(RemoteViews v, int width) {
-        JSONObject plan = m.run(m.today), did = m.ran(m.today);
+        JSONObject plan = m.run(m.today), did = m.ran(m.today), fresh = m.arrived(m.today);
         String tag, name, pace = "", line = "", hit = "";
         if (did != null) {
             tag = "오늘 러닝 완료 ✓";
             name = num(did.optDouble("km")) + "km";
             pace = did.optString("pace");
             line = did.optString("time") + (plan == null ? "" : " · 처방 " + label(plan));
+        } else if (fresh != null) {
+            tag = "⌚ 새 러닝 도착";
+            name = num(fresh.optDouble("km")) + "km";
+            pace = fresh.optString("pace");
+            line = fresh.optString("time") + (fresh.optString("time").isEmpty() ? "" : " · ") + "눌러서 확인하고 저장";
         } else if (plan != null) {
             String race = plan.optString("race"), time = plan.optString("time");
             hit = plan.optString("hit");
@@ -215,6 +245,7 @@ final class WidgetViews {
         text(v, R.id.w_tile_value, value);
         v.setContentDescription(R.id.w_tile, name + " " + (ok ? "지킴" : bad ? "못 지킴" : s == WidgetModel.Mark.NA ? "오늘 계획에 없음" : "아직") + (value.matches("[OX·—]") ? "" : " " + value));
         v.setOnClickPendingIntent(R.id.w_tile, press(key, "", go));
+        fade(v, R.id.w_tile_back, look.card);
         add(all, R.id.w_tiles, v, at);
     }
 
@@ -223,6 +254,8 @@ final class WidgetViews {
         v.setProgressBar(R.id.w_water_bar, 100, Math.min(100, m.water() * 100 / WidgetModel.WATER_GOAL), false);
         v.setOnClickPendingIntent(R.id.w_water_less, press("water", "-250", "today"));
         v.setOnClickPendingIntent(R.id.w_water_more, press("water", "250", "today"));
+        text(v, R.id.w_book, m.book().isEmpty() ? "독서" : "독서 · " + m.book()); // 여러 권을 함께 읽으면 어느 책의 쪽수가 바뀌는지 보이게
+        v.setContentDescription(R.id.w_pages_more, (m.book().isEmpty() ? "독서" : m.book()) + " 10쪽 더하기");
         text(v, R.id.w_pages, String.valueOf(m.pages()));
         v.setProgressBar(R.id.w_pages_bar, 100, Math.min(100, m.pages() * 100 / WidgetModel.READ_GOAL), false);
         v.setOnClickPendingIntent(R.id.w_pages_less, press("pages", "-10", "today"));
@@ -312,7 +345,7 @@ final class WidgetViews {
             cell.setContentDescription(R.id.w_cell, WidgetModel.dow(d) + "요일 " + kind + (km.equals("·") ? "" : " " + km + "킬로미터") + (done ? " 완료" : ""));
             add(v, R.id.w_days, cell, i);
         }
-        v.setOnClickPendingIntent(R.id.w_days, open(c, "week"));
+        v.setOnClickPendingIntent(R.id.w_days_box, open(c, "week"));
     }
 
     /* ---------- 도구 ---------- */
@@ -321,16 +354,21 @@ final class WidgetViews {
         return Math.max(1, c.getResources().getConfiguration().fontScale);
     }
 
-    private static String label(JSONObject run) {
+    static String label(JSONObject run) {
         return run.optString("cat") + " " + num(run.optDouble("km")) + "km";
     }
 
-    private static String num(double v) {
+    static String num(double v) {
         return Double.isNaN(v) ? "0" : v == Math.rint(v) ? String.valueOf((long) v) : String.format(Locale.US, "%.1f", v);
     }
 
     private static void text(RemoteViews v, int id, String s) {
         v.setTextViewText(id, s);
+    }
+
+    /** 그림 하나만 비치게 함. 안드로이드가 전에 그린 것을 이어 쓰므로 비치지 않을 때도 늘 알려 줌 */
+    private static void fade(RemoteViews v, int id, int percent) {
+        v.setInt(id, "setImageAlpha", WidgetLook.alpha(percent));
     }
 
     private static void see(RemoteViews v, int id, boolean on) {

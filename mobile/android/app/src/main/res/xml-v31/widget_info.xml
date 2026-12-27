@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 안드로이드 12부터: xml/widget_info.xml과 같고, 놓은 뒤 위젯을 길게 누르면 나오는 설정(위젯 배경 창)만 더함. 놓을 때는 묻지 않음 -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:configure="app.liferhythm365.LookActivity"
+    android:description="@string/widget_about"
+    android:initialLayout="@layout/widget"
+    android:minWidth="320dp"
+    android:minHeight="500dp"
+    android:minResizeWidth="250dp"
+    android:minResizeHeight="170dp"
+    android:previewImage="@drawable/widget_preview"
+    android:resizeMode="horizontal|vertical"
+    android:targetCellWidth="5"
+    android:targetCellHeight="7"
+    android:updatePeriodMillis="10800000"
+    android:widgetCategory="home_screen"
+    android:widgetFeatures="reconfigurable|configuration_optional" />

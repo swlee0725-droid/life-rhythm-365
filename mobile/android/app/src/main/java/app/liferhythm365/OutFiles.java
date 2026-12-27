@@ -16,10 +16,10 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.text.SimpleDateFormat;
 import java.util.Date;
-import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * 화면에서 조각으로 받은 백업 파일을 모아 다운로드 폴더에 저장합니다. 사진이 든 백업은 커서 한 번에 넘기지 않습니다.
@@ -42,7 +42,7 @@ final class OutFiles {
 
     private final Context context;
     private final File folder;
-    private final Map<String, Item> open = new HashMap<>();
+    private final Map<String, Item> open = new ConcurrentHashMap<>();
 
     OutFiles(Context context) {
         this.context = context;
@@ -68,6 +68,15 @@ final class OutFiles {
         try (OutputStream out = new FileOutputStream(item(id).file, true)) {
             out.write(part);
         }
+    }
+
+    /** 다 모은 파일. 앱 밖 폴더에 옮겨 쓸 때 (OutFolder) */
+    File whole(String id) throws IOException {
+        return item(id).file;
+    }
+
+    String type(String id) throws IOException {
+        return item(id).type;
     }
 
     void save(String id) throws IOException {

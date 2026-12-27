@@ -1374,7 +1374,7 @@ async function main() {
     const r5 = (await stored(page)).readBooks.find(b => b.id === 'rb_40').review;
     check('P4-B5', '독후감 쓰기 → 저장', r5 === '행복은 활동이다', r5);
     const act = await page.evaluate(() => { const b = getActiveBook(); return { id: b.id, title: b.title }; });
-    await page.click('#v6BtnFinishBook'); await wait(page, 100);
+    await page.click(`#lrBooks [data-book="${act.id}"] [data-a="edit"]`); await page.click(`#lrBooks [data-book="${act.id}"] [data-a="shelf"]`); await wait(page, 100);
     const pre = await page.evaluate(() => [document.getElementById('v6NewBookTitle').value, !document.getElementById('v6AddBookBox').classList.contains('hidden')]);
     await page.fill('#v6NewBookAuthor', '제임스 클리어');
     await page.selectOption('#v6NewBookCat', '전략·역량');
@@ -1420,7 +1420,7 @@ async function main() {
         r.wakeTime = good ? '05:00' : '06:50'; r.fastingSuccess = good; r.meditationDone = good;
         r.sober = d !== '2026-12-15'; r.pagesReadToday = 10;
       }
-      const b = getActiveBook(); b.currentPages = 100; b.totalPages = 300;
+      const b = getActiveBook(); b.currentPages = 100; b.totalPages = 300; state.books = [b];
       saveState(); await saveChain; renderAll();
     });
     const st = await page.evaluate(() => window.p4PatternStats('2026-12-20', 56));
@@ -2391,7 +2391,7 @@ async function main() {
   // ===== P13. Phase 5.0: 안드로이드 앱 — 네이티브 쪽은 흉내 낸 것 (약속은 mobile/…/LifeRhythmPlugin.java와 Capacitor 공식 플러그인과 같음) =====
   // 앱 안쪽 폴더(DATA)와 알림 권한은 앱을 껐다 켜도 남으므로 localStorage(__fs · __notify)에, 임시 폴더(CACHE)는 메모리에 둠
   const phoneStub = g => {
-    const G = window.__g = { list: [], files: {}, fail: {}, stay: {}, pick: 'full', answer: 'granted', exact: 'granted', cals: [], events: [], declined: [], calAnswer: 'granted', calAsked: 0, calAnswerW: 'granted', calAskedW: 0, touched: [], puts: 0, widgets: 0, pinned: 0, pin: true, ...g, calls: [], saved: [], shared: [], open: {}, cache: {}, bars: [], ev: {}, on: {}, exit: 0, asked: 0, bells: {}, shade: [], chosen: null }, has = () => localStorage.getItem('__key') === '1';
+    const G = window.__g = { list: [], files: {}, fail: {}, stay: {}, pick: 'full', answer: 'granted', exact: 'granted', cals: [], events: [], declined: [], calAnswer: 'granted', calAsked: 0, calAnswerW: 'granted', calAskedW: 0, touched: [], puts: 0, widgets: 0, pinned: 0, pin: true, look: { back: 100, card: 100, tone: 'auto' }, looked: 0, ...g, calls: [], saved: [], shared: [], open: {}, cache: {}, bars: [], ev: {}, on: {}, exit: 0, asked: 0, bells: {}, shade: [], chosen: null }, has = () => localStorage.getItem('__key') === '1';
     const ok = v => new Promise(r => setTimeout(() => r(v), 5)), no = (code, message) => new Promise((_, r) => setTimeout(() => r(Object.assign(new Error(message || code), { code })), 5));
     const fn = (name, f) => (o = {}) => { G.calls.push([name, name === 'garminConnect' ? '' : JSON.stringify(o, (k, v) => (typeof v === 'string' && v.length > 150 ? `(${v.length}자)` : v)).slice(0, 400)]); const bad = G.stay[name] || G.fail[name]; delete G.fail[name]; return bad ? no(...[].concat(bad)) : f(o); }, all = o => Object.fromEntries(Object.entries(o).map(([k, f]) => [k, fn(k, f)]));
     const st = () => ({ connected: has(), since: has() ? '2026-12-25' : '' }), utf8 = b => new TextDecoder().decode(Uint8Array.from(b, c => c.charCodeAt(0))), raw = t => String.fromCharCode(...new TextEncoder().encode(t)), text = f => utf8(f.parts.map(p => atob(p)).join(''));
@@ -2407,7 +2407,20 @@ async function main() {
       shareTarget: ({ since }) => ok({ app: G.chosen && G.chosen.t >= since ? G.chosen.app : '' }),
       calendarDeclined: ({ from, to }) => ok({ keys: G.declined.filter(k => Number(k.split('@')[1]) >= from - 864e5 && Number(k.split('@')[1]) < to) }), openSettings: () => ok(),
       widgetPut: ({ json, id, upTo }) => { const w = wid(); w.snap = JSON.parse(json); if (id === w.id) w.taps = w.taps.filter(t => t.i > upTo); G.puts++; keepWid(w); return ok({ widgets: G.widgets }); }, widgetTaps: () => { const w = wid(); keepWid(w); return ok({ id: w.id, taps: w.taps }); },
-      widgetInfo: () => ok({ widgets: G.widgets, pin: G.pin }), widgetPin: () => { G.pinned++; return ok({ asked: G.pin }); }
+      widgetInfo: () => ok({ widgets: G.widgets, pin: G.pin, ...G.look }), widgetLook: () => { G.looked++; if (G.stay.widgetLook) return Promise.reject(Object.assign(new Error('look'), { code: 'failed' })); return ok(); }, widgetPin: () => { G.pinned++; return ok({ asked: G.pin }); },
+      awayKey: () => ok(), awayInfo: () => ok({ widgets: G.widgets, ok: 0, at: 0, err: '', next: 0, limited: false, ...G.away }), noticeTest: () => ok({ shown: right() === 'granted' }),
+      ...(() => {
+        const get = () => JSON.parse(localStorage.getItem('__place') || '{"kind":"","phone":false,"name":"","files":{},"photos":{}}'), set = p => localStorage.setItem('__place', JSON.stringify(p)), info = p => ({ kind: p.kind, phone: p.phone, name: p.name, ok: !!p.kind && !G.placeLost });
+        const all = o => Object.entries(o).map(([name, [b, time]]) => ({ name, size: atob(b).length, time })), sick = () => (G.placeLost ? 'lost' : G.placeErr || '');
+        return {
+          placeInfo: () => ok(info(get())), placeForget: () => { set({ ...get(), kind: '' }); return ok(info(get())); },
+          placePick: o => { G.picking = o; if (G.pickErr) return no(G.pickErr); const p = get(); if (!G.noPick) { G.placeLost = false; set(o.file ? { ...p, kind: 'file', phone: !!G.saveHere, name: `${G.saveHere ? '다운로드' : 'Google 드라이브'} › ${o.name}` } : { ...p, kind: 'tree', phone: true, name: '내장 저장공간 › Documents › SWing_backup' }); } return ok({ ...info(get()), picked: !G.noPick }); },
+          placeList: ({ photos }) => (sick() ? no(sick()) : ok({ files: all(photos ? get().photos : get().files) })),
+          placeSave: ({ id, name, photo, over }) => { const f = G.open[id], p = get(), into = photo ? p.photos : p.files; if (sick()) return no(sick()); if (p.kind === 'file') name = '드라이브'; else if (into[name] && !over) name = name.replace('.', ' (1).'); into[name] = [btoa(f.parts.map(atob).join('')), Date.now()]; set(p); (G.placed ||= []).push(name); return ok(); },
+          placeRead: ({ name, photo }) => { const p = get(), f = p.kind === 'file' ? p.files['드라이브'] : (photo ? p.photos : p.files)[name]; return sick() || !f ? no(sick() || 'gone') : ok({ data: f[0] }); },
+          placeDelete: ({ name }) => { const p = get(); delete p.files[name]; set(p); return ok(); }
+        };
+      })()
     });
     const wid = () => JSON.parse(localStorage.getItem('__wid') || '{"id":"w1","n":0,"taps":[]}'), keepWid = w => localStorage.setItem('__wid', JSON.stringify(w));
     LifeRhythm.addListener = (n, f) => { (G.on[n] ||= []).push(f); if (n === 'widgetGo' && G.go) { const to = G.go; G.go = ''; setTimeout(() => f({ to }), 5); } return ok({ remove() {} }); };      // 앱이 준비되기 전에 누른 '열기'는 듣기 시작할 때 옴
@@ -2458,7 +2471,7 @@ async function main() {
       return answer(404, '');
     }) };
     window.Capacitor = { isNativePlatform: () => true, Plugins: { CapacitorHttp, CapacitorCalendar, LifeRhythm, Filesystem, Share: Share_, LocalNotifications,
-      App: { addListener: (n, f) => { (G.on[n] ||= []).push(f); G.ev[n] = x => Promise.all(G.on[n].map(h => h(x))); return { remove() {} }; }, getInfo: () => ok({ version: '5.4.0' }), exitApp: () => { G.exit++; return ok(); } }, SystemBars: { setStyle: o => { G.bars.push(`${o.bar}:${o.style}`); return ok(); } } } };
+      App: { addListener: (n, f) => { (G.on[n] ||= []).push(f); G.ev[n] = x => Promise.all(G.on[n].map(h => h(x))); return { remove() {} }; }, getInfo: () => ok({ version: '5.5.0' }), exitApp: () => { G.exit++; return ok(); } }, SystemBars: { setStyle: o => { G.bars.push(`${o.bar}:${o.style}`); return ok(); } } } };
   };
   const NOW13 = '2026-12-25T08:12:00+09:00', sum = (l, k) => l.reduce((a, x) => a + x[k], 0);
   const item = (id, a, more = {}) => ({ activityId: Number(id), activityName: '아침 러닝', activityType: { typeId: 1, typeKey: 'running' }, startTimeLocal: `${a.at.slice(0, 10)} ${a.at.slice(11, 19)}`, distance: sum(a.laps, 'm'), duration: sum(a.laps, 'sec') + 0.4, averageHR: a.hr, maxHR: a.maxHr || a.hr + 15, ...more });
@@ -2553,7 +2566,7 @@ async function main() {
     const bad = await out2({ fail: { writeFile: 'failed' } }), broke = await out2({ fail: { share: ['', 'No activity'] } }), shut = await out2({ g: { pick: 'close' } }), small = await out2({ g: { pick: 'small' } });
     check('P13-E2', '임시 파일을 못 쓰거나 공유 창을 그냥 닫으면 백업으로 치지 않음 · 드라이브처럼 작은 창으로 떠서 취소로 돌아오는 앱도 고른 것으로 알아봄', [bad, broke].every(r => /내보내지 못했어요/.test(r[0]) && !r[1] && !r[2]) && /보내지 않았어요/.test(shut[0]) && !shut[1] && /백업 파일을 내보냈어요/.test(small[0]) && !!small[1] && small[2] === 1, { bad, broke, shut, small });
     await p2.evaluate(() => { window.__g.pick = 'full'; }); await clearToast(p2); await p2.evaluate(() => exportExcelResultCSV()); const c1 = await toast(p2); await clearToast(p2); await p2.evaluate(() => p4ExportLibraryCsv()); const c2 = await toast(p2), csv = await p2.evaluate(() => window.__g.shared.slice(1).map(x => [x.name, x.text.split('\r\n').length])); await p2.evaluate(() => switchTab('monthly')); await wait(p2, 200); const st = await T13(p2, '#storageStatusText');
-    check('P13-E3', 'CSV 두 가지도 공유 창으로 (한글 파일 이름 그대로) · 저장 위치 안내가 앱에 맞음(앱을 지우면 기록도 지워짐, 앱 버전)', csv.length === 2 && /^생활시간표_결과트래커_2026-12-25\.csv$/.test(csv[0][0]) && /^SWing_내서재_2026-12-25\.csv$/.test(csv[1][0]) && csv.every(c => c[1] > 1) && /CSV를 내보냈어요/.test(c1) && /CSV로 내보냈어요/.test(c2) && /이 앱 안/.test(st) && /앱 5\.4\.0/.test(st) && /지우기 전에 꼭 백업/.test(st) && !/브라우저/.test(st) && !(await p2.isVisible('#btnPersistStorage')), { csv, c1, c2, st });
+    check('P13-E3', 'CSV 두 가지도 공유 창으로 (한글 파일 이름 그대로) · 저장 위치 안내가 앱에 맞음(앱을 지우면 기록도 지워짐, 앱 버전)', csv.length === 2 && /^생활시간표_결과트래커_2026-12-25\.csv$/.test(csv[0][0]) && /^SWing_내서재_2026-12-25\.csv$/.test(csv[1][0]) && csv.every(c => c[1] > 1) && /CSV를 내보냈어요/.test(c1) && /CSV로 내보냈어요/.test(c2) && /이 앱 안/.test(st) && /앱 5\.5\.0/.test(st) && /지우기 전에 꼭 백업/.test(st) && !/브라우저/.test(st) && !(await p2.isVisible('#btnPersistStorage')), { csv, c1, c2, st });
     const { page: p3 } = await open(app({ list: [] })); await days46(p3, '2026-12-20', '2026-12-24'); await p3.evaluate(() => switchTab('monthly')); const line = await T13(p3, '#p46BackupLine'), press = async set => { await p3.evaluate(set => { Object.assign(window.__g, set.g || {}); Object.assign(window.__g.fail, set.fail || {}); }, set); await clearToast(p3); await p3.click('#lr365ToFolder'); return [await waitToast(p3), await p3.evaluate(() => [state.backup?.at || '', window.__g.saved.length, window.__g.shared.length])]; };
     const no = await press({ fail: { fileSave: 'failed' } }), cancelled = await p3.evaluate(() => Object.values(window.__g.open)[0].cancelled), dl = await press({}), sv = await p3.evaluate(() => [window.__g.saved[0].name, window.__g.saved[0].type, !!JSON.parse(window.__g.saved[0].text).days['2026-12-22']]), old = await press({ fail: { fileSave: ['old', ''] }, g: { pick: 'full' } });
     check('P13-E4', "공유 창에 '내 파일'이 없는 폰을 위한 '다운로드 폴더에 저장': 실패하면 알리고 지움 · 저장되면 백업한 날로 · 안드로이드 9 이하는 공유 창으로", /다운로드 폴더에 저장/.test(line) && !/드라이브·메일로/.test(line) && /내보내지 못했어요/.test(no[0]) && !no[1][0] && no[1][1] === 0 && cancelled && /백업 파일을 다운로드 폴더에 저장했어요/.test(dl[0]) && !!dl[1][0] && dl[1][1] === 1 && dl[1][2] === 0 && sv.join() === 'SWing_Backup_2026-12-25.json,application/json,true' && /백업 파일을 내보냈어요/.test(old[0]) && old[1][2] === 1, { line, no, cancelled, dl, sv, old });
@@ -3290,12 +3303,276 @@ async function main() {
   await scenario('P19-F', async () => {
     const main = join(ROOT, 'mobile/android/app/src/main'), read = p => readFileSync(join(main, p), 'utf8'), man = read('AndroidManifest.xml'), views = read('java/app/liferhythm365/WidgetViews.java'), plug = read('java/app/liferhythm365/LifeRhythmPlugin.java'), info = read('res/xml/widget_info.xml'), html = readFileSync(join(ROOT, 'index.html'), 'utf8'), js = html.slice(html.indexOf('id="lr365-home-widget"'));
     const parts = [...views.matchAll(/section\("(\w+)", R\.id/g)].map(m => m[1]).sort().join(), mine = [.../const PART = \{([^}]*)\}/.exec(js)[1].matchAll(/(\w+): '/g)].map(m => m[1]).sort().join(), opens = new Set([...views.matchAll(/open\(c, "(\w+)"\)|press\([^;]*?, "(\w+)"\)/g)].map(m => m[1] || m[2])), goes = new Set([.../const GO = \{([\s\S]*?)\n {2}\};/.exec(js)[1].matchAll(/(\w+): \(\) =>/g)].map(m => m[1])), calls = [...new Set([...js.matchAll(/N\.(widget\w+)\(/g)].map(m => m[1]))];
-    check('P19-F1', '위젯과 앱이 같은 이름을 씀: 칸 이름 · 여는 화면 · 플러그인 함수', parts === mine && parts.split(',').length === 7 && [...opens].every(o => goes.has(o)) && opens.size >= 7 && calls.length === 4 && calls.every(c => new RegExp(`@PluginMethod\\s+public void ${c}\\(`).test(plug)) && /getData\(\)\.optLong\("upTo"\)/.test(plug), { parts, mine, opens: [...opens], goes: [...goes], calls });
+    check('P19-F1', '위젯과 앱이 같은 이름을 씀: 칸 이름 · 여는 화면 · 플러그인 함수', parts === mine && parts.split(',').length === 7 && [...opens].every(o => goes.has(o)) && opens.size >= 7 && calls.length === 5 && calls.every(c => new RegExp(`@PluginMethod\\s+public void ${c}\\(`).test(plug)) && /getData\(\)\.optLong\("upTo"\)/.test(plug), { parts, mine, opens: [...opens], goes: [...goes], calls });
     const xml = readdirSync(join(main, 'res/layout')).filter(f => /^w/.test(f)).map(f => read(`res/layout/${f}`)).join('\n') + read('res/values/widget_styles.xml'), sizes = [...xml.matchAll(/textSize[^0-9]*([\d.]+)(sp|dp)/g)].map(m => [Number(m[1]), m[2]]);
     check('P19-F2', '위젯: 5칸 × 7칸으로 놓이고 크기를 바꿀 수 있음 · 밖에서는 부를 수 없음 · 글자는 11sp 이상', /targetCellWidth="5"/.test(info) && /targetCellHeight="7"/.test(info) && /resizeMode="horizontal\|vertical"/.test(info) && /<receiver\s+android:name="\.HomeWidget"\s+android:exported="false"/.test(man) && sizes.length > 10 && sizes.every(([n, u]) => n >= 11 && u === 'sp'), sizes.filter(([n, u]) => n < 11 || u !== 'sp'));
   });
   }
   /* P19-END */
+
+  // ===== P20. SWing 5.5: 읽는 책 — 여러 권을 함께 · 읽던 쪽부터 등록 · 지금 쪽 적기 · 저자 =====
+  {
+  const N20 = { now: '2026-12-28T06:10:00+09:00' }, D20 = '2026-12-28';
+  const shelf = page => page.evaluate(() => [...document.querySelectorAll('#lrBooks li')].map(li => li.innerText.replace(/\s+/g, ' ').trim() + (li.querySelector('[data-at]') ? ` @${li.querySelector('[data-at]').value}` : ''))), at = (id, a, n) => `#lrBooks [data-book="${id}"] [data-a="${a}"]${n ? `[data-n="${n}"]` : ''}`;
+  const day20 = (page, d = D20) => page.evaluate(d => { const r = getDayRecord(d); return [r.pagesReadToday, r.readLog || null, evaluateExcelVerdicts(d, r).reading]; }, d), book = (page, id) => page.evaluate(id => { const b = state.books.find(x => x.id === id); return b && [b.title, b.author ?? null, b.currentPages, b.totalPages, b.done ?? null]; }, id);
+  const type20 = async (page, id, v) => { await page.fill(`#lrBooks [data-book="${id}"] [data-at]`, String(v)); await page.press(`#lrBooks [data-book="${id}"] [data-at]`, 'Enter'); await wait(page, 60); }, fill20 = async (page, o) => { for (const [k, v] of Object.entries(o)) await page.fill(`#lrBooks [data-f="${k}"]`, String(v)); };
+
+  await scenario('P20-A', async open => {
+    const { page } = await open(N20); const a = await shelf(page), old = await page.evaluate(() => ['currentBookTitleText', 'bookPagesBar', 'bookEditInlineBox', 'v6BtnFinishBook'].map(id => document.getElementById(id).getClientRects().length)), chip = await T(page, '#v6Sum-mind');
+    check('P20-A1', '읽는 책이 모두 보임 (제목 · 쪽수 · 진행률) · 한 권만 보이던 예전 칸은 숨김 · 접힌 줄에 권수', a.length === 2 && /아주 작은 습관의 힘.*\/ 360쪽 · 58%.*@210/.test(a[0]) && /다니엘스의 러닝 포뮬러.*\/ 410쪽 · 31%.*@130/.test(a[1]) && old.every(n => n === 0) && /^2권 · 오늘 0쪽/.test(chip), { a, old, chip });
+    await page.click('#lrBooks [data-a="new"]'); const ask = async () => { await clearToast(page); await page.click('#lrBooks [data-a="save"]'); return waitToast(page); }, m0 = await ask(); await fill20(page, { title: '  총균쇠 ' }); const m1 = await ask(); await fill20(page, { page: '800', total: '752' }); const m2 = await ask(); await fill20(page, { author: '재레드 다이아몬드', page: '120' }); await page.press('#lrBooks [data-f="total"]', 'Enter'); await wait(page, 80);
+    const id = await page.evaluate(() => state.activeBookId), b = await shelf(page), t = await toast(page);
+    check('P20-A2', '읽던 책을 중간 쪽부터 넣음: 제목 · 저자 · 읽은 쪽 · 총 쪽수 · 오늘 읽은 쪽에는 더하지 않음 · 빠졌거나 맞지 않는 칸은 알려 줌', /제목을/.test(m0) && /총 쪽수를/.test(m1) && /총 쪽수보다 커요/.test(m2) && b.length === 3 && /^총균쇠 재레드 다이아몬드.*\/ 752쪽 · 15%.*@120$/.test(b[2]) && /120쪽부터/.test(t) && (await day20(page))[0] === 0 && (await page.evaluate(d => !!state.days[d], D20)) === false, { m0, m1, m2, b, t });
+    await clearToast(page); await type20(page, id, 145); const c = await day20(page), t1 = await toast(page), d = (await stored(page)).days[D20];
+    check('P20-A3', '지금 쪽만 적으면 나아간 만큼이 오늘 읽은 쪽: 120 → 145 = 25쪽, 독서 O · 아침 독서 칸도 체크', c[0] === 25 && c[1][id] === 25 && c[2] === 'ok' && /120 → 145쪽\. 오늘 총 25쪽/.test(t1) && d.pagesReadToday === 25 && d.slotChecks.o_2 === true && /오늘 25쪽/.test((await shelf(page))[2]), { c, t1 });
+    await type20(page, id, 130); const e = await day20(page); await type20(page, id, 100); const f = await day20(page), fb = await book(page, id);
+    check('P20-A4', '잘못 적은 쪽을 뒤로 고치면 오늘 읽은 쪽도 그만큼 줄고, 오늘 적은 것보다 더 빼지는 않음', e[0] === 10 && e[2] === 'bad' && f[0] === 0 && !f[1][id] && fb[2] === 100, { e, f, fb });
+    await clearToast(page); await type20(page, 'b1', 361); const over = [await toast(page), (await shelf(page))[0], (await day20(page))[0]]; await type20(page, 'b1', ''); const blank = (await shelf(page))[0];
+    check('P20-A5', '총 쪽수보다 큰 쪽은 받지 않고 알려 줌 · 비워 두면 그대로', /총 360쪽보다 커요/.test(over[0]) && /@210$/.test(over[1]) && over[2] === 0 && /@210$/.test(blank), { over, blank });
+    await page.click(at('b2', 'plus', 10)); await page.click(at(id, 'plus', 20)); await wait(page, 60); const g = [await day20(page), await book(page, 'b1'), await book(page, 'b2'), await book(page, id)];
+    check('P20-A6', '+10 · +20은 누른 책에만 더하고 오늘 합계는 함께 셈', g[0][0] === 30 && g[0][1].b2 === 10 && g[0][1][id] === 20 && g[1][2] === 210 && g[2][2] === 140 && g[3][2] === 120 && await page.evaluate(id => getActiveBook().id === id, id), g);
+    await page.click(at('b1', 'author')); const foc = await page.evaluate(() => document.activeElement.dataset.f); await fill20(page, { author: '제임스 클리어', page: 350, total: 355 }); await page.click(at('b1', 'save')); await wait(page, 60); const h = [await book(page, 'b1'), await day20(page)]; await page.click(at('b1', 'plus', 20)); await wait(page, 60); const i = [await book(page, 'b1'), await day20(page), (await shelf(page))[0]];
+    check('P20-A7', '저자 · 총 쪽수 고치기는 오늘 읽은 쪽에 더하지 않음 · 끝에서는 남은 쪽만 더하고 완독 버튼으로 바뀜', foc === 'author' && h[0].join('|') === '아주 작은 습관의 힘 (Atomic Habits)|제임스 클리어|350|355|false' && h[1][0] === 30 && i[0][2] === 355 && i[1][0] === 35 && i[1][1].b1 === 5 && /100%.*완독 → 서재/.test(i[2]) && !(await page.$(at('b1', 'plus'))), { foc, h, i });
+    await page.fill(`#lrBooks [data-book="b2"] [data-at]`, '15'); await page.evaluate(() => { renderAll(); renderTodayTab(); }); await wait(page, 60); const keep = await page.evaluate(() => [document.activeElement.value, document.querySelector('#lrBooks [data-book="b2"] [data-at]') === document.activeElement]); await page.keyboard.type('5'); await page.keyboard.press('Tab'); await wait(page, 120);
+    check('P20-A8', '쪽수를 적는 동안 화면이 새로 그려져도 적던 것이 지워지지 않음 · 칸을 벗어나면 저장', keep[0] === '15' && keep[1] && (await book(page, 'b2'))[2] === 155 && (await day20(page))[0] === 50, keep);
+  });
+
+  await scenario('P20-B', async open => {
+    const { page, o } = await open({ ...N20, viewport: { width: 320, height: 800 } });
+    await page.evaluate(() => { state.books = [{ id: 'x1', title: '동물 농장', currentPages: 150, totalPages: 150 }, { id: 'x2', title: '다 읽었지만 서재에 없는 책', currentPages: 90, totalPages: 90 }, { id: 'x3', title: '읽는 중인 책 <b>이름</b>', author: '"홍" & 길동', currentPages: 10, totalPages: 200 }]; state.activeBookId = 'x1'; state.readBooks.unshift({ id: 'rbz', seedId: '', date: '2026-12-01', title: '동물농장', author: '조지 오웰', category: '문학·고전', review: '' }); saveState(); renderAll(); });
+    await page.setViewportSize({ width: 320, height: 800 }); const a = await shelf(page), act = await page.evaluate(() => getActiveBook().id), wide = await page.evaluate(() => document.documentElement.scrollWidth);
+    check('P20-B1', '5.4까지 쓰던 책: 다 읽어 서재에 있는 책은 목록에서 빠지고, 서재에 없으면 완독 버튼으로 남음 · 이름의 특수문자는 글자 그대로 · 320px에서 넘치지 않음', a.length === 2 && /다 읽었지만 서재에 없는 책.*완독 → 서재/.test(a[0]) && /읽는 중인 책 <b>이름<\/b> "홍" & 길동/.test(a[1]) && act === 'x2' && wide === 320, { a, act, wide });
+    await page.click(at('x3', 'edit')); await page.click(at('x3', 'shelf')); await wait(page, 120); const pre = await page.evaluate(() => [document.getElementById('v6NewBookTitle').value, document.getElementById('v6NewBookAuthor').value, document.activeElement.id]); await page.click('button[onclick="window.v6SaveNewReadBook()"]'); await wait(page, 100);
+    const s = await stored(page), done = s.books.find(b => b.id === 'x3'), lib = s.readBooks.find(b => b.title === '읽는 중인 책 <b>이름</b>');
+    check('P20-B2', '완독 → 서재: 제목과 저자가 채워져 열리고, 저장하면 읽는 책 목록에서 빠짐', pre[0] === '읽는 중인 책 <b>이름</b>' && pre[1] === '"홍" & 길동' && pre[2] === 'v6NewBookReview' && done.done === true && done.currentPages === 200 && lib.author === '"홍" & 길동' && (await shelf(page)).length === 1, { pre, done, lib });
+    o.dialogMode = 'dismiss'; await page.click(at('x2', 'edit')); await page.click(at('x2', 'drop')); await wait(page, 60); const no = await page.evaluate(() => state.books.length); await page.evaluate(() => { state.books = state.books.filter(b => b.id === 'x2'); delete state.books[0].done; state.activeBookId = 'x2'; }); o.dialogMode = 'accept'; await page.click(at('x2', 'drop')); await wait(page, 80);
+    const empty = await page.evaluate(() => document.getElementById('lrBooks').innerText); await page.evaluate(() => { addReadPages(20); return saveChain; }); await page.reload(); await ready(page); await wait(page, 120); const again = [await shelf(page), await day20(page), await page.evaluate(() => [state.books.length, state.books[0].currentPages, document.getElementById('v6Sum-mind').textContent])];
+    check('P20-B3', '목록에서 빼기: 한 번 묻고 뺌 · 마지막 책까지 빼면 빈 목록(예시 책이 다시 생기지 않음) · 책 없이도 읽은 쪽은 기록됨', no === 3 && /읽는 책이 없어요/.test(empty) && again[0].length === 0 && again[1][0] === 20 && again[1][2] === 'ok' && again[2][0] === 1 && again[2][1] === 90 && /^오늘 20쪽/.test(again[2][2]), { no, empty, again });
+    const bad = await page.evaluate(() => { const v = normalizeState({ ...JSON.parse(JSON.stringify(state)), days: { '2026-12-27': { pagesReadToday: 30, readLog: { 'b1': 10, "x');alert(1)": 5, b2: -3, b3: 'abc', b4: 99999 } }, '2026-12-26': { pagesReadToday: 5, readLog: 'zz' }, '2026-12-25': { pagesReadToday: 5 } } }); return ['2026-12-27', '2026-12-26', '2026-12-25'].map(d => v.days[d].readLog ?? null); });
+    check('P20-B4', '백업 파일의 책별 기록은 안전한 값만 받음', JSON.stringify(bad) === JSON.stringify([{ b1: 10, b4: 2000 }, {}, null]), bad);
+  });
+
+  await scenario('P20-C', async open => {
+    const { page } = await open(N20);
+    await page.evaluate(async () => { for (let i = 1; i <= 14; i++) { const r = ensureDayRecord(addDaysYmd(TODAY_STR, -i)); r.pagesReadToday = 20; if (i <= 3) r.readLog = { b1: 5, b2: 15 }; } saveState(); await saveChain; renderAll(); });
+    const p = await page.evaluate(() => window.p4ReadingPace(TODAY_STR)), foot = await page.evaluate(() => document.querySelector('#lrBooks > p').innerText), hub = await T(page, '#v6AiHubBody'); await page.evaluate(() => switchTab('monthly')); const mon = await T(page, '#p4PatternBody');
+    check('P20-C1', '여러 권이면 남은 쪽을 모두 더해 완독 예상 (150 + 280 = 430쪽, 하루 20쪽 → 1/19)', p.count === 2 && p.leftAll === 430 && p.etaAllText === '1/19' && /2권에 430쪽 남음 · 하루 20쪽이면 1\/19쯤 모두 다 읽어요/.test(foot) && /함께 읽는 2권, 남은 430쪽 · 최근 속도면 1\/19 모두 완독/.test(hub) && /읽는 책 2권 완독 예상 1\/19/.test(mon), { p, foot, hub: hub.slice(0, 200) });
+    check('P20-C2', 'Gemini에는 함께 읽는 책의 제목 · 저자 · 쪽수 · 최근에 읽은 쪽을 보냄', p.books.length === 2 && p.books[0].page === 210 && p.books[0].pagesLast14Days === 15 && p.books[1].pagesLast14Days === 45 && p.books[1].author === '' && await page.evaluate(() => /readingPace\.books는/.test(window.v6RunDailyBriefing.toString())), p.books);
+    await page.evaluate(() => { state.books = [{ ...state.books[0], done: false }]; saveState(); switchTab('today'); renderAll(); }); const one = await page.evaluate(() => [document.querySelector('#lrBooks > p').innerText, document.getElementById('lrReadGo').innerText.replace(/\s+/g, ' ')]); await page.evaluate(() => { window.p4SetOpen('mind', false); document.getElementById('lrReadGo').click(); }); await wait(page, 120);
+    check('P20-C3', '한 권이면 그 책의 완독 예상 · 서재 위의 "지금 읽는 책"을 누르면 목록이 열림', /^150쪽 남음 · 하루 20쪽이면 1\/5쯤 다 읽어요/.test(one[0]) && /지금 읽는 책 1권/.test(one[1]) && await page.isVisible('#lrBooks li'), one);
+  });
+
+  await scenario('P20-D', async open => {
+    const { page } = await open(app({ widgets: 1 }, { key: false })), W = '2026-12-25', put = async (v, f) => { await page.evaluate(([v, f]) => { const w = JSON.parse(localStorage.getItem('__wid')); w.taps.push({ i: ++w.n, t: Date.now(), d: TODAY_STR, x: '', k: 'pages', v, f }); localStorage.setItem('__wid', JSON.stringify(w)); window.__g.on.widgetTap.forEach(h => h({})); }, [v, f]); await wait(page, 60); await page.evaluate(async () => { await LR_WIDGET.idle(); await saveChain; }); };
+    await wait(page, 900); await type20(page, 'b2', 135); await put(15, 5); const a = [await day20(page, W), await book(page, 'b1'), await book(page, 'b2')]; await type20(page, 'b1', 213); await put(8, 18); const b = [await day20(page, W), await book(page, 'b1'), await book(page, 'b2')];
+    check('P20-D1', '위젯의 +10쪽은 마지막에 쪽수를 적은 책에 · −10쪽은 그날 적은 만큼만 되돌림 (이 책부터, 모자라면 다른 책)', a[0][0] === 15 && a[2][2] === 145 && a[1][2] === 210 && b[0][0] === 8 && b[1][2] === 210 && b[2][2] === 138 && b[0][1].b2 === 8 && !b[0][1].b1, { a, b });
+    await page.evaluate(() => { state.books.find(x => x.id === 'b1').currentPages = 355; saveState(); }); await type20(page, 'b1', 356); await put(19, 9); const c = [await day20(page, W), await book(page, 'b1')]; await put(9, 19); const d = [await day20(page, W), await book(page, 'b1')];
+    check('P20-D2', '책 끝에서 위젯을 눌러도 책 쪽수가 엉키지 않음: 하루 합계는 +10, 책은 총 쪽수까지 · 되돌리면 제자리', c[0][0] === 19 && c[1][2] === 360 && d[0][0] === 9 && d[1][2] >= 355 && d[1][2] <= 356, { c, d });
+  });
+  }
+
+  // ===== P21. SWing 5.5: 위젯 배경 — 지금 값 보기 · 홈 화면에서 맞추기 · 위젯에 읽는 책 이름 =====
+  {
+  const phone21 = (g = {}, o = {}) => app({ widgets: 1, ...g }, { key: false, ...o }), wid = page => page.evaluate(() => JSON.parse(localStorage.getItem('__wid') || 'null'));
+  const card = async page => { await page.evaluate(() => { switchTab('monthly'); p4SetOpen('widget', true); }); await wait(page, 120); return T(page, '#v6Acc-widget'); };
+
+  await scenario('P21-A', async open => {
+    const { page, ctx } = await open(phone21({ widgets: 0 })); await wait(page, 200); const none = await card(page); await ctx.close();
+    check('P21-A1', '위젯을 놓기 전에는 배경 칸이 없음 (맞춰 볼 위젯이 없으므로)', !/위젯 배경/.test(none) && /위젯에 보일 칸/.test(none), none.slice(0, 160));
+    const { page: q } = await open(phone21()); await wait(q, 200); const a = await card(q); await q.click('#lrWidgetLook'); await wait(q, 100);
+    const b = await q.evaluate(() => { const g = window.__g; g.look = { back: 0, card: 60, tone: 'day' }; g.ev.appStateChange({ isActive: true }); return [g.looked, g.puts]; }); await wait(q, 200); const c = await T(q, '#lrWidgetNow');
+    check('P21-A2', "'홈 화면에서 맞추기'를 누르면 홈 화면 위의 창을 엶 · 돌아오면 고른 값이 보임", /바탕 100% · 칸 100%/.test(a) && b[0] === 1 && b[1] >= 1 && c === '바탕 없음 · 칸 60% · 밝은 색', { b, c });
+    await q.evaluate(() => { window.__g.stay.widgetLook = 1; }); await q.click('#lrWidgetLook'); await wait(q, 100); check('P21-A3', '창을 열지 못하면 홈 화면에서 여는 방법을 알려 줌', /길게 눌러/.test(await T(q, '#toastContainer')));
+    await q.setViewportSize({ width: 320, height: 700 }); await wait(q, 80); const box = await q.evaluate(() => { const all = [...document.querySelectorAll('#v6Acc-widget *')].filter(e => e.getClientRects().length); return { w: document.documentElement.scrollWidth, out: all.filter(e => e.getBoundingClientRect().right > 320.5).length, small: all.filter(e => e.children.length === 0 && e.textContent.trim() && parseFloat(getComputedStyle(e).fontSize) < 11).length }; });
+    check('P21-A4', '320px: 넘침 없음 · 11px 미만 글자 없음', box.w <= 320 && !box.out && !box.small, box);
+  });
+
+  await scenario('P21-B', async open => {
+    const { page } = await open(phone21()); const put = async () => { await wait(page, 820); await page.evaluate(() => LR_WIDGET.idle()); return (await wid(page)).snap; }, first = await put(), title = await page.evaluate(() => getActiveBook().title);
+    const one = await page.evaluate(() => { const b = state.books[0]; state.books = [{ ...b, id: 'b1', title: '첫째 책', author: '가', currentPages: 10, totalPages: 300, done: false }, { ...b, id: 'b2', title: '둘째  책', author: '나', currentPages: 50, totalPages: 200, done: false }]; state.activeBookId = 'b1'; saveState(); renderAll(); addReadPages(5, 'b2'); return getActiveBook().id; }), two = await put();
+    await page.evaluate(() => { state.books.forEach(b => { b.done = true; }); saveState(); renderAll(); }); const none = await put();
+    check('P21-B1', '위젯에 넘기는 책 이름: 마지막에 쪽수를 적은 책 · 읽는 책이 없으면 빈 글자', first.book === title.trim() && one === 'b2' && two.book === '둘째 책' && none.book === '', { first: first.book, two: two.book, none: none.book });
+  });
+  }
+  /* P21-END */
+
+  // ===== P22. SWing 5.5: 앱을 닫아 둔 동안 — 닫아 둬도 워치 기록 받기 · 알림. 폰 쪽(WatchReader · Clash)의 답이 앱의 답과 같은지 견줄 견본도 여기서 만듦 =====
+  {
+  const CFG22 = 'lifeRhythm365_calendar_v1', T22 = (d, hm) => Date.parse(`${d}T${hm}:00+09:00`);
+  const phone22 = (g = {}, o = {}) => app({ widgets: 1, ...g }, { ...o }), snap22 = async page => { await wait(page, 820); return page.evaluate(async () => { await LR_WIDGET.idle(); return JSON.parse(localStorage.getItem('__wid') || '{}').snap || null; }); };
+  const sheet22 = async page => { await page.evaluate(() => p50Open()); await wait(page, 60); return T13(page, '#p50SheetBody'); }, now22 = page => T13(page, '#lrAwayNow'), keys22 = page => page.evaluate(() => window.__g.calls.filter(c => c[0] === 'awayKey').map(c => JSON.parse(c[1])));
+  const IVKEY = `if (!localStorage.getItem('lifeRhythm365_sync_v1')) { localStorage.setItem('lifeRhythm365_intervals_key_v1', '{"key":"IV-KEY","athlete":"i12345","since":"2026-12-20"}'); localStorage.setItem('lifeRhythm365_sync_v1', '{"source":"intervals"}'); }`;
+  const iv22 = (g = {}) => { const a = phone22(g, { key: false }); return { ...a, init: IVKEY + a.init }; };
+  const ON22 = `if (!localStorage.getItem('lifeRhythm365_away_v1')) localStorage.setItem('lifeRhythm365_away_v1', '{"bell":"on"}'); if (!localStorage.getItem('__notify')) localStorage.setItem('__notify', 'granted');`;
+  const bell22 = (g = {}, o = {}) => { const a = phone22(g, { key: false, ...o }); return { ...a, init: ON22 + a.init }; };
+  const month22 = async page => { await page.evaluate(() => { switchTab('monthly'); p4SetOpen('notice', true); }); await wait(page, 80); return T13(page, '#v6Acc-notice'); };
+
+  await scenario('P22-A', async open => {
+    const { page: w } = await open(N45); check('P22-A1', '웹에서는 그대로: 받기 · 알림 코드는 있어도 아무것도 하지 않음', await w.evaluate(() => { switchTab('monthly'); return !!document.getElementById('lr365-away') && typeof window.LR_AWAY === 'undefined' && !document.getElementById('v6Acc-notice') && !document.getElementById('lrBellAsk'); }));
+    const { page, ctx } = await open(phone22({ list: [], ...watch(month28('2026-12-25')) })); await page.waitForFunction(() => state.days[TODAY_STR]?.sleep?.durationMin > 0); const s = await snap22(page), text = await sheet22(page), day = s.days['2026-12-25'];
+    check('P22-A2', '워치를 연결해 두면 저절로 켜짐: 위젯 요약에 받아 올 곳만 실음 (키는 없음) · 워치 기록이 들어온 때도', JSON.stringify(s.away) === '{"src":"garmin","athlete":"","save":false,"hrv":true}' && Array.isArray(s.seen) && Date.now() - day.sync < 1e11 && day.sync > 0 && !day.mine && !/GOOD-KEY|TOKEN/.test(JSON.stringify(s)) && /앱을 닫아 둬도 받기/.test(text), { away: s.away, sync: day.sync, mine: day.mine });
+    await page.evaluate(() => { window.__g.away = { ok: Date.parse('2026-12-25T05:42:00+09:00'), at: Date.parse('2026-12-25T05:42:00+09:00'), next: Date.parse('2026-12-26T05:10:00+09:00') }; }); await sheet22(page); const t1 = await now22(page);
+    await page.evaluate(() => { window.__g.widgets = 0; }); await sheet22(page); const t2 = await now22(page); await page.evaluate(() => { window.__g.widgets = 1; window.__g.away.err = 'bad_key'; }); await sheet22(page); const t3 = await now22(page); await page.evaluate(() => { window.__g.away = { limited: true }; }); await sheet22(page); const t4 = await now22(page);
+    check('P22-A3', '설정 창에 형편을 보여 줌: 마지막 · 다음 · 위젯이 없음 · 키 거절 · 배터리 제한', t1 === '마지막 05:42 · 다음 내일 05:10쯤' && /위젯을 놓으면/.test(t2) && /키가 거절되어/.test(t3) && /배터리 사용이 제한/.test(t4), { t1, t2, t3, t4 });
+    await page.evaluate(() => { lrAway('watch', false); }); const off = await snap22(page); await page.evaluate(() => { lrAway('watch', true); lrSet('save', true); }); const on = await snap22(page); await page.reload(); await ready(page); await wait(page, 300);
+    check('P22-A4', '끄면 받아 올 곳을 싣지 않음 → 폰이 받으러 가지 않음 · 다시 켜기 · 저절로 저장 설정도 넘김 · 앱을 다시 열어도 남음', !off.away && !off.seen && on.away?.save === true && (await page.evaluate(() => LR_AWAY.pack())).away?.save === true, { off: off.away, on: on.away });
+    await page.evaluate(() => { const d = ensureDayRecord(TODAY_STR); d.wakeTime = '05:02'; d.condition = { ...d.condition, hrv: 70 }; saveState(); }); const own = (await snap22(page)).days['2026-12-25']; await page.evaluate(() => { const g = window.__g; ensureDayRecord('2026-12-26').wakeTime = '06:00'; saveState(); }); const bare = (await snap22(page)).days['2026-12-26'];
+    check('P22-A5', '직접 고친 칸(기상 · HRV)은 이름을 알려 주어 폰이 받은 값으로 덮지 않게 함 · 워치 기록이 없는 날에 적은 기상도', own.mine?.sort().join() === 'hrv,wake' && own.body[1] === 70 && bare.mine?.join() === 'wake' && !bare.sync, { own: own.mine, bare: bare.mine }); await ctx.close();
+  });
+
+  await scenario('P22-B', async open => {
+    const { page, ctx } = await open(iv22({ wellness: watch(month28('2026-12-25')).wellness, acts: [] })); await page.waitForFunction(() => state.days[TODAY_STR]?.sleep?.durationMin > 0); const s = await snap22(page), k1 = await keys22(page), raw = JSON.stringify(s);
+    check('P22-B1', 'Intervals.icu: 키 사본은 보안 저장소로 한 번만 넘기고 요약에는 선수 번호까지만', k1.length === 1 && k1[0].key === 'IV-KEY' && s.away.src === 'intervals' && s.away.athlete === 'i12345' && !/IV-KEY/.test(raw), { k1, away: s.away });
+    await page.evaluate(() => { window.__g.away = { err: 'bad_key', at: Date.now() - 6e5 }; window.__g.ev.appStateChange({ isActive: false }); }); await wait(page, 120); const k2 = await keys22(page); await page.evaluate(() => { window.__g.away = { err: 'bad_key', at: Date.now() + 6e5 }; window.__g.ev.appStateChange({ isActive: false }); }); await wait(page, 120); const k3 = await keys22(page);
+    check('P22-B2', '폰은 키가 거절된 줄 아는데 그 뒤 앱에서 통했으면 다시 받게 함 · 앱에서도 통한 적이 없으면 그대로 쉼', k2.length === 2 && k2[1].again === true && k2[1].key === 'IV-KEY' && k3.length === 2, { k2, k3 });
+    await page.evaluate(async () => { p50Open(); p50Forget(); }); await wait(page, 120); await page.evaluate(() => document.querySelector('#p50Ask.is-open button[data-i="0"], #p50Ask.is-open .bg-coral, #p50Ask.is-open button')?.textContent); const ask = await T13(page, '#p50Ask.is-open'); if (ask) { await page.locator('#p50Ask.is-open button', { hasText: '끊기' }).first().click(); await wait(page, 200); }
+    const k4 = await keys22(page), s4 = await snap22(page); check('P22-B3', '연결을 끊으면 키 사본도 지우고 받기도 멈춤', k4[k4.length - 1].key === '' && !s4.away, { ask, k4, away: s4.away }); await ctx.close();
+  });
+
+  // 폰 쪽(WatchReader.java)이 같은 답을 같은 뜻으로 읽는지: 가짜 서버의 답(raw)과, 앱이 그 답을 받아 적은 기록(night · did)
+  const WATCHFILE = join(ROOT, 'mobile/android/app/src/test/resources/watch-cases.json'), D22 = '2026-12-25';
+  await scenario('P22-C', async open => {
+    const F = night(D22), Y = night('2026-12-24', { wake: '05:31' }), L = (id, at, km, sec, more = {}) => ({ activityId: id, activityName: '러닝', activityType: { typeId: 1, typeKey: 'running' }, startTimeLocal: `${D22} ${at}:00`, distance: km * 1000, duration: sec, ...more }), A = (id, at, km, sec, more = {}) => ({ id, type: 'Run', name: '러닝', start_date_local: `${D22}T${at}:00`, distance: km * 1000, moving_time: sec, elapsed_time: sec + 40, ...more });
+    const g = (name, o) => ({ name, src: 'garmin', sleep: [], hrv: [], day: [], runs: [], ...o }), i = (name, o) => ({ name, src: 'intervals', well: [], runs: [], ...o }), cut = (o, ...ks) => { const c = JSON.parse(JSON.stringify(o)); ks.forEach(k => delete c[k]); return c; };
+    const list = [
+      g('다 있음', { sleep: [Y.sleep, F.sleep], hrv: { hrvSummaries: [Y.hrv, F.hrv] }, day: { data: [Y.daily, F.daily] }, runs: [L(1, '05:32', 8.02, 2650.4)] }),
+      g('한 겹 감싼 답', { sleep: [{ dailySleepDTO: F.sleep, bodyBatteryChange: 40 }], hrv: [{ hrvSummary: F.hrv }], day: [F.daily], runs: { activities: [L(2, '05:30', 21.1, 6605.2)] } }),
+      g('시각이 글자로 옴', { sleep: [{ ...F.sleep, sleepEndTimestampLocal: '2026-12-25T04:57:00.0' }], hrv: [F.hrv], day: [{ calendarDate: D22, restingHeartRate: 51 }], runs: [L(3, '05:30', 3, 1080), L(4, '18:10', 5.1, 1700.6)] }),
+      g('현지 시각 없이 GMT만', { sleep: [{ ...cut(F.sleep, 'sleepEndTimestampLocal', 'sleepStartTimestampLocal'), sleepEndTimestampGMT: Date.parse('2026-12-25T05:12:00+09:00'), sleepStartTimestampGMT: Date.parse('2026-12-24T22:00:00+09:00') }], hrv: [], day: [], runs: [L(5, '05:30', 10, 3000, { activityType: { typeKey: 'cycling' } }), L(6, '06:40', 4.04, 1400, { activityType: 'trail_running' })] }),
+      g('어젯밤이 아직', { sleep: [Y.sleep], hrv: [Y.hrv], day: [Y.daily], runs: [{ ...L(7, '05:30', 9, 3000), startTimeLocal: '2026-12-24 05:30:00' }] }),
+      g('반올림 · 범위 밖', { sleep: [{ ...cut(F.sleep, 'sleepTimeSeconds'), totalSleepSeconds: 23430 }], hrv: [{ ...F.hrv, lastNightAvg: 61.5 }], day: [{ calendarDate: D22, heartRate: { restingValue: 20 } }], runs: [L(8, '05:30', 12.349, 3999.5, { activityType: null, startTimeLocal: `${D22}T05:30:00` })] }),
+      g('하루보다 긴 수면', { sleep: [{ ...F.sleep, sleepTimeSeconds: 90000 }], hrv: [{ ...F.hrv, lastNightAvg: 300 }], day: [F.daily] }),
+      g('HRV 없는 워치', { sleep: [F.sleep], hrv: {}, day: [F.daily], runs: [L(9, '17:50', 0.95, 400)] }),
+      i('다 있음', { well: [Y.well, F.well], runs: [A('i11', '05:32', 8.02, 2650)] }),
+      i('수면만 먼저', { well: [cut(F.well, 'hrv', 'restingHR')], runs: [A('i12', '05:30', 3, 1080), A('i13', '18:00', 5.1, 1701), { id: 14, start_date_local: `${D22}T19:00:00`, source: 'STRAVA' }] }),
+      i('심박만', { well: [{ id: D22, restingHR: 48, hrv: null, sleepSecs: null }], runs: [A('i15', '18:00', 6.26, 0, { type: 'VirtualRun', moving_time: null, elapsed_time: 2222 }), A('i16', '05:00', 30, 3600, { type: 'Ride' })] }),
+      i('아직 없음', { well: [], runs: [] })
+    ];
+    const take = async (page, c) => page.evaluate(async ([c, D]) => {
+      const G = window.__g, ok = data => ({ status: 200, data }); state = normalizeState(JSON.parse(window.__base ||= JSON.stringify(state))); selectedDate = TODAY_STR; delete state.days[D]; G.list = []; G.acts = c.src === 'intervals' ? c.runs : []; G.body = JSON.stringify(c.runs);
+      G.http = c.src === 'garmin' ? { dailySleepSummariesByDate: ok(c.sleep), '/hrv-service/': ok(c.hrv), 'usersummary-service': ok(c.day), maxmet: ok([]) } : { wellness: ok(c.well), '/activity/': { status: 404, data: '' } };
+      await lrSyncNow(); if (document.querySelector('#p42Modal.is-open')) await p42Save(true); await saveChain; const s = state.days[D]?.sleep || {}, night = Object.fromEntries(Object.entries({ min: s.durationMin, hrv: s.hrvAvg, rhr: s.rhr, wake: s.wakeTime }).filter(x => x[1])); return { ...c, day0: c.day, today: D, night, did: LR_WIDGET.summary().days[D].did || null };
+    }, [c, D22]);
+    const { page: a } = await open(phone22({ list: [] })); await wait(a, 300); const { page: b } = await open(iv22()); await wait(b, 300); const out = []; for (const c of list) out.push(await take(c.src === 'garmin' ? a : b, c)); out.forEach(c => { delete c.day0; });
+    const text = `[\n${out.map(c => JSON.stringify(c)).join(',\n')}\n]\n`; if (process.env.WRITE_CASES) { mkdirSync(dirname(WATCHFILE), { recursive: true }); writeFileSync(WATCHFILE, text); }
+    const of = n => out.find(c => c.name === n), one = of('다 있음'), two = of('시각이 글자로 옴');
+    check('P22-C1', '견본: 앱이 여러 모양의 답을 읽은 결과 (감싼 답 · 글자 시각 · GMT · 두 번 뛴 날 · 러닝 아닌 활동 · 범위 밖)', out.length === 12 && one.night.min === 390 && one.night.wake === '04:50' && one.did.km === 8 && two.night.wake === '04:57' && two.night.rhr === 51 && of('현지 시각 없이 GMT만').night.wake === '05:12' && of('반올림 · 범위 밖').night.min === 391 && !of('어젯밤이 아직').did && !of('하루보다 긴 수면').night.min, out.map(c => [c.name, c.night, c.did]));
+    check('P22-C2', '안드로이드 쪽 시험(WatchReaderTest)이 쓰는 견본이 지금 앱의 답과 같음 (다르면: WRITE_CASES=1 ONLY=P22-C npm test)', existsSync(WATCHFILE) && readFileSync(WATCHFILE, 'utf8') === text, { bytes: text.length });
+  });
+
+  await scenario('P22-D', async open => {
+    const { page, ctx } = await open(phone22({}, { key: false, init: '' })); await page.evaluate(() => { ensureDayRecord('2026-12-24').wakeTime = '05:00'; saveState(); renderAll(); }); await wait(page, 200); const card = await T13(page, '#lrBellAsk'), asked = await page.evaluate(() => window.__g.asked), s0 = await snap22(page);
+    check('P22-D1', '오늘 탭에서 한 번 물어봄: 무엇을 언제 알리는지 · 누르기 전에는 폰 권한을 묻지 않고 알림도 없음', /러닝 30분 전 · 내일 러닝이 일정과 겹칠 때 · 저녁 마감\(21:00\)/.test(card) && asked === 0 && !s0.notice, { card, asked });
+    await page.click('#lrBellAsk button:has-text("나중에")'); await page.reload(); await ready(page); await wait(page, 200); const later = await page.$('#lrBellAsk'), p = await month22(page), sum = await T13(page, '#v6Sum-notice'); check('P22-D2', '나중에를 누르면 다시 묻지 않음 · 월간 리포트 탭에서 켤 수 있음', !later && /알림 켜기/.test(p) && sum === '꺼짐', { p, sum });
+    await page.click('#lrBellOnBtn'); await wait(page, 100); const a1 = await page.evaluate(() => window.__g.asked), s1 = await snap22(page), p1 = await T13(page, '#v6Acc-notice');
+    check('P22-D3', '켜면 그때 폰 권한을 묻고, 세 가지가 모두 켜짐 · 달력 연동을 켜지 않았으면 겹침 알림은 쉬고 켜는 곳을 알려 줌', a1 === 1 && JSON.stringify(s1.notice) === '{"run":30,"clash":1200,"close":1260}' && !s1.cal && /폰 달력 연동을 켜면/.test(p1) && await page.isDisabled('#lrNoticeBody input[value="clash"]') && await T13(page, '#v6Sum-notice') === '2개 켜짐', { a1, n: s1.notice, p1 });
+    await page.selectOption('#lrNoticeBody select[aria-label="러닝 시작 전 알림 시각"]', '60'); await page.selectOption('#lrNoticeBody select[aria-label="저녁 마감 알림 시각"]', '1290'); await page.click('#lrNoticeBody input[value="close"]'); const s2 = await snap22(page); await page.click('#lrNoticeBody input[value="close"]'); const s3 = await snap22(page); await page.reload(); await ready(page); const s4 = await page.evaluate(() => LR_AWAY.pack().notice);
+    check('P22-D4', '하나씩 끄고 시각을 바꿈 · 앱을 다시 열어도 남음', JSON.stringify(s2.notice) === '{"run":60,"clash":1200}' && s3.notice.close === 1290 && JSON.stringify(s4) === '{"run":60,"clash":1200,"close":1290}', { s2: s2.notice, s3: s3.notice, s4 });
+    await month22(page); await page.evaluate(() => { window.__g.calls.length = 0; }); await page.click('#lrBellTry'); await wait(page, 100); const n1 = await page.evaluate(() => window.__g.calls.map(c => c[0]).join()); await clearToast(page); await page.evaluate(() => localStorage.setItem('__notify', 'denied')); await page.click('#lrBellTry'); const t2 = await waitToast(page); await ctx.close();
+    check('P22-D5', '시험 알림: 바로 보내 봄 · 폰에서 알림이 꺼져 있으면 알려 줌', /noticeTest/.test(n1) && /알림을 확인해 주세요/.test(t2), { n1, t2 });
+    const { page: q } = await open(phone22({ answer: 'denied' }, { key: false })); await month22(q); await q.click('#lrBellOnBtn'); await wait(q, 100); const h = await T13(q, '#v6Acc-notice'), hs = await T13(q, '#v6Sum-notice'); await q.click('#lrBellSet'); const set = await q.evaluate(() => { localStorage.setItem('__notify', 'granted'); window.__g.ev.appStateChange({ isActive: true }); return window.__g.calls.filter(c => c[0] === 'openSettings').length; }); await wait(q, 100); const h2 = await T13(q, '#v6Acc-notice');
+    check('P22-D6', '권한을 거절했으면 앱 설정에서 켜는 방법을 보여 주고, 켜고 돌아오면 바로 쓸 수 있음', /앱 설정의 알림을 허용/.test(h) && hs === '권한 필요' && set === 1 && /러닝 시작 전/.test(h2) && !/허용한 뒤/.test(h2), { h, hs, h2 });
+    await q.setViewportSize({ width: 320, height: 700 }); await wait(q, 80); const box = await q.evaluate(() => { const all = [...document.querySelectorAll('#v6Acc-notice *')].filter(e => e.getClientRects().length); return { w: document.documentElement.scrollWidth, out: all.filter(e => e.getBoundingClientRect().right > 320.5).length, small: all.filter(e => e.children.length === 0 && e.textContent.trim() && parseFloat(getComputedStyle(e).fontSize) < 11).length, bare: all.filter(e => /^(SELECT|INPUT|BUTTON)$/.test(e.tagName) && !(e.getAttribute('aria-label') || e.closest('label') || e.textContent.trim())).length }; });
+    check('P22-D7', '320px: 넘침 없음 · 11px 미만 글자 없음 · 이름 없는 단추 없음', box.w <= 320 && !box.out && !box.small && !box.bare, box);
+  });
+
+  // 폰 쪽(Clash.java)의 판정이 앱의 판정과 같은지: 일정 하나씩 내일 러닝과 견준 답
+  const CLASHFILE = join(ROOT, 'mobile/android/app/src/test/resources/clash-cases.json');
+  await scenario('P22-E', async open => {
+    const W22 = '2026-12-30', K = hm => T22(W22, hm), ev = (id, title, a, b, more = {}) => ({ id: String(id), masterId: String(id), title, calendarId: '2', startDate: a, endDate: b, isAllDay: false, availability: 0, status: 'confirmed', isPartOfSeries: false, ...more }), CALS22 = [{ id: '2', title: '내 캘린더', accountName: 'me', ownerAccount: 'me', visible: true }];
+    const { page, ctx } = await open({ ...bell22({ cals: CALS22, events: [] }, { now: '2026-12-29T20:00:00+09:00' }), init: `localStorage.setItem('__cal', 'granted'); if (!localStorage.getItem('${CFG22}')) localStorage.setItem('${CFG22}', '{"on":true}');${bell22({ cals: CALS22, events: [] }).init}` }); await page.waitForFunction(() => window.LR_CAL?.look()); const run = await page.evaluate(d => LR_CAL.runOn(d), W22), [s, e] = [run.s, run.e].map(m => T22(W22, '00:00') + m * 6e4), M = 6e4; let n = 100; const list = [], add = (title, a, b, more) => list.push(ev(++n, title, a, b, more));
+    const titles = ['팀 회의', '회식', '저녁 약속', '가족 저녁', '부산 출장', '외근', 'Workshop', 'trip', '아침run모임', 'evening run', '인터벌 훈련', '연차', '엄마 생일', 'Dinner with J', '', '러닝 크루 회식', 'jogging', 'tripod 구매', '휴가 여행'];
+    titles.forEach(t => { add(t, s + 5 * M, s + 35 * M); add(t, e + 10 * M, e + 70 * M); add(t, e + 14 * M, e + 74 * M); add(t, e + 16 * M, e + 76 * M); add(t, e + 59 * M, e + 119 * M); add(t, e + 60 * M, e + 120 * M); add(t, s - 60 * M, s); add(t, s - 60 * M, s + 10 * M); add(t, s - 60 * M, s + 11 * M); add(t, s - 120 * M, s - 50 * M); add(t, s - 40 * M, s - 40 * M); add(t, s - 40 * M, s - 40 * M, { availability: 1 }); add(t, s + 5 * M, s + 35 * M, { availability: 1 }); add(t, Date.parse('2026-12-30T00:00:00Z'), Date.parse('2026-12-31T00:00:00Z'), { isAllDay: true }); add(t, Date.parse('2026-12-29T00:00:00Z'), Date.parse('2026-12-30T00:00:00Z'), { isAllDay: true }); add(t, Date.parse('2026-12-28T00:00:00Z'), Date.parse('2027-01-02T00:00:00Z'), { isAllDay: true }); });
+    const got = await page.evaluate(async ([list, d]) => { const out = []; for (const x of list) { window.__g.events = [x]; await LR_CAL.load(); out.push(LR_CAL.look().some(c => c.d === d)); } return out; }, [list, W22]);
+    const cases = list.map((x, i) => [x.id, x.title, x.startDate, x.endDate, x.availability === 1, x.isAllDay, got[i]]), text = `${JSON.stringify({ day: W22, now: T22('2026-12-29', '20:00'), run: await page.evaluate(d => LR_WIDGET.summary().days[d].run.time, W22) })}\n${cases.map(c => JSON.stringify(c)).join('\n')}\n`; if (process.env.WRITE_CASES) writeFileSync(CLASHFILE, text);
+    check('P22-E1', '견본: 내일 러닝과 일정 하나씩 견준 답 (이름 19가지 × 시각 16가지)', got.length === 304 && got.filter(Boolean).length > 80 && got.filter(x => !x).length > 80, { yes: got.filter(Boolean).length });
+    check('P22-E2', '안드로이드 쪽 시험(ClashTest)이 쓰는 견본이 지금 앱의 답과 같음 (다르면: WRITE_CASES=1 ONLY=P22-E npm test)', existsSync(CLASHFILE) && readFileSync(CLASHFILE, 'utf8') === text, { bytes: text.length });
+    await page.evaluate(([a, b]) => { window.__g.events = [a, b]; return LR_CAL.load(); }, [ev(7, 'SECRET 회식', s, e), ev(8, 'SECRET 주간회의', s, e, { isPartOfSeries: true, masterId: '80' })]); const s1 = await snap22(page); await page.evaluate(d => { lrCalStay(d, 2); }, W22); const s2 = await snap22(page), raw = JSON.stringify([s1, s2]);
+    check('P22-E3', '겹침 알림에 넘기는 것: 고른 달력 · 답한 일정의 번호뿐 (이름 없음) · 앱에서 그대로 뛰기를 고르면 저녁에 다시 알리지 않음', s1.cal.ids.join() === '2' && !Object.keys(s1.cal.done).length && s2.cal.done[W22].join() === `7@${s},8@${s}` && s2.cal.mute.join() === '80' && !/SECRET|회식|회의/.test(raw), { s1: s1.cal, s2: s2.cal });
+    await page.evaluate(k => { const c = JSON.parse(localStorage.getItem(k)); c.on = false; localStorage.setItem(k, JSON.stringify(c)); lrCalOff(); }, CFG22); const s3 = await snap22(page); check('P22-E4', '달력 연동을 끄면 달력 설정을 넘기지 않음 → 저녁에도 달력을 읽지 않음', !s3.cal, s3.cal); await ctx.close();
+  });
+
+  await scenario('P22-F', async () => {
+    const read = f => readFileSync(join(ROOT, 'mobile/android/app/src/main', f), 'utf8'), man = read('AndroidManifest.xml'), J = 'java/app/liferhythm365/', plug = read(`${J}LifeRhythmPlugin.java`), html = readFileSync(join(ROOT, 'index.html'), 'utf8'), a = html.indexOf('id="lr365-away"'), block = html.slice(a, html.indexOf('</script>', a)), calls = [...new Set([...block.matchAll(/\bN\.(\w+)\(/g)].map(m => m[1]))];
+    check('P22-F1', '화면이 부르는 폰 기능이 모두 안드로이드 쪽에 있음', calls.length === 4 && calls.every(c => new RegExp(`@PluginMethod\\s+public void ${c}\\(`).test(plug)), calls);
+    check('P22-F2', '폰을 껐다 켜거나 앱을 업데이트해도 이어짐 · 받기는 안드로이드만 부를 수 있음 · 새로 묻는 권한 없음', /BOOT_COMPLETED" \/>/.test(man) && !/BOOT_COMPLETED" tools:node="remove"/.test(man) && /action\.BOOT_COMPLETED/.test(man) && /action\.MY_PACKAGE_REPLACED/.test(man) && /android:name="\.WatchJob"\s+android:exported="false"\s+android:permission="android\.permission\.BIND_JOB_SERVICE"/.test(man) && !/ACCESS_FINE_LOCATION|READ_EXTERNAL|MANAGE_EXTERNAL|SYSTEM_ALERT/.test(man));
+    check('P22-F3', '키 사본은 새 폰으로 옮길 때 빠지고, 알림에는 일정 이름을 쓰지 않음', /path="intervals\.xml"/.test(read('res/xml/data_extraction_rules.xml')) && /path="garmin\.xml"/.test(read('res/xml/data_extraction_rules.xml')) && !/\btitle\b.*event|e\.title/.test(read(`${J}Notices.java`)));
+  });
+  }
+  /* P22-END */
+
+  // ===== P23. SWing 5.5: 앱 밖에 매일 사본 (고른 폴더 · 드라이브의 파일) =====
+  {
+  const day23 = (more = {}) => ({ fastingSuccess: true, sober: true, ...more }), PIC23 = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+  const phone23 = (g = {}, o = {}) => { const a = app(g, { key: false, ...o }); return { ...a, init: (o.init || '') + a.init }; }, box23 = page => T13(page, '#lrPlace'), files23 = (page, k = 'files') => page.evaluate(k => Object.keys(JSON.parse(localStorage.getItem('__place') || '{"files":{},"photos":{}}')[k]).sort(), k), sum23 = page => T13(page, '#lrPlaceSum');
+  const calm23 = async page => { await wait(page, 40); await page.evaluate(async () => { for (let i = 0; i < 3; i++) { await saveChain; await LR_PLACE.idle(); } }); }, back23 = async page => { await page.evaluate(() => { switchTab('monthly'); p4SetOpen('backup', true); }); await calm23(page); };
+  const rec23 = (page, d, more) => page.evaluate(([d, more]) => { Object.assign(ensureDayRecord(d), more); saveState(); renderAll(); }, [d, day23(more)]), meal23 = (page, d, k) => page.evaluate(async ([d, k, pic]) => { const id = newId('p'); await photoPut(id, { blob: dataUrlToBlob(pic), date: d, meal: k, createdAt: Date.now() }); ensureDayRecord(d).meals[k].photo = 'idb:' + id; saveState(); return id; }, [d, k, PIC23]);
+  const text23 = (page, name) => page.evaluate(name => { const f = JSON.parse(localStorage.getItem('__place')).files[name]; return JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(f[0]), c => c.charCodeAt(0)))); }, name);
+
+  await scenario('P23-A', async open => {
+    const { page: w } = await open(N45); check('P23-A1', '웹에서는 그대로: 사본 코드는 있어도 아무것도 하지 않음', await w.evaluate(() => { switchTab('monthly'); return !!document.getElementById('lr365-folder') && typeof window.LR_PLACE === 'undefined' && !document.getElementById('lrPlace'); }));
+    const { page, ctx } = await open(phone23()); await rec23(page, '2026-12-24'); const pic = await meal23(page, '2026-12-24', 'lunch'); await back23(page); const off = await box23(page), n0 = (await files23(page)).length;
+    check('P23-A2', '고르기 전: 무엇을 어디에 남기는지 안내하고 아무 데도 쓰지 않음', /앱 밖에 매일 사본 꺼짐/.test(off) && /폰 안 폴더 고르기/.test(off) && /드라이브에 저장/.test(off) && n0 === 0, off);
+    await clearToast(page); await page.click('#lrPlaceFolder'); const t = await waitToast(page); await calm23(page); const on = await box23(page), f1 = await files23(page), p1 = await files23(page, 'photos'), body = await text23(page, f1[0]);
+    check('P23-A3', '폴더를 고르면 바로 한 번 저장: 하루치 기록과 사진(한 장씩) · 지금 형편을 보여 줌', /저장했어요/.test(t) && f1.join() === 'SWing_auto_2026-12-25.json' && p1.join() === `${pic}.png` && body.days['2026-12-24'].sober === true && !!body.exportedAt && /오늘 \d\d:\d\d/.test(on) && /내장 저장공간 › Documents › SWing_backup/.test(on) && /사진 1장/.test(on) && /폰을 잃어버리면/.test(on), { t, f1, p1, on });
+    check('P23-A4', '키는 사본에 들어가지 않음', !/GOOD-KEY|IV-KEY|AIza/.test(JSON.stringify(body)));
+    const w1 = await page.evaluate(() => window.__g.placed.length); await rec23(page, '2026-12-25', { sober: false }); await calm23(page); const w2 = await page.evaluate(() => window.__g.placed.length); await page.click('#lrPlaceNowBtn'); await calm23(page); const w3 = await page.evaluate(() => window.__g.placed), again = await text23(page, f1[0]);
+    check('P23-A5', '저절로는 하루 한 번만 · 지금 저장을 누르면 오늘 파일을 새로 고치고, 이미 넣은 사진은 다시 넣지 않음', w1 === w2 && w3.length === w2 + 1 && (await files23(page)).join() === f1.join() && again.days['2026-12-25'].sober === false, { w1, w2, w3 });
+    await page.clock.setFixedTime(new Date('2026-12-26T06:10:00+09:00')); await page.evaluate(() => { checkDateRollover(); }); const pic2 = await meal23(page, '2026-12-26', 'dinner'); await calm23(page); const f2 = await files23(page), p2 = await files23(page, 'photos'); await page.reload(); await ready(page); await back23(page); const re = await box23(page);
+    check('P23-A6', '다음 날 기록을 저장하면 저절로 하루치를 더하고 새 사진만 넣음 · 앱을 다시 열어도 이어짐', f2.join() === 'SWing_auto_2026-12-25.json,SWing_auto_2026-12-26.json' && p2.length === 2 && p2.includes(`${pic2}.png`) && /오늘 06:1/.test(re), { f2, p2, re });
+    await page.clock.setFixedTime(new Date('2026-12-26T21:40:00+09:00')); const e0 = await page.evaluate(() => window.__g.placed?.length || 0); await rec23(page, '2026-12-26'); await calm23(page); const e1 = await page.evaluate(() => window.__g.placed?.length || 0); await page.evaluate(() => { p46Open(TODAY_STR); }); await page.click('#p46Done'); await calm23(page); await rec23(page, '2026-12-26'); await calm23(page); const e2 = await page.evaluate(() => window.__g.placed), last = await text23(page, 'SWing_auto_2026-12-26.json');
+    check('P23-A8', '저녁 마감을 하면 그날 기록까지 담기게 한 번 더 저장', e0 === e1 && e2.length === e1 + 1 && last.days['2026-12-26'].closing?.at === '21:40', { e0, e1, e2 });
+    await page.click('#lrPlacePics'); await calm23(page); const pic3 = await meal23(page, '2026-12-26', 'lunch'); await page.click('#lrPlaceNowBtn'); await calm23(page); const p3 = await files23(page, 'photos'), t3 = await box23(page); await page.click('#lrPlacePics'); await calm23(page); const p4 = await files23(page, 'photos');
+    check('P23-A7', '사진은 뺄 수 있음 · 다시 켜면 빠진 것을 채움', p3.length === 2 && /기록만 남겨요/.test(t3) && p4.length === 3 && p4.includes(`${pic3}.png`), { p3, p4 }); await ctx.close();
+  });
+
+  await scenario('P23-B', async open => {
+    const old = d => `SWing_auto_${d}.json`, days = Array.from({ length: 16 }, (_, i) => dayAdd('2026-12-09', i)), b64 = s => Buffer.from(s).toString('base64'), was = { version: 5, exportedAt: '2026-12-25T01:00:00.000Z', settings: {}, days: { '2026-12-20': { sober: true, meals: { lunch: { photo: 'idb:pOLD1' } } }, '2026-12-21': { fastingSuccess: true, meals: { dinner: { photo: 'idb:pGONE' } } } } };
+    const files = Object.fromEntries([...days.map(d => [old(d), [b64('{"x":1}'), 1]]), [old('2026-12-25'), [b64(JSON.stringify(was)), 2]], ['SWing_Backup_2026-12-01.json', [b64('내 파일'), 3]]]), init = `if (!localStorage.getItem('__place')) localStorage.setItem('__place', ${JSON.stringify(JSON.stringify({ kind: '', files, photos: { 'pOLD1.png': [PIC23.split(',')[1], 1], 'pOTHER.jpg': ['QUJD', 1] } }))});`;
+    const { page, o, ctx } = await open(phone23({}, { init })); await page.evaluate(() => { state.days = {}; saveState(); }); await back23(page); await clearToast(page); await page.click('#lrPlaceFolder'); const t = await waitToast(page); await calm23(page); const f1 = await files23(page), sel = await page.$$eval('#lrPlaceDay option', a => a.map(x => x.textContent));
+    check('P23-B1', '새 폰에서 전에 쓰던 폴더를 고름: 사본이 있다고 알려 주고, 빈 앱의 기록으로 덮지 않음 · 날짜 목록은 새것부터', /사본이 17개 있어요/.test(t) && f1.length === 18 && /^12\/25\(금\) .*전에 남긴 것$/.test(sel[0]) && sel.length === 17, { t, n: f1.length, sel: sel.slice(0, 2) });
+    o.dialogMode = 'dismiss'; await page.click('#lrPlaceBack'); await wait(page, 150); const none = await page.evaluate(() => Object.keys(state.days).length); o.dialogMode = 'accept'; await clearToast(page); await page.click('#lrPlaceBack'); await page.waitForFunction(() => Object.keys(state.days).length === 2); await calm23(page);
+    const after = await page.evaluate(async () => ({ a: state.days['2026-12-20'].meals.lunch.photo, b: state.days['2026-12-21'].meals.dinner.photo, got: (await photoGet('pOLD1'))?.blob?.size, other: !!(await photoGet('pOTHER')), day: (await photoGet('pOLD1'))?.date })); await wait(page, 3400); const said = await T13(page, '#toastContainer');
+    check('P23-B2', '복원: 묻고 나서 바꿈 · 이 폰에 없는 사진은 폴더에서 가져오고(쓰는 것만), 어디에도 없는 사진은 빈칸', none === 0 && after.a === 'idb:pOLD1' && after.got > 60 && !after.other && after.b === '' && after.day === '2026-12-20' && /사진 1장도/.test(said), { none, after, said });
+    const pat = await T13(page, '#v6Sum-pattern'); check('P23-B7', '되살린 기록이 월간 탭의 생활 패턴에도 바로 보임', /^2일/.test(pat), pat);
+    const f2 = await files23(page), kept = (await text23(page, old('2026-12-25'))).exportedAt;
+    check('P23-B3', '전에 남긴 사본은 같은 날이어도 덮어쓰지 않고 _2로 남김', kept === was.exportedAt && f2.includes('SWing_auto_2026-12-25_2.json') && f2.length === 19, f2);
+    const pick = await page.$eval('#lrPlaceDay', e => e.value); check('P23-B6', '막 설치한 앱에서는 이 앱이 방금 남긴 것보다 전에 남긴 사본이 먼저 골라져 있음', pick === old('2026-12-25'), pick);
+    await rec23(page, '2026-12-25'); await page.click('#lrPlaceNowBtn'); await calm23(page); check('P23-B4', '같은 날 다시 저장하면 앞서 이 폰이 쓴 _2를 새로 고침', (await files23(page)).join() === f2.join() && (await text23(page, 'SWing_auto_2026-12-25_2.json')).days['2026-12-25'].sober === true);
+    for (let i = 26; i < 41; i++) { const d = dayAdd('2026-12-01', i - 1); await page.clock.setFixedTime(new Date(`${d}T07:00:00+09:00`)); await page.evaluate(() => checkDateRollover()); await rec23(page, d); await calm23(page); }
+    const f3 = await files23(page), own = f3.filter(n => /^SWing_auto/.test(n) && !files[n]);
+    check('P23-B5', '오래된 것은 이 앱이 쓴 사본만 지워 새것 14개를 둠 · 앱을 지우기 전에 남긴 사본과 직접 넣어 둔 파일은 그대로', own.length === 14 && own[0] === old('2026-12-27') && own[13] === old('2027-01-09') && Object.keys(files).every(n => f3.includes(n)), own); await ctx.close();
+  });
+
+  await scenario('P23-C', async open => {
+    const { page, o, ctx } = await open(phone23()); await rec23(page, '2026-12-24'); await meal23(page, '2026-12-24', 'lunch'); await back23(page); await page.evaluate(() => { window.__g.noPick = true; }); await page.click('#lrPlaceFile'); await wait(page, 60); const none = await box23(page); await page.evaluate(() => { window.__g.noPick = false; }); await page.click('#lrPlaceFile'); await calm23(page); const on = await box23(page), f = await page.evaluate(() => [window.__g.picking, JSON.parse(localStorage.getItem('__place'))]), mark = await page.evaluate(() => state.backup?.at);
+    check('P23-C1', '드라이브: 고르지 않고 닫으면 그대로 · 고르면 파일 하나에 기록만 저장하고, 폰 밖에 남겼으므로 마지막 백업으로 침', /꺼짐/.test(none) && f[0].file === true && Object.keys(f[1].files).join() === '드라이브' && !Object.keys(f[1].photos).length && /Google 드라이브 › SWing_자동백업\.json/.test(on) && /식단 사진은 들어 있지 않아요/.test(on) && !(await page.$('#lrPlacePics')) && !!mark, { none, on, f: Object.keys(f[1].files), mark });
+    await page.evaluate(() => { state.days = { '2026-12-23': {} }; state = normalizeState(state); }); await page.click('#lrPlaceBack'); await page.waitForFunction(() => !!state.days['2026-12-24']); check('P23-C2', '드라이브의 파일에서도 바로 복원', await page.evaluate(() => state.days['2026-12-24'].sober === true)); await calm23(page);
+    await page.evaluate(() => { window.__g.placeErr = 'full'; }); await clearToast(page); await page.click('#lrPlaceNowBtn'); const t1 = await waitToast(page), e1 = [await sum23(page), await box23(page)]; await page.evaluate(() => { window.__g.placeErr = ''; window.__g.placeLost = true; window.__g.ev.appStateChange({ isActive: true }); }); await wait(page, 80); const e2 = [await sum23(page), await box23(page)];
+    check('P23-C3', '공간이 없거나 고른 곳이 없어지면 이유를 보여 주고 다시 고르게 함', /남은 공간이 없어/.test(t1) && e1[0] === '확인 필요' && /남은 공간이 없어/.test(e1[1]) && e2[0] === '확인 필요' && /찾지 못했어요/.test(e2[1]) && /다시 고르기/.test(e2[1]), { t1, e1, e2 });
+    await page.evaluate(() => { window.__g.saveHere = true; }); await clearToast(page); await page.click('#lrPlaceMove'); const t2 = await waitToast(page); await calm23(page); const here = await box23(page), m0 = await page.evaluate(() => { state.backup = { at: '2026-12-01T00:00:00.000Z' }; return lrPlaceNow().then(() => state.backup.at); });
+    check('P23-C5', '드라이브 대신 폰 안에 저장했으면 알려 주고 백업으로 치지 않음', /폰 안에 저장했어요/.test(t2) && /다운로드 › /.test(here) && /드라이브가 아니라 폰 안/.test(here) && m0 === '2026-12-01T00:00:00.000Z', { t2, here, m0 }); await page.evaluate(() => { window.__g.saveHere = false; });
+    await page.click('#lrPlaceMove'); await calm23(page); const back = await sum23(page); o.dialogMode = 'dismiss'; await page.click('#lrPlaceStop'); await wait(page, 60); const stay = await sum23(page); o.dialogMode = 'accept'; await page.click('#lrPlaceStop'); await wait(page, 60); const gone = await sum23(page), n = await page.evaluate(() => window.__g.placed.length); await page.clock.setFixedTime(new Date('2026-12-26T09:00:00+09:00')); await page.evaluate(() => checkDateRollover()); await rec23(page, '2026-12-26'); await calm23(page);
+    check('P23-C4', '끄기: 묻고 나서 멈추고, 이미 남긴 사본은 그대로', /오늘/.test(back) && /오늘/.test(stay) && gone === '꺼짐' && await page.evaluate(() => window.__g.placed.length) === n && (await files23(page)).length === 1, { back, stay, gone }); await ctx.close();
+  });
+
+  await scenario('P23-D', async open => {
+    const tree = `if (!localStorage.getItem('__place')) { localStorage.setItem('__place', '{"kind":"tree","phone":true,"name":"내장 저장공간 › Documents › SWing_backup","files":{},"photos":{}}'); }`, { page, ctx } = await open(phone23({}, { init: tree }));
+    await page.evaluate(() => { for (let i = 1; i < 14; i++) Object.assign(ensureDayRecord(addDaysYmd(TODAY_STR, -i)), { sober: true }); state.backup = { at: '2026-12-11T00:00:00.000Z' }; saveState(); }); await calm23(page); await page.evaluate(() => { switchTab('today'); renderAll(); }); const a = await page.$('#p46Backup'), wrote = (await files23(page)).length; await page.evaluate(() => { state.backup = { at: '2026-11-20T00:00:00.000Z' }; saveState(); renderAll(); }); const b = await T13(page, '#p46Backup');
+    check('P23-D1', '폰 안 폴더에 매일 남기는 중이면 백업 안내는 한 달에 한 번만 · 폰 밖으로 보내라고 알려 줌', !a && wrote === 1 && /사본은 폰 안에 있어요/.test(b) && /드라이브로 한 번 보내/.test(b), { a: !!a, wrote, b });
+    await page.evaluate(() => { window.__g.placeLost = true; window.__g.ev.appStateChange({ isActive: true }); }); await wait(page, 80); await page.evaluate(() => { state.backup = { at: '2026-12-11T00:00:00.000Z' }; saveState(); renderAll(); }); check('P23-D2', '사본이 끊기면 예전처럼 일주일마다 안내', /그 뒤 기록/.test(await T13(page, '#p46Backup')));
+    await page.evaluate(() => { window.__g.placeLost = false; window.__g.ev.appStateChange({ isActive: true }); enterDemoMode(); }); await wait(page, 80); const n = (await files23(page)).length; await page.evaluate(() => { saveState(); }); await back23(page); await page.click('#lrPlaceNowBtn'); await wait(page, 80); const n2 = (await files23(page)).length; await page.evaluate(() => exitDemoMode()); check('P23-D3', '데모를 보는 동안에는 쓰지 않음', n === n2, { n, n2 });
+    await back23(page); await page.setViewportSize({ width: 320, height: 700 }); await wait(page, 80); const box = await page.evaluate(() => { const all = [...document.querySelectorAll('#lrPlace *')].filter(e => e.getClientRects().length); return { w: document.documentElement.scrollWidth, out: all.filter(e => e.getBoundingClientRect().right > 320.5).length, small: all.filter(e => e.children.length === 0 && e.textContent.trim() && parseFloat(getComputedStyle(e).fontSize) < 11).length, tall: all.filter(e => e.tagName === 'BUTTON' && e.getBoundingClientRect().height > 48).map(e => e.textContent) }; });
+    check('P23-D4', '320px: 넘침 없음 · 11px 미만 글자 없음 · 단추 글이 두 줄이 되지 않음', box.w <= 320 && !box.out && !box.small && !box.tall.length, box); await ctx.close();
+  });
+
+  await scenario('P23-E', async () => {
+    const plug = readFileSync(join(ROOT, 'mobile/android/app/src/main/java/app/liferhythm365/LifeRhythmPlugin.java'), 'utf8'), html = readFileSync(join(ROOT, 'index.html'), 'utf8'), a = html.indexOf('id="lr365-folder"'), block = html.slice(a, html.indexOf('</script>', a)), calls = [...new Set([...block.matchAll(/\bN\.(\w+)\(/g)].map(m => m[1]))];
+    check('P23-E1', '화면이 부르는 폰 기능이 모두 안드로이드 쪽에 있음', calls.length === 10 && calls.every(c => new RegExp(`@PluginMethod\\s+public void ${c}\\(`).test(plug)), calls);
+  });
+  }
+  /* P23-END */
+
 
 
   const errs = Object.entries(allErrors).filter(([, v]) => v.length);

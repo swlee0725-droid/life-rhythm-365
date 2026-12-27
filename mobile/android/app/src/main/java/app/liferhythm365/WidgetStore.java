@@ -8,13 +8,15 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.UUID;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
 /**
- * 앱이 준 요약(snap)과 위젯에서 누른 입력(taps)을 앱 안쪽 파일 하나에 보관합니다.
+ * 앱이 준 요약(snap)과 위젯에서 누른 입력(taps), 위젯의 모양(look), 앱이 닫혀 있는 동안 폰이 받은 워치 기록(got)을 앱 안쪽 파일 하나에 보관합니다.
  * 입력은 앱이 기록에 저장했다고 알려 줄 때까지 남습니다. 번호(i)는 계속 커지고, id는 이 파일이 새로 생길 때마다 바뀌어 앱이 같은 입력을 두 번 넣지 않게 합니다.
  */
 final class WidgetStore {
@@ -55,8 +57,30 @@ final class WidgetStore {
 
     WidgetModel model(LocalDate today, int now) {
         synchronized (LOCK) {
-            JSONObject all = read();
-            return new WidgetModel(all.optJSONObject("snap"), all.optJSONArray("taps"), today, now);
+            return model(read(), today, now);
+        }
+    }
+
+    private static WidgetModel model(JSONObject all, LocalDate today, int now) {
+        WidgetModel m = new WidgetModel(all.optJSONObject("snap"), all.optJSONObject("got"), all.optJSONArray("taps"), today, now);
+        JSONObject t = all.optJSONObject("tried");
+        for (String k : new String[] { "night", "run" }) m.cut |= m.away() != null && t != null && t.optJSONObject(k) != null && t.optJSONObject(k).optString("err").equals("bad_key");
+        return m;
+    }
+
+    WidgetLook look() {
+        synchronized (LOCK) {
+            return WidgetLook.of(read().optJSONObject("look"));
+        }
+    }
+
+    void look(WidgetLook look) throws IOException {
+        synchronized (LOCK) {
+            try {
+                write(read().put("look", look.json()));
+            } catch (JSONException e) {
+                throw new IOException(e);
+            }
         }
     }
 
@@ -65,12 +89,104 @@ final class WidgetStore {
         synchronized (LOCK) {
             JSONObject all = read();
             JSONArray taps = all.optJSONArray("taps");
-            JSONObject t = new WidgetModel(all.optJSONObject("snap"), taps, today, now).tap(k, x);
+            JSONObject t = model(all, today, now).tap(k, x);
             if (t == null) return false;
             try {
                 long n = all.optLong("n") + 1;
                 taps.put(t.put("i", n).put("t", at));
                 write(all.put("n", n));
+            } catch (JSONException e) {
+                throw new IOException(e);
+            }
+            return true;
+        }
+    }
+
+    /* ---------- 앱이 닫혀 있는 동안 폰이 받은 워치 기록 ---------- */
+
+    private static final String[] NIGHT = { "min", "hrv", "rhr", "wake" };
+
+    /** 받은 것을 그날 칸에 적음. 값이 바뀐 때(at)는 밤 기록이 바뀔 때만 새로 적어, 앱이 더 나중에 받은 값과 견줄 수 있게 함 */
+    void got(LocalDate day, JSONObject night, JSONArray runs, long at) throws IOException {
+        synchronized (LOCK) {
+            JSONObject all = read();
+            try {
+                JSONObject got = all.optJSONObject("got") == null ? new JSONObject() : all.getJSONObject("got"), kept = new JSONObject();
+                for (int i = 0; i < 9; i++) {
+                    String d = day.minusDays(i).toString(); // 이번 주 합계에 쓰이는 만큼만 남김
+                    if (got.has(d)) kept.put(d, got.get(d));
+                }
+                JSONObject one = kept.optJSONObject(day.toString()) == null ? new JSONObject() : kept.getJSONObject(day.toString());
+                boolean changed = false;
+                for (String k : NIGHT) {
+                    if (night == null || !night.has(k) || night.get(k).toString().equals(one.optString(k))) continue;
+                    one.put(k, night.get(k));
+                    changed = true;
+                }
+                if (changed) one.put("at", at);
+                if (runs != null) one.put("runs", runs);
+                write(all.put("got", one.length() == 0 ? kept : kept.put(day.toString(), one)));
+            } catch (JSONException e) {
+                throw new IOException(e);
+            }
+        }
+    }
+
+    /** 지난번에 받으러 간 때와 그때의 문제 { night: { at, err }, run: { at, err }, ok } */
+    JSONObject tried() {
+        synchronized (LOCK) {
+            JSONObject t = read().optJSONObject("tried");
+            return t == null ? new JSONObject() : t;
+        }
+    }
+
+    /** kind를 받으러 다녀옴. err이 빈 글자면 문제 없었음 */
+    void tried(String kind, long at, String err) throws IOException {
+        synchronized (LOCK) {
+            JSONObject all = read();
+            try {
+                JSONObject t = all.optJSONObject("tried") == null ? new JSONObject() : all.getJSONObject("tried");
+                t.put(kind, new JSONObject().put("at", at).put("err", err));
+                if (err.isEmpty()) t.put("ok", at);
+                write(all.put("tried", t));
+            } catch (JSONException e) {
+                throw new IOException(e);
+            }
+        }
+    }
+
+    /** 키를 새로 넣었거나 앱에서 다시 통했음: 쉬지 않고 다시 받으러 가게 */
+    void fine() throws IOException {
+        synchronized (LOCK) {
+            JSONObject all = read();
+            if (all.optJSONObject("tried") == null) return;
+            all.remove("tried");
+            write(all);
+        }
+    }
+
+    /* ---------- 알린 것 ---------- */
+
+    Set<String> told() {
+        synchronized (LOCK) {
+            Set<String> out = new HashSet<>();
+            JSONArray a = read().optJSONArray("told");
+            for (int i = 0; a != null && i < a.length(); i++) out.add(a.optString(i));
+            return out;
+        }
+    }
+
+    /** 이제 알림. 이미 알린 것이면 false (두 곳에서 동시에 정해도 한 번만) */
+    boolean tell(String key) throws IOException {
+        synchronized (LOCK) {
+            JSONObject all = read();
+            JSONArray old = all.optJSONArray("told"), kept = new JSONArray();
+            for (int i = 0; old != null && i < old.length(); i++) {
+                if (old.optString(i).equals(key)) return false;
+                if (i >= old.length() - 30) kept.put(old.optString(i));
+            }
+            try {
+                write(all.put("told", kept.put(key)));
             } catch (JSONException e) {
                 throw new IOException(e);
             }

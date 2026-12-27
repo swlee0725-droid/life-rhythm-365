@@ -1,17 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- 인터넷: Garmin · Gemini. 카메라 · 파일은 안드로이드의 고르기 창을 거치므로 권한이 필요 없음 -->
+    <!-- 인터넷: Garmin · Intervals.icu · Gemini. 카메라 · 파일은 안드로이드의 고르기 창을 거치므로 권한이 필요 없음 -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- 앱이 닫혀 있을 때 워치 기록 받기: 인터넷이 될 때만 가고(NETWORK_STATE), 폰을 껐다 켜도 알림과 함께 이어짐(BOOT_COMPLETED). 묻지 않는 권한 -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
-    <!-- 10분 명상 완료 알림. 사용자에게 묻는 권한은 POST_NOTIFICATIONS 하나뿐이고, 명상 타이머의 [시작]을 처음 누를 때 물음.
+    <!-- 알림: 10분 명상 완료 · 러닝 시작 전 · 내일 겹침 · 저녁 마감. 사용자에게 묻는 권한은 POST_NOTIFICATIONS 하나뿐이고, 명상 타이머의 [시작]이나 [알림 켜기]를 처음 누를 때 물음.
          알람 권한은 화면이 꺼져 있어도 제시간에 울리게 함: 안드로이드 13부터는 USE_EXACT_ALARM, 12는 SCHEDULE_EXACT_ALARM. 홈 화면 위젯이 제시간에 바뀌는 데도 씀 -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
-
-    <!-- 알림 플러그인이 넣는 것 중 쓰지 않는 것: 폰을 켤 때 앱을 깨워 알림을 되살리는 기능 (10분짜리 타이머에는 필요 없음) -->
-    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" tools:node="remove" />
 
     <!-- 폰 달력 읽기: 러닝 시간과 겹치는 일정을 찾음. '시간표 · 주간' 탭에서 달력 연동을 켤 때만 물음 -->
     <uses-permission android:name="android.permission.READ_CALENDAR" />
@@ -60,11 +60,18 @@
 
         </activity>
 
+        <!-- 알림 플러그인이 넣는 것 중 쓰지 않는 것: 폰을 켤 때 명상 알림을 되살리는 기능 (10분짜리 타이머에는 필요 없음) -->
         <receiver
             android:name="com.capacitorjs.plugins.localnotifications.LocalNotificationRestoreReceiver"
             tools:node="remove" />
 
-        <!-- 홈 화면 위젯. 폰의 시각이나 시간대가 바뀌면 다시 그림 -->
+        <!-- 앱이 닫혀 있는 동안 워치 기록 받기. 때가 되면 안드로이드가 부름 -->
+        <service
+            android:name=".WatchJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+
+        <!-- 홈 화면 위젯과 알림. 폰의 시각이나 시간대가 바뀌거나, 폰을 켜거나, 앱을 업데이트하면 다시 그리고 다음 알림을 다시 맡김 -->
         <receiver
             android:name=".HomeWidget"
             android:exported="false"
@@ -73,11 +80,27 @@
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
                 <action android:name="android.intent.action.TIME_SET" />
                 <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_info" />
         </receiver>
+
+        <!-- 위젯 배경 창: 홈 화면 위에 떠서 뒤의 위젯을 보며 고름 -->
+        <activity
+            android:name=".LookActivity"
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|navigation"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:label="위젯 배경"
+            android:taskAffinity=""
+            android:theme="@style/AppTheme.Look">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
 
         <provider
             android:name="androidx.core.content.FileProvider"

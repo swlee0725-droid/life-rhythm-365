@@ -12,14 +12,14 @@
     <TextView
         android:id="@+id/w_day_name"
         style="@style/W"
-        android:textColor="@color/w_sub" />
+        android:textColor="?attr/wSub" />
 
     <TextView
         android:id="@+id/w_day_run"
         style="@style/W"
         android:layout_marginTop="2dp"
         android:ellipsize="none"
-        android:textColor="@color/w_ink" />
+        android:textColor="?attr/wInk" />
 
     <TextView
         android:id="@+id/w_day_km"
@@ -27,6 +27,6 @@
         android:layout_marginTop="1dp"
         android:ellipsize="none"
         android:fontFeatureSettings="tnum"
-        android:textColor="@color/w_ink"
+        android:textColor="?attr/wInk"
         android:textStyle="normal" />
 </LinearLayout>

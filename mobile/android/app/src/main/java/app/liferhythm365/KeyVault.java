@@ -16,25 +16,26 @@ import javax.crypto.SecretKey;
 import javax.crypto.spec.GCMParameterSpec;
 
 /**
- * Garmin 키를 암호화해 이 폰에만 둡니다.
+ * 워치 연결 키를 암호화해 이 폰에만 둡니다. 이름(name)마다 칸이 따로입니다: garmin · intervals(앱이 닫혀 있을 때 쓸 사본)
  * 암호를 푸는 열쇠는 안드로이드 보안 저장소(Keystore)에 있어 폰 밖으로 꺼낼 수 없습니다.
  */
 final class KeyVault {
 
     private static final String STORE = "AndroidKeyStore";
-    private static final String ALIAS = "garmin_key_v1";
     private static final String WAY = "AES/GCM/NoPadding";
 
     private final SharedPreferences prefs;
+    private final String alias;
 
-    KeyVault(Context context) {
-        prefs = context.getSharedPreferences("garmin", Context.MODE_PRIVATE); // data_extraction_rules.xml에서 옮기기 대상에서 뺌
+    KeyVault(Context context, String name) {
+        prefs = context.getSharedPreferences(name, Context.MODE_PRIVATE); // data_extraction_rules.xml에서 옮기기 대상에서 뺌
+        alias = name + "_key_v1";
     }
 
     void save(String key) throws GeneralSecurityException, IOException {
         KeyGenerator maker = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, STORE);
         maker.init(
-            new KeyGenParameterSpec.Builder(ALIAS, KeyProperties.PURPOSE_ENCRYPT | KeyProperties.PURPOSE_DECRYPT)
+            new KeyGenParameterSpec.Builder(alias, KeyProperties.PURPOSE_ENCRYPT | KeyProperties.PURPOSE_DECRYPT)
                 .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
                 .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
                 .setKeySize(256)
@@ -60,7 +61,7 @@ final class KeyVault {
         try {
             KeyStore store = KeyStore.getInstance(STORE);
             store.load(null);
-            SecretKey secret = (SecretKey) store.getKey(ALIAS, null);
+            SecretKey secret = (SecretKey) store.getKey(alias, null);
             if (secret == null) return "";
             Cipher cipher = Cipher.getInstance(WAY);
             cipher.init(Cipher.DECRYPT_MODE, secret, new GCMParameterSpec(128, Base64.decode(iv, Base64.NO_WRAP)));
@@ -79,7 +80,7 @@ final class KeyVault {
         try {
             KeyStore store = KeyStore.getInstance(STORE);
             store.load(null);
-            store.deleteEntry(ALIAS);
+            store.deleteEntry(alias);
         } catch (GeneralSecurityException | IOException e) {
             // 암호문은 이미 지웠으므로 열쇠만 남아도 쓸 데가 없음
         }

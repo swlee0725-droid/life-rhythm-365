@@ -43,7 +43,7 @@ public class GarminClientTest {
         server = new Server();
         pauses = new ArrayList<>();
         now = NOW;
-        client = new GarminClient(server.base(), clock());
+        client = new GarminClient(new Web(server.base(), clock()));
     }
 
     @After
@@ -145,6 +145,22 @@ public class GarminClientTest {
     }
 
     @Test
+    public void 앱이_닫혀_있을_때_하룻밤의_기록을_읽음() throws IOException {
+        server.reply(200, jwt(NOW + 86400));
+        String[] want = { "/sleep-service/sleep/dailySleepSummariesByDate?startDate=2026-12-25&endDate=2026-12-25", "/hrv-service/hrv/daily/2026-12-25/2026-12-25", "/usersummary-service/v2/dailysummaries?startDate=2026-12-25&endDate=2026-12-25" }; // 화면 쪽과 같은 주소
+        String[] kinds = { "sleep", "hrv", "day" };
+        for (int i = 0; i < 3; i++) {
+            server.reply(200, "[" + i + "]");
+            assertEquals("[" + i + "]", client.night(() -> KEY, kinds[i], "2026-12-25"));
+            assertEquals("GET " + want[i], server.got.get(i + 1).line);
+        }
+        server.reply(403, "");
+        assertProblem("denied", () -> client.night(() -> KEY, "hrv", "2026-12-25"));
+        assertProblem("changed", () -> client.night(() -> KEY, "hrv", "2026-12-25/.."));
+        assertEquals(5, server.got.size());
+    }
+
+    @Test
     public void 이상한_번호나_날짜는_보내지_않음() {
         for (String id : new String[] { "", "0", "-1", "1/../2", "1?x=1", "abc", null }) assertProblem("not_found", () -> client.file(() -> KEY, id));
         assertProblem("changed", () -> client.runs(() -> KEY, "2026-12-01&x=1", "2026-12-25", 0, 100));
@@ -208,7 +224,7 @@ public class GarminClientTest {
         assertProblem("no_key", () ->
             client.runs(
                 () -> {
-                    throw new GarminClient.Problem("no_key", "키 없음");
+                    throw new Web.Problem("no_key", "키 없음");
                 },
                 "2026-11-26",
                 "2026-12-25",
@@ -232,7 +248,7 @@ public class GarminClientTest {
     private static void assertProblem(String code, Call call) {
         try {
             call.run();
-        } catch (GarminClient.Problem p) {
+        } catch (Web.Problem p) {
             assertEquals(code, p.code);
             assertFalse("키가 오류 글에 들어감", String.valueOf(p.getMessage()).contains(KEY));
             assertFalse("토큰이 오류 글에 들어감", String.valueOf(p.getMessage()).contains("eyJ"));
@@ -253,8 +269,8 @@ public class GarminClientTest {
         );
     }
 
-    private GarminClient.Clock clock() {
-        return new GarminClient.Clock() {
+    private Web.Clock clock() {
+        return new Web.Clock() {
             @Override
             public long seconds() {
                 return now;
@@ -267,7 +283,7 @@ public class GarminClientTest {
         };
     }
 
-    private static final class Request {
+    static final class Request {
 
         final String line;
         private final List<String> headers;
@@ -284,7 +300,7 @@ public class GarminClientTest {
     }
 
     /** 미리 넣어 둔 답을 차례로 돌려주고 받은 요청을 적어 두는 가짜 서버 */
-    private static final class Server implements AutoCloseable {
+    static final class Server implements AutoCloseable {
 
         final List<Request> got = Collections.synchronizedList(new ArrayList<>());
         private final Deque<byte[][]> replies = new ArrayDeque<>();

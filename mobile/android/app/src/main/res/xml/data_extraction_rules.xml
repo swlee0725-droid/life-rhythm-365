@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 구글 계정 백업에는 아무것도 올리지 않음. 새 폰으로 직접 옮길 때는 기록은 옮기고, 이 폰에서만 풀리는 Garmin 키는 뺌 -->
+<!-- 구글 계정 백업에는 아무것도 올리지 않음. 새 폰으로 직접 옮길 때는 기록은 옮기고, 이 폰에서만 풀리는 워치 연결 키와, 이 폰에서만 뜻이 있는 사본 폴더 주소는 뺌 -->
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="root" />
@@ -10,5 +10,7 @@
     </cloud-backup>
     <device-transfer>
         <exclude domain="sharedpref" path="garmin.xml" />
+        <exclude domain="sharedpref" path="intervals.xml" />
+        <exclude domain="sharedpref" path="place.xml" />
     </device-transfer>
 </data-extraction-rules>

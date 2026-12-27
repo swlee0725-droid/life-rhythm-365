@@ -56,7 +56,7 @@ public class PhoneTest {
 
     @Before
     public void start() {
-        vault = new KeyVault(app);
+        vault = new KeyVault(app, "garmin");
         vault.clear();
         files = new OutFiles(app);
     }
@@ -87,7 +87,7 @@ public class PhoneTest {
         assertEquals("", vault.read());
         vault.save(KEY);
         assertEquals(KEY, vault.read());
-        assertEquals(KEY, new KeyVault(app).read());
+        assertEquals(KEY, new KeyVault(app, "garmin").read());
         assertEquals(LocalDate.now().toString(), vault.since());
         assertTrue(prefsFile().contains("name=\"key\""));
         assertFalse(prefsFile().contains("test-key"));

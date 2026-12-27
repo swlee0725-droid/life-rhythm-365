@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 위젯 껍데기: 어두운 배경화면 위에 밝은 칸 -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:theme="@style/LookDayOnNight">
+
+    <include layout="@layout/widget_body" />
+</FrameLayout>

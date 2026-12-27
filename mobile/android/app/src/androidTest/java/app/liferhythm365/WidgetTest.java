@@ -14,7 +14,10 @@ import android.content.Context;
 import android.content.res.Configuration;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
+import android.graphics.Color;
 import android.graphics.Rect;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.os.Parcel;
 import android.os.ParcelFileDescriptor;
@@ -126,9 +129,14 @@ public class WidgetTest {
         }
     }
 
-    private static final List<Integer> LONG = Arrays.asList(R.id.w_run_line, R.id.w_now_next, R.id.w_now_title, R.id.w_sub);
+    private static final List<Integer> LONG = Arrays.asList(R.id.w_run_line, R.id.w_now_next, R.id.w_now_title, R.id.w_sub, R.id.w_sub_clear, R.id.w_sub_under, R.id.w_book);
 
     private List<String> draw(String file, RemoteViews views, int w, int h, boolean night, float font) {
+        return draw(file, views, w, h, night, font, null);
+    }
+
+    /** wall: 뒤에 깔 배경화면. 있으면 비치는 위젯의 글자가 그 위에서 읽히는지도 봄 */
+    private List<String> draw(String file, RemoteViews views, int w, int h, boolean night, float font, Drawable wall) {
         AtomicReference<List<String>> out = new AtomicReference<>();
         AtomicReference<Exception> error = new AtomicReference<>();
         run.runOnMainSync(() -> {
@@ -141,19 +149,57 @@ public class WidgetTest {
                 box.measure(View.MeasureSpec.makeMeasureSpec(Math.round(w * dp), View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(Math.round(h * dp), View.MeasureSpec.EXACTLY));
                 box.layout(0, 0, box.getMeasuredWidth(), box.getMeasuredHeight());
                 Bitmap b = Bitmap.createBitmap(box.getWidth(), box.getHeight(), Bitmap.Config.ARGB_8888);
-                box.draw(new Canvas(b));
+                Canvas on = new Canvas(b);
+                if (wall != null) {
+                    wall.setBounds(0, 0, b.getWidth(), b.getHeight());
+                    wall.draw(on);
+                }
+                box.draw(on);
                 File dir = new File(app.getFilesDir(), "widget");
                 dir.mkdirs();
                 try (FileOutputStream to = new FileOutputStream(new File(dir, file + ".png"))) {
                     b.compress(Bitmap.CompressFormat.PNG, 100, to);
                 }
-                out.set(trouble(v, dp, LONG));
+                List<String> bad = trouble(v, dp, LONG);
+                if (wall != null) bad.addAll(faint(box, b, wall, file.contains("-mix-") ? 2 : 3)); // 밝은 곳과 짙은 곳이 섞이면 어느 색도 맞지 않아 둘레의 그림자로 읽음
+                out.set(bad);
             } catch (Exception e) {
                 error.set(e);
             }
         });
         if (error.get() != null) throw new AssertionError(file, error.get());
         return out.get();
+    }
+
+    /** 글자색과 글자 둘레의 색이 너무 비슷한 곳 (명암비 least 미만) */
+    private static List<String> faint(View box, Bitmap drawn, Drawable wall, double least) {
+        List<View> list = new ArrayList<>();
+        all(box, list);
+        List<TextView> texts = new ArrayList<>();
+        for (View v : list) if (v instanceof TextView && shown(v) && ((TextView) v).length() > 0) texts.add((TextView) v);
+        List<Integer> color = new ArrayList<>();
+        for (TextView t : texts) {
+            color.add(t.getCurrentTextColor());
+            t.setTextColor(0); // 글자만 지우고 다시 그리면 글자 뒤에 있던 색(번진 둘레까지)이 남음
+        }
+        Bitmap bare = Bitmap.createBitmap(drawn.getWidth(), drawn.getHeight(), Bitmap.Config.ARGB_8888);
+        Canvas on = new Canvas(bare);
+        wall.draw(on);
+        box.draw(on);
+        List<String> bad = new ArrayList<>();
+        for (int i = 0; i < texts.size(); i++) {
+            TextView t = texts.get(i);
+            Rect r = new Rect(0, 0, t.getWidth(), t.getHeight());
+            ((ViewGroup) box).offsetDescendantRectToMyCoords(t, r);
+            Layout l = t.getLayout();
+            int left = r.left + t.getCompoundPaddingLeft() + (int) l.getLineLeft(0), top = r.top + t.getExtendedPaddingTop(), right = left + (int) l.getLineWidth(0), low = top + l.getLineBottom(0);
+            double sum = 0;
+            int n = 0;
+            for (int x = Math.max(0, left); x < Math.min(bare.getWidth(), right); x += 2) for (int y = Math.max(0, top); y < Math.min(bare.getHeight(), low); y += 2, n++) sum += Color.luminance(bare.getPixel(x, y));
+            double back = n == 0 ? 0 : sum / n, ink = Color.luminance(color.get(i)), ratio = (Math.max(back, ink) + 0.05) / (Math.min(back, ink) + 0.05);
+            if (ratio < least) bad.add(String.format(java.util.Locale.US, "흐림 %.1f %s%s", ratio, name(t), t.getText()));
+        }
+        return bad;
     }
 
     private Context look(boolean night, float font) {
@@ -195,10 +241,10 @@ public class WidgetTest {
             int w = (int) s[4], h = (int) s[5];
             WidgetModel m = new WidgetModel((JSONObject) s[1], null, (LocalDate) s[2], (int) s[3]);
             assertTrue(m.ready());
-            for (String t : draw((String) s[0], pick(WidgetViews.each(look((boolean) s[6], (float) s[7]), m), w, h), w, h, (boolean) s[6], (float) s[7])) bad.add(s[0] + ": " + t);
+            for (String t : draw((String) s[0], pick(WidgetViews.each(look((boolean) s[6], (float) s[7]), m, WidgetLook.PLAIN, null), w, h), w, h, (boolean) s[6], (float) s[7])) bad.add(s[0] + ": " + t);
         }
-        for (String t : draw("old-5x7", WidgetViews.two(look(false, 1), new WidgetModel(clash, null, thu, 14 * 60 + 20), size(372, 562)), 372, 562, false, 1)) bad.add("old-5x7: " + t); // 안드로이드 11까지
-        for (String t : draw("empty", WidgetViews.empty(app), 372, 562, false, 1)) bad.add("empty: " + t);
+        for (String t : draw("old-5x7", WidgetViews.two(look(false, 1), new WidgetModel(clash, null, thu, 14 * 60 + 20), WidgetLook.PLAIN, null, size(372, 562)), 372, 562, false, 1)) bad.add("old-5x7: " + t); // 안드로이드 11까지
+        for (String t : draw("empty", WidgetViews.empty(app, WidgetLook.PLAIN, null), 372, 562, false, 1)) bad.add("empty: " + t);
         assertEquals(String.join("\n", bad), 0, bad.size());
     }
 
@@ -207,7 +253,7 @@ public class WidgetTest {
         JSONObject c = nice(), snap = c.getJSONObject("snap");
         LocalDate thu = LocalDate.parse(c.getString("today"));
         snap.getJSONObject("days").getJSONObject(thu.toString()).getJSONObject("run").put("hit", "18:00");
-        Map<SizeF, RemoteViews> all = WidgetViews.each(look(false, 1), new WidgetModel(snap, null, thu, 14 * 60 + 20));
+        Map<SizeF, RemoteViews> all = WidgetViews.each(look(false, 1), new WidgetModel(snap, null, thu, 14 * 60 + 20), new WidgetLook(30, 70, WidgetLook.AUTO), false);
         assertEquals(16, all.size());
         List<String> bad = new ArrayList<>();
         for (Map.Entry<SizeF, RemoteViews> one : all.entrySet()) {
@@ -223,6 +269,33 @@ public class WidgetTest {
         b.putString("넘기는_양", kb + "KB");
         run.sendStatus(2, b);
         assertTrue(kb + "KB", kb < 300);
+    }
+
+    /** 배경화면: 흰 벽 · 검은 벽 · 하늘과 풀밭(밝음) · 밤거리(짙고 어수선함) · 위는 밝고 아래는 짙음(폰은 어둡다고 알려 줌). bright는 폰이 알려 주는 값 */
+    private static Drawable wall(String name) {
+        int[] c = name.equals("white") ? new int[] { 0xFFFFFFFF, 0xFFF5F5F5 } : name.equals("black") ? new int[] { 0xFF000000, 0xFF101010 } : name.equals("sky") ? new int[] { 0xFF9CCBF2, 0xFFE8F3FB, 0xFFCFE3B0, 0xFF9DBF6E } : name.equals("mix") ? new int[] { 0xFFDCDFEA, 0xFF8FAEE6, 0xFF14141C, 0xFF101018 } : new int[] { 0xFF1B2340, 0xFF5B3A6E, 0xFFB0603F, 0xFF2A1E2E };
+        return new GradientDrawable(name.equals("night") ? GradientDrawable.Orientation.TL_BR : GradientDrawable.Orientation.TOP_BOTTOM, c);
+    }
+
+    @Test
+    public void 배경화면이_비쳐도_글자가_읽힘() throws Exception {
+        JSONObject c = nice(), snap = c.getJSONObject("snap");
+        LocalDate thu = LocalDate.parse(c.getString("today"));
+        snap.getJSONObject("days").getJSONObject(thu.toString()).getJSONObject("run").put("hit", "18:00");
+        List<String> bad = new ArrayList<>();
+        String walls = InstrumentationRegistry.getArguments().getString("walls", "white,black,sky,night,mix"); // 느린 가상 폰에서는 -e walls sky 처럼 나눠서
+        for (String wall : walls.split(",")) {
+            boolean bright = wall.equals("white") || wall.equals("sky");
+            String other = bright ? "night" : "day"; // 배경화면과 반대로 고른 색
+            for (WidgetLook look : wall.equals("mix") ? new WidgetLook[] { new WidgetLook(0, 100, "auto"), new WidgetLook(0, 40, "auto") } : new WidgetLook[] { new WidgetLook(0, 100, "auto"), new WidgetLook(0, 60, "auto"), new WidgetLook(40, 40, "auto"), new WidgetLook(0, 0, "auto"), new WidgetLook(0, 100, other), new WidgetLook(0, 70, other), new WidgetLook(0, 65, other), new WidgetLook(65, 80, other), new WidgetLook(70, 0, other) })
+                for (int now : new int[] { 7 * 60 + 10, 14 * 60 + 20, 21 * 60 + 10 }) {
+                    String name = "look-" + wall + "-" + look.back + "-" + look.card + "-" + look.tone + "-" + now / 60;
+                    for (String t : draw(name, pick(WidgetViews.each(look(false, 1), new WidgetModel(snap, null, thu, now), look, bright), 372, 650), 372, 650, false, 1, wall(wall))) bad.add(name + ": " + t);
+                }
+            if (wall.equals("mix")) continue;
+            for (String t : draw("look-empty-" + wall, WidgetViews.empty(app, new WidgetLook(0, 0, "auto"), bright), 372, 562, false, 1, wall(wall))) bad.add("empty-" + wall + ": " + t);
+        }
+        assertEquals(String.join("\n", bad), 0, bad.size());
     }
 
     /* ---------- 진짜 위젯 자리에 놓고 눌러 보기 ---------- */
@@ -261,6 +334,12 @@ public class WidgetTest {
         return t == null ? "" : t.getText().toString();
     }
 
+    /** 창에 붙이지 않은 화면이라 isShown()은 늘 거짓 */
+    private static boolean seen(View v, int id) {
+        View one = v.findViewById(id);
+        return one != null && one.getVisibility() == View.VISIBLE;
+    }
+
     @Test
     public void 놓고_누르면_앱을_열지_않고_바뀜() throws Exception {
         File file = new File(app.getNoBackupFilesDir(), "widget.json");
@@ -283,10 +362,10 @@ public class WidgetTest {
                 view.layout(0, 0, 1000, 1500);
                 return view;
             });
-            until("요약이 없으면 앱을 열어 달라고 함", () -> v.findViewById(R.id.w_head) == null && v.findViewById(android.R.id.background) != null);
+            until("요약이 없으면 앱을 열어 달라고 함", () -> seen(v, R.id.w_empty) && !seen(v, R.id.w_full));
             HomeWidget.store(app).put(snap, "", 0);
             HomeWidget.refresh(app);
-            until("요약을 넘기면 그려짐", () -> text(v, R.id.w_water).equals("0") && !text(v, R.id.w_date).isEmpty());
+            until("요약을 넘기면 그려짐", () -> text(v, R.id.w_water).equals("0") && !text(v, R.id.w_date).isEmpty() && seen(v, R.id.w_full) && !seen(v, R.id.w_empty));
             float dp = app.getResources().getDisplayMetrics().density, font = app.getResources().getConfiguration().fontScale;
             for (int high : new int[] { 562, 420, 240, 800 }) { // 홈 화면에서 크기를 바꾸면 앱이 다시 그려 주지 않아도 그 크기에 맞게. 폰의 글자 크기에 따라 들어가는 칸이 다름
                 int w = Math.round(372 * dp), h = Math.round(high * dp);
@@ -300,7 +379,7 @@ public class WidgetTest {
                 for (int step : WidgetViews.steps(font, Collections.emptySet())) if (step <= Math.ceil((h - v.getPaddingTop() - v.getPaddingBottom()) / dp)) want = WidgetViews.fit(step, font, Collections.emptySet());
                 assertEquals(high + "dp, 글자 " + font, want, seen);
             }
-            assertEquals(View.VISIBLE, v.findViewById(R.id.w_days).getVisibility());
+            assertEquals(View.VISIBLE, v.findViewById(R.id.w_days_box).getVisibility());
             for (int i = 1; i <= 3; i++) {
                 String want = String.valueOf(i * 250);
                 main(() -> v.findViewById(R.id.w_water_more).performClick());
