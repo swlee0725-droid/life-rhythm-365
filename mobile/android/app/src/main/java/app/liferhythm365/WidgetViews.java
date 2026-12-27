@@ -154,14 +154,14 @@ final class WidgetViews {
 
     private void head(RemoteViews v, int width) {
         int[] score = m.score();
-        boolean clear = look.clear(), more = !m.subtitle().isEmpty();
-        for (int id : new int[] { R.id.w_date, R.id.w_date_under }) text(v, id, m.title());
+        boolean clear = look.clear(), more = !m.subtitle().isEmpty(), roomy = width / font() >= ROOMY;
+        for (int id : new int[] { R.id.w_date, R.id.w_date_under }) text(v, id, m.title() + (roomy && !m.off().isEmpty() ? " · " + m.off() : ""));
         for (int id : new int[] { R.id.w_sub, R.id.w_sub_clear, R.id.w_sub_under }) text(v, id, m.subtitle());
         see(v, R.id.w_under, clear);
         see(v, R.id.w_sub, more && !clear);
         see(v, R.id.w_sub_clear, more && clear);
         see(v, R.id.w_sub_under, more);
-        see(v, R.id.w_logo, width / font() >= ROOMY); // 좁으면 그림보다 날짜와 남은 날을 먼저
+        see(v, R.id.w_logo, roomy); // 좁으면 그림보다 날짜와 남은 날을 먼저
         text(v, R.id.w_score, "오늘 " + score[0] + "/" + score[1]);
         v.setContentDescription(R.id.w_score, "오늘 습관 " + score[1] + "개 중 " + score[0] + "개 지킴");
         v.setOnClickPendingIntent(R.id.w_head, open(c, "today"));
@@ -212,7 +212,7 @@ final class WidgetViews {
         } else {
             JSONObject after = m.run(m.today.plusDays(1));
             tag = "오늘 러닝";
-            name = "쉬는 날";
+            name = "회복일";
             line = after == null ? (m.known(m.today.plusDays(1)) ? "내일도 쉬어요" : "") : "내일 " + label(after) + (after.optString("time").isEmpty() ? "" : " · " + after.optString("time"));
         }
         text(v, R.id.w_run_tag, tag);
@@ -254,8 +254,13 @@ final class WidgetViews {
         v.setProgressBar(R.id.w_water_bar, 100, Math.min(100, m.water() * 100 / WidgetModel.WATER_GOAL), false);
         v.setOnClickPendingIntent(R.id.w_water_less, press("water", "-250", "today"));
         v.setOnClickPendingIntent(R.id.w_water_more, press("water", "250", "today"));
-        text(v, R.id.w_book, m.book().isEmpty() ? "독서" : "독서 · " + m.book()); // 여러 권을 함께 읽으면 어느 책의 쪽수가 바뀌는지 보이게
-        v.setContentDescription(R.id.w_pages_more, (m.book().isEmpty() ? "독서" : m.book()) + " 10쪽 더하기");
+        String book = m.book().isEmpty() ? "독서" : m.book();
+        boolean many = m.manyBooks();
+        text(v, R.id.w_book, many || m.book().isEmpty() ? book : "독서 · " + book); // 어느 책의 쪽수가 바뀌는지 보이게. 여러 권이면 제목이 더 보이게 '독서' 대신 바꾸기 그림
+        see(v, R.id.w_book_swap, many);
+        v.setContentDescription(R.id.w_book_go, book + ". 오늘 " + m.pages() + "쪽" + (many ? ". 누르면 다음 책으로 바뀌어요" : ""));
+        v.setOnClickPendingIntent(R.id.w_book_go, press("book", "", "read"));
+        v.setContentDescription(R.id.w_pages_more, book + " 10쪽 더하기");
         text(v, R.id.w_pages, String.valueOf(m.pages()));
         v.setProgressBar(R.id.w_pages_bar, 100, Math.min(100, m.pages() * 100 / WidgetModel.READ_GOAL), false);
         v.setOnClickPendingIntent(R.id.w_pages_less, press("pages", "-10", "today"));

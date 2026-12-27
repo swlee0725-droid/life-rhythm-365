@@ -50,7 +50,7 @@ public class WidgetModelTest {
         for (WidgetModel.Slot s : m.slots()) if (m.ticked(s)) on.add(s.id);
         int[] score = m.score(), day = m.done(m.today);
         double[] km = m.weekKm();
-        return new JSONObject().put("habits", habits.toString()).put("score", score[0] + "/" + score[1]).put("day", day[0] + "/" + day[1]).put("week", m.weekRate()).put("sober", m.soberDays()).put("on", on.toString()).put("km", num(km[0]) + "/" + num(km[1]));
+        return new JSONObject().put("habits", habits.toString()).put("score", score[0] + "/" + score[1]).put("day", day[0] + "/" + day[1]).put("week", m.weekRate()).put("sober", m.soberDays()).put("on", on.toString()).put("book", m.book()).put("km", num(km[0]) + "/" + num(km[1]));
     }
 
     private static void same(String what, JSONObject app, JSONObject widget) throws Exception {
@@ -81,6 +81,7 @@ public class WidgetModelTest {
                 }
                 assertNotNull(what, got);
                 assertEquals(what, t.get("v").toString(), got.get("v").toString());
+                assertEquals(what, t.optString("b"), got.optString("b"));
                 JSONObject after = new JSONObject(is.toString());
                 for (Iterator<String> it = t.getJSONObject("is").keys(); it.hasNext(); ) {
                     String k = it.next();
@@ -90,7 +91,7 @@ public class WidgetModelTest {
                 taps++;
             }
         }
-        assertEquals(9, cases.length());
+        assertEquals(10, cases.length());
         assertTrue(taps > 200 && locked > 0);
     }
 
@@ -139,6 +140,40 @@ public class WidgetModelTest {
         assertEquals(0, at("09:00", "").tap("pain", "-1").get("v")); // 아직 적지 않은 날의 [−]는 '통증 없음'
         assertNull(at("09:00", "").tap("water", "많이"));
         assertNull(at("09:00", "").tap("없는 것", ""));
+    }
+
+    private static WidgetModel books(String list, String taps) throws Exception {
+        return new WidgetModel(new JSONObject("{" + list + "}").put("days", new JSONObject().put("2026-12-29", day(""))), new JSONArray(taps), LocalDate.parse("2026-12-29"), 600);
+    }
+
+    @Test
+    public void 책을_누르면_다음_책으로_바뀌고_쪽수는_고른_책에() throws Exception {
+        String three = "books:[[a,'총 균 쇠'],[b,'불변의 법칙'],[c,'사피엔스']],book:b";
+        WidgetModel m = books(three, "[]");
+        assertEquals("불변의 법칙 true b", m.book() + " " + m.manyBooks() + " " + m.tap("pages", "10").getString("b"));
+        JSONObject next = m.tap("book", "");
+        assertEquals("b c", next.getString("f") + " " + next.getString("v"));
+        m = books(three, "[" + next + "]");
+        assertEquals("사피엔스 c", m.book() + " " + m.tap("pages", "10").getString("b"));
+        assertEquals("a", m.tap("book", "").getString("v")); // 끝에서 처음으로
+        assertEquals(0, m.done(m.today)[1]); // 책만 바꾼 것은 하루 기록이 아님
+        m = books("books:[[a,'총 균 쇠']],book:a", "[]");
+        assertEquals("총 균 쇠", m.book());
+        assertNull(m.tap("book", "")); // 바꿀 책이 없으면 앱의 책 목록을 엶
+        for (String none : new String[] { "books:[],book:''", "books:[[a,'총 균 쇠'],[b,'불변의 법칙']],book:'없는 책'" }) assertEquals("", books(none, "[]").book());
+        assertEquals("a", books("books:[[a,'총 균 쇠'],[b,'불변의 법칙']],book:'없는 책'", "[]").tap("book", "").getString("v"));
+        m = books("book:'총 균 쇠'", "[]"); // 5.5에서 만든 요약
+        assertEquals("총 균 쇠", m.book());
+        assertNull(m.tap("book", ""));
+        assertFalse(m.tap("pages", "10").has("b"));
+    }
+
+    @Test
+    public void 쉬는_날의_이름은_짧을_때만_그대로() throws Exception {
+        assertEquals("", at("09:00", "").off());
+        assertEquals("신정", at("09:00", ",off:'신정'").off());
+        assertEquals("어린이날", at("09:00", ",off:'어린이날'").off());
+        assertEquals("쉬는 날", at("09:00", ",off:'설날 대체공휴일'").off());
     }
 
     @Test

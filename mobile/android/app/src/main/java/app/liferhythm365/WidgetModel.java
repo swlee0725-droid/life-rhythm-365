@@ -289,7 +289,7 @@ final class WidgetModel {
     }
 
     JSONObject run(LocalDate d) {
-        return day(d) == null ? null : day(d).optJSONObject("run"); // 쉬는 날은 없음
+        return day(d) == null ? null : day(d).optJSONObject("run"); // 회복일은 없음
     }
 
     JSONObject ran(LocalDate d) {
@@ -326,9 +326,32 @@ final class WidgetModel {
         return here().isNull("pain") ? -1 : here().optInt("pain");
     }
 
-    /** 쪽수를 더하고 뺄 책(앱에서 마지막으로 쪽수를 적은 책). 읽는 책을 등록하지 않았으면 빈 글자 */
+    /** 읽고 있는 책 [번호, 제목]. 5.5까지의 요약에는 없고 book에 제목이 바로 들어 있음 (앱을 업데이트하고 아직 열지 않았을 때) */
+    private JSONArray books() {
+        return snap.optJSONArray("books") == null ? new JSONArray() : snap.optJSONArray("books");
+    }
+
+    /** 고른 책이 몇 번째인지. 없으면 -1 */
+    private int picked() {
+        JSONArray all = books();
+        for (int i = 0; i < all.length(); i++) if (all.optJSONArray(i).optString(0).equals(snap.optString("book"))) return i;
+        return -1;
+    }
+
+    /** 쪽수를 더하고 뺄 책의 제목. 위젯에서 고른 책이거나 앱에서 마지막으로 쪽수를 적은 책. 읽는 책을 등록하지 않았으면 빈 글자 */
     String book() {
-        return snap.optString("book");
+        return snap.has("books") ? picked() < 0 ? "" : books().optJSONArray(picked()).optString(1) : snap.optString("book");
+    }
+
+    /** 위젯에서 다른 책으로 바꿀 수 있는지 */
+    boolean manyBooks() {
+        return books().length() > 1;
+    }
+
+    /** 날짜 옆에 붙일 쉬는 날 이름. '설날 대체공휴일'처럼 길면 '쉬는 날'로. 쉬는 날이 아니면 빈 글자 */
+    String off() {
+        String name = here().optString("off");
+        return name.length() > 4 ? "쉬는 날" : name;
     }
 
     /** 0: 잠든 시간(분), 1: HRV, 2: 안정 시 심박. 모르면 0 */
@@ -462,7 +485,7 @@ final class WidgetModel {
 
     /* ---------- 누름 ---------- */
 
-    /** 눌렀을 때 바뀔 내용 { d 날짜, k 종류, x 대상, v 새 값, f 전 값 }. 위젯에서 바꿀 수 없는 상태(앱의 기록으로 정해진 것)면 null */
+    /** 눌렀을 때 바뀔 내용 { d 날짜, k 종류, x 대상, v 새 값, f 전 값, b 쪽수를 넣을 책 }. 위젯에서 바꿀 수 없는 상태(앱의 기록으로 정해진 것)면 null */
     JSONObject tap(String k, String x) {
         JSONObject day = day(today);
         if (day == null) return null;
@@ -483,7 +506,10 @@ final class WidgetModel {
                 case "water":
                     return change(k, x, water(), Math.max(0, Math.min(5000, water() + Integer.parseInt(x))));
                 case "pages":
-                    return change(k, x, pages(), Math.max(0, Math.min(2000, pages() + Integer.parseInt(x))));
+                    JSONObject t = change(k, x, pages(), Math.max(0, Math.min(2000, pages() + Integer.parseInt(x))));
+                    return picked() < 0 ? t : t.put("b", snap.optString("book")); // 어느 책을 읽었는지
+                case "book":
+                    return manyBooks() ? change(k, x, snap.optString("book"), books().optJSONArray((picked() + 1) % books().length()).optString(0)) : null; // 다음 책으로
                 case "pain":
                     return change(k, x, pain() < 0 ? null : (Integer) pain(), Math.max(0, Math.min(10, Math.max(0, pain()) + Integer.parseInt(x))));
                 case "rate":
@@ -529,6 +555,9 @@ final class WidgetModel {
         if (day == null) return;
         try {
             switch (k) {
+                case "book":
+                    snap.put("book", t.optString("v"));
+                    return; // 하루 기록이 아님
                 case "slot":
                     boolean on = t.optBoolean("v");
                     tick(day, x, on);

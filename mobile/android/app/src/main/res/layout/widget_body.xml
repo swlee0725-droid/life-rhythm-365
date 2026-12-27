@@ -421,41 +421,62 @@
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
                     android:orientation="vertical"
-                    android:paddingHorizontal="12dp"
-                    android:paddingVertical="8dp">
+                    android:paddingBottom="8dp">
 
+                    <!-- 버튼 위쪽 전체를 누르면 다음 책으로 -->
                     <LinearLayout
+                        android:id="@+id/w_book_go"
                         android:layout_width="match_parent"
-                        android:layout_height="wrap_content">
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/w_touch"
+                        android:orientation="vertical"
+                        android:paddingHorizontal="12dp"
+                        android:paddingTop="8dp"
+                        android:paddingBottom="6dp">
 
-                        <TextView
-                            android:id="@+id/w_book"
-                            style="@style/W.Sub"
-                            android:layout_width="0dp"
-                            android:layout_marginEnd="4dp"
-                            android:layout_weight="1" />
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content">
 
-                        <TextView
-                            android:id="@+id/w_pages"
-                            style="@style/W.Strong" />
+                            <ImageView
+                                android:id="@+id/w_book_swap"
+                                android:layout_width="13dp"
+                                android:layout_height="13dp"
+                                android:layout_gravity="center_vertical"
+                                android:layout_marginEnd="4dp"
+                                android:importantForAccessibility="no"
+                                android:src="@drawable/w_swap"
+                                android:visibility="gone" />
 
-                        <TextView
-                            style="@style/W.Sub"
-                            android:layout_marginStart="2dp"
-                            android:text="/20쪽" />
+                            <TextView
+                                android:id="@+id/w_book"
+                                style="@style/W.Sub"
+                                android:layout_width="0dp"
+                                android:layout_marginEnd="4dp"
+                                android:layout_weight="1" />
+
+                            <TextView
+                                android:id="@+id/w_pages"
+                                style="@style/W.Strong" />
+
+                            <TextView
+                                style="@style/W.Sub"
+                                android:layout_marginStart="2dp"
+                                android:text="/20쪽" />
+                        </LinearLayout>
+
+                        <ProgressBar
+                            android:id="@+id/w_pages_bar"
+                            style="@style/W.Bar"
+                            android:layout_marginTop="5dp"
+                            android:importantForAccessibility="no"
+                            android:progressDrawable="@drawable/w_bar_ind" />
                     </LinearLayout>
-
-                    <ProgressBar
-                        android:id="@+id/w_pages_bar"
-                        style="@style/W.Bar"
-                        android:layout_marginTop="5dp"
-                        android:importantForAccessibility="no"
-                        android:progressDrawable="@drawable/w_bar_ind" />
 
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="0dp"
-                        android:layout_marginTop="6dp"
+                        android:layout_marginHorizontal="12dp"
                         android:layout_weight="1">
 
                         <TextView

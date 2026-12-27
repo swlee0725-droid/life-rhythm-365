@@ -219,6 +219,9 @@ public class WidgetTest {
         ran.getJSONObject("days").getJSONObject(thu.toString()).put("ran", true).put("did", new JSONObject("{km:12.1,pace:'4:32/km',time:'54분 51초'}"));
         clash.getJSONObject("days").getJSONObject(thu.toString()).getJSONObject("run").put("hit", "18:00");
         race.getJSONObject("days").getJSONObject(thu.toString()).getJSONObject("run").put("race", "서울국제마라톤 동마").put("km", 42.2);
+        JSONObject off = new JSONObject(snap.toString()).put("books", new JSONArray("[[a,'어떻게 말해야 사람이 움직이는가'],[b,'총 균 쇠']]")).put("book", "a"), one = new JSONObject(snap.toString()).put("books", new JSONArray("[[a,'총 균 쇠']]")).put("book", "a");
+        off.getJSONObject("days").getJSONObject(thu.toString()).put("off", "설날 대체공휴일");
+        one.getJSONObject("days").getJSONObject(thu.toString()).put("off", "신정");
         List<String> bad = new ArrayList<>();
         Object[][] shots = {
             { "day", snap, thu, 14 * 60 + 20, 372, 650, false, 1f },
@@ -236,6 +239,10 @@ public class WidgetTest {
             { "slim-evening", ran, thu, 21 * 60 + 10, 336, 600, false, 1f }, // 화면이 360dp인 폰
             { "limit", clash, thu, 14 * 60 + 20, 350, 524, false, 1f }, // 러닝 7일만 빠지는 가장 낮은 높이
             { "limit-evening", ran, thu, 21 * 60 + 10, 350, 524, true, 1f },
+            { "off", off, thu, 7 * 60 + 10, 372, 650, false, 1f },
+            { "off-slim", off, thu, 14 * 60 + 20, 360, 562, true, 1f }, // 날짜 옆에 쉬는 날 이름이 들어가는 가장 좁은 폭
+            { "off-one", one, thu, 14 * 60 + 20, 320, 562, false, 1f },
+            { "off-bigtext", off, thu, 14 * 60 + 20, 470, 650, false, 1.3f },
         };
         for (Object[] s : shots) {
             int w = (int) s[4], h = (int) s[5];
@@ -392,8 +399,14 @@ public class WidgetTest {
             String was = main(() -> text(((ViewGroup) v.findViewById(R.id.w_tiles)).getChildAt(5), R.id.w_tile_value));
             main(() -> ((ViewGroup) v.findViewById(R.id.w_tiles)).getChildAt(5).findViewById(R.id.w_tile).performClick());
             until("금주를 누르면 바뀜", () -> !text(((ViewGroup) v.findViewById(R.id.w_tiles)).getChildAt(5), R.id.w_tile_value).equals(was));
+            String book = text(v, R.id.w_book), pages = text(v, R.id.w_pages);
+            main(() -> v.findViewById(R.id.w_book_go).performClick());
+            until("책을 누르면 다음 책으로", () -> !text(v, R.id.w_book).equals(book) && seen(v, R.id.w_book_swap));
+            main(() -> v.findViewById(R.id.w_pages_more).performClick());
+            until("쪽수를 더함", () -> !text(v, R.id.w_pages).equals(pages));
             JSONArray taps = HomeWidget.store(app).taps().getJSONArray("taps");
-            assertEquals("[water,water,water,water,sober]", kinds(taps));
+            assertEquals("[water,water,water,water,sober,book,pages]", kinds(taps));
+            assertEquals(taps.getJSONObject(5).getString("v"), taps.getJSONObject(6).getString("b")); // 쪽수는 방금 고른 책에
             assertEquals(now.toString(), taps.getJSONObject(0).getString("d"));
         } finally {
             main(() -> {
